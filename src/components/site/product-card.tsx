@@ -17,12 +17,12 @@ export function Photo({ media, sizes, alt, className = "", priority }: { media: 
   return <div className={`grid place-items-center bg-carbon ${className}`} role="img" aria-label={`${alt}: photo coming soon`}><CarFront className="size-12 text-edge" strokeWidth={1.25} aria-hidden="true" /></div>;
 }
 
-export function ProductCard({ product: p, priority, heading: H = "h3" }: { product: Card; priority?: boolean; heading?: "h2" | "h3" }) {
+export function ProductCard({ product: p, priority, heading: H = "h3", sizes = "(min-width: 1280px) 300px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 72vw" }: { product: Card; priority?: boolean; heading?: "h2" | "h3"; sizes?: string }) {
   const out = p.stock_status === "out_of_stock";
   return (
     <article className="group relative flex h-full flex-col">
       <div className="aspect-square overflow-hidden bg-graphite">
-        <Photo media={p.cover} alt={p.cover?.alt || p.name} priority={priority} sizes="(min-width: 1280px) 300px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 72vw"
+        <Photo media={p.cover} alt={p.cover?.alt || p.name} priority={priority} sizes={sizes}
           className={`size-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${out ? "opacity-60" : ""}`} />
       </div>
       <div className="flex flex-1 flex-col pt-4">
@@ -39,8 +39,8 @@ export function ProductCard({ product: p, priority, heading: H = "h3" }: { produ
     </article>
   );
 }
-export function ProductGrid({ products, heading, priorityCount = 0 }: { products: Card[]; heading?: "h2" | "h3"; priorityCount?: number }) {
-  return <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-14 lg:grid-cols-3 xl:grid-cols-4">{products.map((p, i) => <ProductCard key={p.id} product={p} heading={heading} priority={i < priorityCount} />)}</div>;
+export function ProductGrid({ products, heading, priorityCount = 0, beside }: { products: Card[]; heading?: "h2" | "h3"; priorityCount?: number; /** Leaves room for a side panel. */ beside?: boolean }) {
+  return <div className={`grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-14 lg:grid-cols-3 ${beside ? "" : "xl:grid-cols-4"}`}>{products.map((p, i) => <ProductCard key={p.id} product={p} heading={heading} priority={i < priorityCount} sizes={beside ? "(min-width: 1024px) 300px, 46vw" : undefined} />)}</div>;
 }
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {

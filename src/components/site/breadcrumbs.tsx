@@ -19,10 +19,10 @@ export function Breadcrumbs({ trail }: { trail: { name: string; href: string }[]
     </nav>
   );
 }
-export function PageIntro({ title, text }: { title: string; text?: string }) {
+export function PageIntro({ title, text, compact }: { title: string; text?: string; compact?: boolean }) {
   return (
-    <header className="wrap pt-8 pb-10">
-      <h1 className="h-page">{title}</h1>
+    <header className={compact ? "wrap pt-5 pb-7" : "wrap pt-8 pb-10"}>
+      <h1 className={compact ? "font-heading text-5xl leading-[0.9] font-bold uppercase sm:text-6xl" : "h-page"}>{title}</h1>
       <div className="redline mt-4" aria-hidden="true" />
       {text && <p className="mt-4 max-w-2xl text-lg leading-relaxed whitespace-pre-line">{text}</p>}
     </header>

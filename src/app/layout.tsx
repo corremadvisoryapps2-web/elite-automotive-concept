@@ -11,7 +11,7 @@ export const viewport: Viewport = { themeColor: "#050505", colorScheme: "dark" }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${barlow.variable} ${inter.variable}`} data-scroll-behavior="smooth">
+    <html lang="en-IN" className={`${barlow.variable} ${inter.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -1,81 +1,62 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getCatalogue, getCategories, getVehicleOptions, PAGE_SIZE, type CatalogueQuery } from "@/lib/data";
+import { getCatalogueUpTo, getCategories, getCategoryCounts, getVehicleOptions, PAGE_SIZE, type CatalogueQuery } from "@/lib/data";
+import { Catalogue, type FilterValues } from "./catalogue-client";
 import { ContactButton } from "./contact";
-import { Filters, SortSelect, type FilterValues } from "./filters";
 import { EmptyState, ProductGrid } from "./product-card";
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+type Props = { path: string; searchParams: SearchParams; category?: string; onlyNew?: boolean };
 const SORTS = ["newest", "popular", "rating", "name_asc", "name_desc"] as const;
 const KEYS = ["q", "category", "sub", "brand", "model", "year", "fit", "stock", "new", "sort"] as const;
 
-export async function CatalogueView({ path, searchParams, category, onlyNew }: { path: string; searchParams: SearchParams; category?: string; onlyNew?: boolean }) {
+/** The skeleton only appears on the first visit. Later changes keep the current products on screen until the new ones are ready. */
+export const CatalogueView = (props: Props) => <Suspense fallback={<Skeleton />}><Results {...props} /></Suspense>;
+
+async function Results({ path, searchParams, category, onlyNew }: Props) {
   const raw = await searchParams;
   const values: FilterValues = {};
   for (const k of KEYS) { const v = raw[k]; if (typeof v === "string" && v.trim()) values[k] = v.trim().slice(0, 100); }
-  const page = Math.min(500, Math.max(1, Math.trunc(Number(raw.page)) || 1));
-  const [{ tree }, vehicles] = await Promise.all([getCategories(), getVehicleOptions()]);
+  const wanted = Math.min(20, Math.max(1, Math.trunc(Number(raw.page)) || 1));
   const query: CatalogueQuery = {
     q: values.q, category: values.sub ?? category ?? values.category, brand: values.brand, model: values.model,
     year: /^\d{4}$/.test(values.year ?? "") ? Number(values.year) : undefined,
     fit: values.fit === "universal" || values.fit === "specific" ? values.fit : undefined,
     stock: values.stock === "in" || values.stock === "out" ? values.stock : undefined,
-    isNew: onlyNew || values.new === "1", sort: SORTS.find((s) => s === values.sort), page,
+    isNew: onlyNew || values.new === "1", sort: SORTS.find((s) => s === values.sort),
   };
-  const activeCount = KEYS.filter((k) => k !== "sort" && k !== "q" && values[k]).length;
+  const [{ tree }, vehicles, counts, { products, total }] = await Promise.all([getCategories(), getVehicleOptions(), getCategoryCounts(), getCatalogueUpTo(query, wanted)]);
+  const filtered = KEYS.some((k) => k !== "sort" && values[k]);
+  // Counts are for the whole range, so they are hidden once another filter would make them misleading.
+  const narrowed = KEYS.some((k) => !["sort", "category", "sub"].includes(k) && values[k]);
+  const count = (...ids: string[]) => (narrowed || !counts ? null : ids.reduce((n, id) => n + (counts.get(id) ?? 0), 0));
+  // Empty categories would only lead to an empty page.
+  const filled = (...ids: string[]) => !counts || ids.some((id) => counts.has(id));
+  const cats = tree.map((c) => ({ ...c, children: c.children.filter((s) => filled(s.id) || s.slug === values.sub) })).filter((c) => c.children.length || filled(c.id) || c.slug === values.category);
   return (
-    <div className="wrap pb-20">
-      <Filters values={values} vehicles={vehicles} lockedCategory={category} hideNew={onlyNew} activeCount={activeCount}
-        categories={tree.map((c) => ({ name: c.name, slug: c.slug, children: c.children.map((s) => ({ name: s.name, slug: s.slug })) }))} />
-      <Suspense key={JSON.stringify(query)} fallback={<GridSkeleton />}>
-        <Results query={query} values={values} path={path} filtered={activeCount > 0 || !!values.q} />
-      </Suspense>
-    </div>
-  );
-}
-
-async function Results({ query, values, path, filtered }: { query: CatalogueQuery; values: FilterValues; path: string; filtered: boolean }) {
-  const { products, total } = await getCatalogue(query);
-  const pages = Math.ceil(total / PAGE_SIZE);
-  const page = query.page ?? 1;
-  const href = (n: number) => { const q = new URLSearchParams(Object.entries(values) as [string, string][]); if (n > 1) q.set("page", String(n)); return `${path}${q.size ? `?${q}` : ""}`; };
-  if (!products.length) {
-    return (
-      <div className="mt-8">
-        <EmptyState title={filtered || page > 1 ? "No products match your search" : "Products are coming soon"}>
+    <Catalogue values={values} vehicles={vehicles} lockedCategory={category} hideNew={onlyNew} total={total} shown={products.length} step={PAGE_SIZE} page={Math.max(1, Math.ceil(products.length / PAGE_SIZE))}
+      categories={cats.map((c) => ({ name: c.name, slug: c.slug, count: count(c.id, ...c.children.map((s) => s.id)), children: c.children.map((s) => ({ name: s.name, slug: s.slug, count: count(s.id) })) }))}>
+      {!products.length ? (
+        <EmptyState title={filtered ? "No products match your search" : "Products are coming soon"}>
           <p>{filtered ? "Try removing a filter or using a different word. Our team can also check whether we can source it for you." : "We are adding products to this collection. Contact our team to ask about a specific accessory."}</p>
-          <div className="flex flex-wrap justify-center gap-3">{(filtered || page > 1) && <Link href={path} className="btn btn-outline">Clear all filters</Link>}<ContactButton /></div>
+          <div className="flex flex-wrap justify-center gap-3">{filtered && <Link href={path} className="btn btn-outline">Clear all filters</Link>}<ContactButton /></div>
         </EmptyState>
-      </div>
-    );
-  }
-  return (
-    <>
-      <div className="mt-8 mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="text-sm">
-          {total} {total === 1 ? "product" : "products"}{values.q && <> for “{values.q}”</>}
-          {filtered && <Link href={path} className="ml-3 text-electric underline underline-offset-4">Clear all</Link>}
-        </p>
-        <SortSelect values={values} />
-      </div>
-      {values.brand && values.fit !== "specific" && <p className="mb-5 text-sm">Universal products are included after exact matches. Please confirm the fit with our team before ordering.</p>}
-      <ProductGrid products={products} heading="h2" priorityCount={page === 1 ? 2 : 0} />
-      {pages > 1 && (
-        <nav aria-label="Pages" className="mt-10 flex flex-wrap items-center justify-center gap-2">
-          {page > 1 && <Link href={href(page - 1)} rel="prev" className="btn btn-outline"><ChevronLeft className="size-4" aria-hidden="true" />Previous</Link>}
-          <span className="px-3 text-sm">Page {page} of {pages}</span>
-          {page < pages && <Link href={href(page + 1)} rel="next" className="btn btn-outline">Next<ChevronRight className="size-4" aria-hidden="true" /></Link>}
-        </nav>
+      ) : (
+        <>
+          {values.brand && values.fit !== "specific" && <p className="mb-6 border-l-2 border-racing pl-3 text-sm">Parts made for your car come first, then universal ones. Please confirm the fit with our team before ordering.</p>}
+          <ProductGrid products={products} heading="h2" priorityCount={2} beside />
+        </>
       )}
-    </>
+    </Catalogue>
   );
 }
 
-export function GridSkeleton() {
-  return (
-    <div className="mt-20 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="status" aria-label="Loading products">
-      {Array.from({ length: 8 }, (_, i) => <div key={i} className="card overflow-hidden"><div className="skeleton aspect-square" /><div className="space-y-3 p-4"><div className="skeleton h-4 w-1/3 rounded" /><div className="skeleton h-6 w-3/4 rounded" /><div className="skeleton h-12 rounded" /><div className="skeleton h-11 rounded" /></div></div>)}
+const Skeleton = () => (
+  <div className="wrap pb-20 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-x-12" role="status" aria-label="Loading products">
+    <div className="hidden space-y-3 lg:block">{Array.from({ length: 9 }, (_, i) => <div key={i} className="skeleton h-9" />)}</div>
+    <div>
+      <div className="skeleton h-13" /><div className="skeleton mt-6 h-11" />
+      <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-14 lg:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <div key={i}><div className="skeleton aspect-square" /><div className="skeleton mt-4 h-6 w-3/4" /><div className="skeleton mt-4 h-11" /></div>)}</div>
     </div>
-  );
-}
+  </div>
+);

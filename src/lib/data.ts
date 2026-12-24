@@ -53,7 +53,7 @@ export type CatalogueQuery = {
   fit?: "universal" | "specific"; stock?: "in" | "out"; isNew?: boolean;
   sort?: "newest" | "popular" | "rating" | "name_asc" | "name_desc"; page?: number;
 };
-export const PAGE_SIZE = 12;
+export const PAGE_SIZE = 24;   // divides evenly into rows of two, three and four
 
 export async function getCatalogue(query: CatalogueQuery): Promise<{ products: ProductCard[]; total: number }> {
   // Typed searches are endless in variety, so they skip the cache.
@@ -123,6 +123,20 @@ export async function getRelated(product: ProductDetail, limit = 4): Promise<Pro
   }
   return [...found.values()].slice(0, limit);
 }
+
+/** The first `pages` pages together, for "show more". Each page is fetched, and cached, on its own. */
+export async function getCatalogueUpTo(query: CatalogueQuery, pages: number) {
+  const parts = await Promise.all(Array.from({ length: pages }, (_, i) => getCatalogue({ ...query, page: i + 1 })));
+  return { products: [...new Map(parts.flatMap((p) => p.products).map((p) => [p.id, p])).values()], total: parts[0].total };
+}
+/** Published products in each category, or null when there are too many to count in one request. */
+export const getCategoryCounts = cache(async () => {
+  const rows = must(await publicDb.from("products").select("category_id").limit(1000));
+  if (rows.length === 1000) return null;
+  const counts = new Map<string, number>();
+  for (const { category_id: id } of rows) if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return counts;
+});
 
 export const getVehicleOptions = cache(async () => {
   const rows = must(await publicDb.rpc("vehicle_options"));

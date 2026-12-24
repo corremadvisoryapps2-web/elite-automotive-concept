@@ -29,17 +29,17 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { category: c, parent, siblings } = await load((await params).slug);
   const image = c.media ?? parent?.media;
-  const chip = (href: string, name: string, active: boolean) => <li key={href}><Link href={href} aria-current={active ? "page" : undefined} className={`btn ${active ? "btn-primary" : "btn-outline bg-midnight/60"}`}>{name}</Link></li>;
+  const chip = (href: string, name: string, active: boolean) => <li key={href}><Link href={href} aria-current={active ? "page" : undefined} className={`btn whitespace-nowrap ${active ? "btn-primary" : "btn-outline bg-midnight/60"}`}>{name}</Link></li>;
   return (
     <>
       <Breadcrumbs trail={[...(parent ? [{ name: parent.name, href: `/category/${parent.slug}` }] : []), { name: c.name, href: `/category/${c.slug}` }]} />
-      <header className="relative isolate mt-6 mb-10 overflow-hidden border-y border-carbon">
+      <header className="relative isolate mt-4 mb-7 overflow-hidden border-y border-carbon">
         {image && <div className="absolute inset-0 -z-10"><MediaImage media={image} alt="" sizes="100vw" priority className="[mask-image:linear-gradient(90deg,transparent,#000_55%)] size-full object-cover sm:ml-auto sm:w-3/5" /><div className="scrim-x absolute inset-0 max-sm:bg-midnight/60" /></div>}
-        <div className="wrap py-12 sm:py-16">
+        <div className="wrap py-8 sm:py-12">
           <h1 className="h-page max-w-2xl">{c.name}</h1>
           <div className="redline mt-4" aria-hidden="true" />
           {c.description && <p className="mt-4 max-w-xl text-lg leading-relaxed text-white">{c.description}</p>}
-          {siblings.length > 0 && <ul className="mt-7 flex max-w-3xl flex-wrap gap-2">{chip(`/category/${(parent ?? c).slug}`, "All", !parent)}{siblings.map((s) => chip(`/category/${s.slug}`, s.name, s.id === c.id))}</ul>}
+          {siblings.length > 0 && <ul className="-mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:max-w-3xl sm:flex-wrap sm:px-0">{chip(`/category/${(parent ?? c).slug}`, "All", !parent)}{siblings.map((s) => chip(`/category/${s.slug}`, s.name, s.id === c.id))}</ul>}
         </div>
       </header>
       <CatalogueView path={`/category/${c.slug}`} searchParams={searchParams} category={c.slug} />

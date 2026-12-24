@@ -9,5 +9,5 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   return pageMeta({ title: "All Products", path: "/products", noindex: filtered, description: "Browse imported car accessories in India: bumpers, body kits, exhausts, valve kits, steering wheels, spoilers, splitters, air filters and more." });
 }
 export default function ProductsPage({ searchParams }: { searchParams: SearchParams }) {
-  return (<><Breadcrumbs trail={[{ name: "All Products", href: "/products" }]} /><PageIntro title="All Products" text="Search by product, car or SKU, or narrow the range with the filters." /><CatalogueView path="/products" searchParams={searchParams} /></>);
+  return (<><Breadcrumbs trail={[{ name: "All Products", href: "/products" }]} /><PageIntro title="All Products" compact /><CatalogueView path="/products" searchParams={searchParams} /></>);
 }

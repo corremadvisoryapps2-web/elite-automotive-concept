@@ -73,8 +73,8 @@ const publicSite = async () => {
     await p.goto(`${BASE}/products?q=zzzznothing`); eq(await p.locator("article").count(), 0);
   });
   await check("Category, subcategory, brand, stock and sort filters work", async () => {
-    await p.goto(`${BASE}/products`); await p.getByLabel("Category", { exact: true }).selectOption("exhaust-and-performance"); await p.waitForURL(/category=/);
-    await p.getByLabel("Subcategory").selectOption("air-filters"); await p.waitForURL(/sub=air-filters/); await p.getByText("8 products").first().waitFor();
+    await p.goto(`${BASE}/products`); const side = p.getByRole("complementary", { name: "Filters" }); await side.getByRole("button", { name: /^Exhaust and Performance/ }).click(); await p.waitForURL(/category=/);
+    await side.getByRole("button", { name: /^Air Filters/ }).click(); await p.waitForURL(/sub=air-filters/); await p.getByText("8 products").first().waitFor();
     await p.goto(`${BASE}/products?fit=specific&brand=lamborghini`); await p.getByText("1 product").first().waitFor();
     await p.goto(`${BASE}/products?sort=name_asc`); const names = await p.locator("article h2, article h3").allInnerTexts(); ok(names.length > 5); eq(names.join(), [...names].sort((a, b) => a.localeCompare(b)).join());
   });
@@ -255,6 +255,24 @@ const contactFlow = async () => {
   await check("Clearing the contact details hides the options again", async () => { await p.goto(`${BASE}/admin/settings`); for (const l of ["WhatsApp number", "Calling number", "Instagram username"]) await p.getByLabel(l).fill(""); await p.getByRole("button", { name: "Save Settings" }).click(); await toast(p, "Settings saved"); const h = await (await fetch(`${BASE}/contact`)).text(); ok(!/wa\.me|href="tel:/.test(h)); });
 };
 
+/** Runs alone: other tests add and remove products, which moves the grid. */
+const browsing = async () => {
+  await check("Show more adds products in place, and Back returns to the same spot", async () => {
+    for (const opts of [{ viewport: { width: 1280, height: 800 } }, { viewport: { width: 390, height: 780 } }]) {
+      const q = await page(opts); await q.goto(`${BASE}/products`); const more = q.getByRole("link", { name: /^Show \d+ more/ }); await more.scrollIntoViewIfNeeded(); await q.waitForTimeout(1000);
+      const last = q.locator("article").nth(23), top = async (l) => l.evaluate((e) => Math.round(e.getBoundingClientRect().top)); const old = await top(last);
+      await more.click(); await q.locator("article").nth(24).waitFor(); await q.waitForURL(/page=2/); await q.waitForTimeout(300); ok(Math.abs((await top(last)) - old) < 5, `page moved from ${old} to ${await top(last)}`); eq(await q.locator("article").count(), 48);
+      const target = q.locator("article").nth(30); await target.scrollIntoViewIfNeeded(); await q.waitForTimeout(1000); const spot = await top(target); await target.locator("h2 a").click(); await q.waitForURL(/\/products\/[a-z]/); await q.locator("h1").waitFor(); await q.goBack(); await target.waitFor(); await q.waitForTimeout(800); ok(Math.abs((await top(target)) - spot) < 60, `back landed at ${await top(target)}, was ${spot}`);
+    }
+  });
+  await check("Phone filters open in a sheet, show the count and can be removed one by one", async () => {
+    const q = await page({ viewport: { width: 390, height: 780 } }); await q.goto(`${BASE}/products?page=2`); await q.locator("article").nth(30).scrollIntoViewIfNeeded(); await q.getByRole("button", { name: /^Filters/ }).click(); const d = q.locator("dialog[open]");
+    await d.getByLabel("Car Brand").selectOption("volkswagen"); await q.waitForURL(/brand=volkswagen/); await d.getByLabel("Car Model").selectOption("polo"); await q.waitForURL(/model=polo/); await d.getByLabel("Made for a specific car").check(); await q.waitForURL(/fit=specific/);
+    await d.getByRole("button", { name: /^Show \d+ products/ }).click(); await d.waitFor({ state: "detached" }).catch(() => {}); eq(await q.locator("dialog[open]").count(), 0); const y = await q.locator("article").first().evaluate((e) => e.getBoundingClientRect().top); ok(y > 0 && y < 780, `first result at ${y}`);
+    await q.getByRole("button", { name: "Remove filter: Polo" }).click(); await q.waitForURL((u) => !u.search.includes("model=")); await q.getByRole("button", { name: "Clear all" }).click(); await q.waitForURL(`${BASE}/products`);
+  });
+};
+
 const owner = await user("Owner", "super_admin");
 await db.from("rate_limits").delete().like("key", "%");
 await db.from("site_settings").update({ whatsapp_number: "", phone_number: "", instagram_username: "" }).eq("id", 1).throwOnError();   // contact tests start unconfigured
@@ -263,6 +281,7 @@ const only = process.argv.slice(2);
 const run = (list) => Promise.all(Object.entries(list).filter(([k]) => !only.length || only.includes(k)).map(([, f]) => f().catch((e) => results.push([false, "group stopped", e.message]))));
 await run({ publicSite, responsive, access, productsFlow });
 await run({ mediaFlow, reviewFlow, catalogueFlow });
+await run({ browsing });
 await run({ homeFlow });
 await run({ contactFlow });
 await browser.close(); fs.rmSync(tmp, { recursive: true });
