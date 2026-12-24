@@ -215,7 +215,7 @@ const homeFlow = async () => {
   const refresh = async () => { await p.goto(`${BASE}/admin/homepage`); const d = p.locator("details").filter({ hasText: "Trust strip" }); await d.locator("summary").click(); await d.getByRole("button", { name: "Save" }).click(); await toast(p, "website is updated"); await q.goto(BASE); };
   const cat = async (slug) => (await db.from("gallery_categories").select("id").eq("slug", slug).single()).data.id;
   await check("Homepage hides before-and-after, builds and clips until genuine content exists", async () => {
-    await refresh(); for (const id of ["transform", "gallery"]) eq(await q.locator(`#${id}`).count(), 0); eq(await q.getByLabel(/^Play/).count(), 0); eq(await q.getByText("Placeholder.").count(), 0);
+    await refresh(); for (const id of ["transform", "gallery"]) eq(await q.locator(`#${id}`).count(), 0); eq(await q.getByLabel(/^Play(?!: Our reviews on Google)/).count(), 0); eq(await q.getByText("Placeholder.").count(), 0);
     eq(new Set(await q.locator("#main article h3, #spotlight").allInnerTexts()).size, await q.locator("#main article h3, #spotlight").count());   // no product or category twice
   });
   await check("Before-and-after slider and customer builds appear once added", async () => {
@@ -231,6 +231,10 @@ const homeFlow = async () => {
     await q.getByRole("button", { name: "Turn sound off" }).click(); ok(await v.evaluate((e) => e.muted)); await q.getByRole("button", { name: "Turn sound on" }).waitFor();
   });
   await db.from("gallery_items").delete().in("id", items.map((i) => i.id)); if (media.length) { await db.from("media").delete().in("id", media); await db.storage.from("media").remove([`test/${tag}.webm`]); }
+  await check("Google reviews video plays silently, only when asked", async () => {
+    await refresh(); const v = q.locator('video[aria-label="Our reviews on Google"]'); await v.scrollIntoViewIfNeeded(); eq(await v.evaluate((e) => e.paused && e.muted), true);
+    await q.getByRole("button", { name: "Play: Our reviews on Google" }).click(); await q.waitForFunction(() => document.querySelector('video[aria-label="Our reviews on Google"]').currentTime > 0.3); await q.getByRole("button", { name: "Full screen: Our reviews on Google" }).click(); await q.waitForFunction(() => document.fullscreenElement?.tagName === "VIDEO"); await q.evaluate(() => document.exitFullscreen()); await q.getByRole("button", { name: "Pause: Our reviews on Google" }).click(); eq(await v.evaluate((e) => e.paused), true);
+  });
   await check("Phone: enquiry bar follows the page and opens the contact popup", async () => {
     await refresh(); const m = await page({ ...devices["iPhone 13"], defaultBrowserType: undefined }); await m.goto(BASE); eq(await m.locator("div.fixed.bottom-0 button").count(), 0); await m.evaluate(() => scrollTo({ top: 1500, behavior: "instant" })); await m.locator("div.fixed.bottom-0 button").click(); await m.locator("dialog[open]").waitFor();
   });

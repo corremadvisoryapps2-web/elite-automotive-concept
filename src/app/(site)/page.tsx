@@ -50,6 +50,7 @@ export default async function HomePage() {
   const exhaust = tree.find((c) => c.slug === "exhaust-and-performance");
   const exhausts = s.sound && exhaust ? (await getCatalogue({ category: exhaust.slug })).products.slice(0, 5) : [];
   const soundPhoto = s.sound?.media ?? exhausts[0]?.cover ?? null;
+  const reviewVideo = s.reviews?.media && s.reviews.media.kind !== "image" ? s.reviews.media : null;
   const hero = s.hero, pair = media.pairs[0], [lead, ...others] = reviews;
 
   return (
@@ -240,19 +241,20 @@ export default async function HomePage() {
         </section>
       )}
 
-      {s.reviews && (lead || s.reviews.items.length > 0 || SHOW_PLACEHOLDERS) && (
+      {s.reviews && (lead || s.reviews.items.length > 0 || reviewVideo || SHOW_PLACEHOLDERS) && (
         <section aria-labelledby="reviews" className="wrap py-20 lg:py-32">
           <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
             <div><h2 id="reviews" className="h-display">{s.reviews.heading}</h2>{s.reviews.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.reviews.body}</p>}</div>
-            <div>
+            <div className="min-w-0">
               {s.reviews.items.length > 0 && (
                 <div className={lead ? "mb-14" : ""}>
                   {s.reviews.items.map((x) => <p key={x.title} className="flex flex-wrap items-end gap-x-6 gap-y-3"><span className="font-heading text-[clamp(7rem,15vw,13rem)] leading-[0.76] font-bold text-white">{x.title}</span><span className="max-w-52 text-lg leading-snug">{x.text}</span></p>)}
                   <SmartLink href={s.reviews.cta_href} label={s.reviews.cta_label} className="btn btn-enquire mt-10 min-h-14 px-8 text-base" />
                 </div>
               )}
+              {reviewVideo && <div className={`mt-12 ${lead ? "mb-14" : ""}`}><SoundPlayer media={reviewVideo} title={reviewVideo.title || "Customer reviews"} silent /></div>}
               {lead ? <><ReviewItem review={lead} lead /><div className="mt-10">{others.map((r) => <ReviewItem key={r.id} review={r} />)}</div></>
-                : SHOW_PLACEHOLDERS && <Placeholder title="Customer reviews" className="mt-14 min-h-60">The first review you approve appears here in large type. Only real reviews from your customers are ever shown.</Placeholder>}
+                : SHOW_PLACEHOLDERS && !reviewVideo && <Placeholder title="Customer reviews" className="mt-14 min-h-60">The first review you approve appears here in large type. Only real reviews from your customers are ever shown.</Placeholder>}
             </div>
           </div>
         </section>

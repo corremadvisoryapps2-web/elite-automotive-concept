@@ -1450,3 +1450,11 @@ update public.page_sections s set sort_order = n.pos, label = n.label from (valu
   ('spotlight', 5, 'Product spotlight (your first featured product)'), ('featured', 6, 'Featured products'), ('transform', 7, 'Before and after'), ('sound', 8, 'Exhaust sound and videos'),
   ('finder', 9, 'Find accessories for your car'), ('gallery', 10, 'Customer builds'), ('arrivals', 11, 'New arrivals'), ('reviews', 12, 'Customer reviews'), ('contact', 13, 'Contact call-to-action'), ('why', 14, 'Why choose us (not used in this design)')
 ) n(key, pos, label) where s.page = 'home' and s.key = n.key;
+
+-- >>> 20261224000002_google_reviews_video.sql
+-- The owner's screen recording of their Google reviews, shown under Customer reviews on the homepage.
+-- Safe to run more than once; a video chosen later in the admin panel is kept.
+insert into public.media (id, kind, path, width, height, size_bytes, mime, poster_path, title) values
+  ('00000000-0000-4000-a000-000000000123', 'video', '/video/google-reviews.mp4', 1100, 800, 2645844, 'video/mp4', '/video/google-reviews.webp', 'Our reviews on Google')
+on conflict (id) do nothing;
+update public.page_sections set media_id = '00000000-0000-4000-a000-000000000123' where page = 'home' and key = 'reviews' and media_id is null;
