@@ -176,7 +176,7 @@ export default async function HomePage() {
         <section aria-label="Exhaust sound and product videos" className="wrap pt-16 lg:pt-24">
           <div className="grid gap-x-8 gap-y-12 lg:grid-cols-[1.6fr_1fr] lg:items-end">
             {[...media.sound, ...media.films].slice(0, 4).map((c, i) => (
-              <figure key={c.id} className={i % 3 === 0 ? "" : "lg:mb-16"}>
+              <figure key={c.id} className={`min-w-0 ${i % 3 === 0 ? "" : "lg:mb-16"}`}>
                 {c.sound ? <SoundPlayer media={c.media} title={c.title} /> : <VideoPlayer media={c.media} title={c.title} />}
                 <figcaption className="mt-3 text-sm"><span className="font-semibold text-white">{c.title}</span></figcaption>
               </figure>

@@ -171,7 +171,7 @@ export async function getHomeMedia() {
   const [items, cats, clips] = await Promise.all([
     getGallery(),
     publicDb.from("gallery_categories").select("id, slug").then(must),
-    publicDb.from("product_media").select("role, media(*), products(name)").neq("role", "photo").order("sort_order").limit(20).then(must),
+    publicDb.from("product_media").select("role, media(*), products(name)").eq("role", "exhaust_sound").order("sort_order").limit(20).then(must),
   ]);
   const slug = (id: string | null) => cats.find((c) => c.id === id)?.slug;
   const isClip = (m: Media | null) => !!m && m.kind !== "image";
