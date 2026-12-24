@@ -30,7 +30,7 @@ export default async function AboutPage() {
           <p className="mt-10 max-w-2xl text-lg leading-relaxed whitespace-pre-line">{s.commitment.body}</p>
         </section>
       )}
-      {s.closing && <section className="wrap flex flex-col items-center pb-24 text-center"><p className="font-display text-2xl leading-snug text-white sm:text-4xl">{s.closing.heading}</p><div className="chevron mt-6 mb-8" aria-hidden="true" /><SmartLink href={s.closing.cta_href} label={s.closing.cta_label} className="btn btn-primary min-h-13 px-8 text-base" /></section>}
+      {s.closing && <section className="wrap flex flex-col items-center pb-24 text-center"><p className="h-section text-white">{s.closing.heading}</p><div className="chevron mt-6 mb-8" aria-hidden="true" /><SmartLink href={s.closing.cta_href} label={s.closing.cta_label} className="btn btn-primary min-h-13 px-8 text-base" /></section>}
     </>
   );
 }

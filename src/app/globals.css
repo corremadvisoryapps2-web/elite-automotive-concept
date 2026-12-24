@@ -22,11 +22,10 @@
   --color-whatsapp: #25d366;
   --color-danger-text: #ff8a8a;    /* readable red text on dark */
 
-  --font-display: var(--font-orbitron), sans-serif;
-  --font-heading: var(--font-rajdhani), sans-serif;
+  --font-heading: var(--font-barlow), "Arial Narrow", sans-serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
 
-  --radius-card: 0.5rem;
+  --radius-card: 0px;
   --breakpoint-xs: 26rem;
 }
 
@@ -45,22 +44,26 @@
 
 /* Section spacing and headings */
 @utility section { @apply py-16 sm:py-24; }
-@utility h-section { @apply font-heading text-4xl leading-none font-bold sm:text-5xl; }
-@utility h-page { @apply font-heading text-5xl leading-none font-bold sm:text-6xl; }
+@utility h-section { @apply font-heading text-5xl leading-[0.92] font-bold uppercase sm:text-6xl; }
+@utility h-page { @apply font-heading text-6xl leading-[0.9] font-bold uppercase sm:text-7xl; }
+/* Oversized homepage headline */
+@utility h-display { @apply font-heading font-bold uppercase; font-size: clamp(3.25rem, 7.4vw, 7rem); line-height: 0.88; letter-spacing: -0.01em; }
 
 /* Buttons */
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded px-5 py-2.5 text-center text-sm font-semibold transition-colors duration-150;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2.5 text-center text-sm font-semibold transition-colors duration-150;
   &:disabled { @apply cursor-not-allowed opacity-50; }
 }
 @utility btn-primary { @apply bg-electric text-midnight; &:hover:not(:disabled) { @apply bg-electric-hi; } }
 @utility btn-outline { @apply border border-edge text-white; &:hover:not(:disabled) { @apply border-electric text-electric; } }
+/* Quiet until hovered; takes the text colour of the section it sits in */
+@utility btn-enquire { @apply border border-white text-white; &:hover:not(:disabled) { @apply bg-white text-midnight; } }
 @utility btn-quiet { @apply text-silver; &:hover:not(:disabled) { @apply bg-carbon text-white; } }
 @utility btn-danger { @apply border border-out-stock text-danger-text; &:hover:not(:disabled) { @apply bg-out-stock text-midnight; } }
 
 /* Forms */
 @utility field {
-  @apply block min-h-11 w-full rounded border border-edge bg-midnight px-3 py-2 text-base text-white;
+  @apply block min-h-11 w-full border border-edge bg-midnight px-3 py-2 text-base text-white;
   &::placeholder { color: #98a2ad; }
   &:focus { @apply border-electric outline-2 -outline-offset-1 outline-electric; }
   &:disabled { @apply opacity-50; }
@@ -69,17 +72,24 @@
 @utility hint { @apply mt-1 text-sm text-silver; }
 @utility card { @apply rounded-(--radius-card) border border-carbon bg-graphite; }
 
-/* The shallow chevron under the logo, reused as the section divider */
-.chevron { height: 14px; width: min(20rem, 60%); background: linear-gradient(90deg, transparent, var(--color-electric) 30%, #dff6ff 50%, var(--color-electric) 70%, transparent);
-  clip-path: polygon(0 0, 50% 78%, 100% 0, 100% 6%, 50% 100%, 0 6%); }
-/* Tapered red lines either side of the word CONCEPTS in the logo */
-.redline { height: 2px; width: 5rem; background: linear-gradient(90deg, var(--color-racing), transparent); }
+/* The one ornament: a slanted red mark, taken from the lines beside CONCEPTS in the logo */
+.chevron, .redline { height: 4px; width: 3.5rem; background: var(--color-racing); transform: skewX(-38deg); }
+
+/* Off-white sections. Colours swap by role, so the same components work on both. */
+.paper {
+  --color-white: #050505; --color-silver: #454d56; --color-carbon: #c9cdd1; --color-graphite: #dfe1e3; --color-electric: #006b9e; --color-electric-hi: #004f75;
+  background: #eceded; color: var(--color-silver);
+}
+.paper .btn-primary { background: #050505; color: #fff; }
+.paper .btn-primary:hover:not(:disabled) { background: #006b9e; }
+.paper .btn-enquire:hover:not(:disabled) { color: #fff; }
+.paper ::selection { color: #fff; }
 
 /* The logo file has a black background; this drops the black without altering the artwork */
 .logo { mix-blend-mode: lighten; }
 
-.scrim-x { background: linear-gradient(90deg, #050505 8%, rgb(5 5 5 / 0.82) 38%, rgb(5 5 5 / 0.1) 72%), linear-gradient(0deg, #050505, transparent 26%); }
-.scrim-y { background: linear-gradient(0deg, rgb(5 5 5 / 0.96) 6%, rgb(5 5 5 / 0.7) 42%, rgb(5 5 5 / 0.05) 80%); }
+/* Hero shading keeps words readable over any photo or video chosen in the admin panel. */
+.scrim-hero { background: linear-gradient(0deg, rgb(5 5 5 / 0.94), rgb(5 5 5 / 0.55) 32%, transparent 62%), linear-gradient(180deg, rgb(5 5 5 / 0.7), transparent 9rem); }
 
 .skeleton { background: linear-gradient(90deg, #14181d 25%, #1f252c 50%, #14181d 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }

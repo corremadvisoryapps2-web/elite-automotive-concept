@@ -20,36 +20,27 @@ export function Photo({ media, sizes, alt, className = "", priority }: { media: 
 export function ProductCard({ product: p, priority, heading: H = "h3" }: { product: Card; priority?: boolean; heading?: "h2" | "h3" }) {
   const out = p.stock_status === "out_of_stock";
   return (
-    <article className="card group relative flex flex-col overflow-hidden transition-colors hover:border-metallic">
-      <div className="relative aspect-square overflow-hidden bg-midnight">
-        <Photo media={p.cover} alt={p.cover?.alt || p.name} priority={priority} sizes="(min-width: 1280px) 300px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 92vw"
-          className={`size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${out ? "opacity-60" : ""}`} />
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 text-xs font-semibold">
-          {p.is_new_arrival && <span className="rounded-sm bg-electric px-2 py-1 text-midnight">New Arrival</span>}
-          {p.is_featured && !p.is_new_arrival && <span className="rounded-sm bg-metallic px-2 py-1 text-white">Featured</span>}
-        </div>
+    <article className="group relative flex h-full flex-col">
+      <div className="aspect-square overflow-hidden bg-graphite">
+        <Photo media={p.cover} alt={p.cover?.alt || p.name} priority={priority} sizes="(min-width: 1280px) 300px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 72vw"
+          className={`size-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${out ? "opacity-60" : ""}`} />
       </div>
-      <div className="flex flex-1 flex-col p-4">
-        <p className="text-sm">{p.categoryName}</p>
-        <H className="mt-1 font-heading text-xl leading-tight font-semibold">
-          <Link href={`/products/${p.slug}`} className="after:absolute after:inset-0">{p.name}</Link>
+      <div className="flex flex-1 flex-col pt-4">
+        <H className="font-heading text-xl leading-[1.05] font-semibold sm:text-2xl">
+          <Link href={`/products/${p.slug}`} className="after:absolute after:inset-0 group-hover:text-electric">{p.name}</Link>
         </H>
-        {p.rating_count > 0 && <p className="mt-1.5 flex items-center gap-1.5 text-sm"><Stars rating={p.rating_avg} />{Number(p.rating_avg).toFixed(1)} ({p.rating_count})</p>}
-        <p className="mt-2 line-clamp-2 text-sm leading-relaxed">{p.short_description}</p>
-        <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+        {p.rating_count > 0 && <p className="mt-2 flex items-center gap-1.5 text-sm"><Stars rating={p.rating_avg} />{Number(p.rating_avg).toFixed(1)} ({p.rating_count})</p>}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-3">
           <StockBadge status={p.stock_status} />
-          {p.display_price !== null && <span className="font-heading text-lg font-bold text-white">{formatPrice(Number(p.display_price))}</span>}
+          {p.display_price !== null && <span className="font-heading text-xl font-bold text-white">{formatPrice(Number(p.display_price))}</span>}
         </div>
-        <div className="relative z-10 mt-4 grid grid-cols-2 gap-2">
-          <Link href={`/products/${p.slug}`} className="btn btn-outline px-2" aria-label={`View details of ${p.name}`}>View Details</Link>
-          <ContactButton product={{ id: p.id, name: p.name, slug: p.slug, outOfStock: out }} className="btn btn-primary px-2" />
-        </div>
+        <ContactButton product={{ id: p.id, name: p.name, slug: p.slug, outOfStock: out }} className="btn btn-enquire relative z-10 mt-4 w-full">Enquire</ContactButton>
       </div>
     </article>
   );
 }
 export function ProductGrid({ products, heading, priorityCount = 0 }: { products: Card[]; heading?: "h2" | "h3"; priorityCount?: number }) {
-  return <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{products.map((p, i) => <ProductCard key={p.id} product={p} heading={heading} priority={i < priorityCount} />)}</div>;
+  return <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-14 lg:grid-cols-3 xl:grid-cols-4">{products.map((p, i) => <ProductCard key={p.id} product={p} heading={heading} priority={i < priorityCount} />)}</div>;
 }
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {

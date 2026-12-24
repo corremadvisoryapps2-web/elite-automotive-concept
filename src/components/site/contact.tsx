@@ -48,17 +48,17 @@ export function ContactOptions({ product, layout = "stack" }: { product?: Contac
   return (
     <div className={row ? "flex flex-col gap-3 sm:flex-row sm:flex-wrap" : "space-y-3"}>
       {info.whatsapp && (
-        <a href={whatsappUrl(info.whatsapp, siteUrl, product)} target="_blank" rel="noopener noreferrer" onClick={click("whatsapp")} className={`${base} bg-whatsapp text-midnight hover:brightness-110`}>
+        <a href={whatsappUrl(info.whatsapp, siteUrl, product)} target="_blank" rel="noopener noreferrer" onClick={click("whatsapp")} className={`${base} ${row ? "bg-[#fff] text-midnight hover:bg-midnight hover:text-[#fff]" : "bg-whatsapp text-midnight hover:brightness-110"}`}>
           <WhatsAppIcon className="size-5" />{row ? "WhatsApp Us" : "Chat on WhatsApp"}
         </a>
       )}
       {info.instagram && (
-        <a href={instagramDmUrl(info.instagram)} target="_blank" rel="noopener noreferrer" onClick={click("instagram")} className={`${base} btn-outline`}>
+        <a href={instagramDmUrl(info.instagram)} target="_blank" rel="noopener noreferrer" onClick={click("instagram")} className={`${base} ${row ? "btn-enquire" : "btn-outline"}`}>
           <InstagramIcon className="size-5" />Message on Instagram
         </a>
       )}
       {info.phone && (
-        <a href={telUrl(info.phone)} onClick={click("phone")} className={`${base} btn-outline`}>
+        <a href={telUrl(info.phone)} onClick={click("phone")} className={`${base} ${row ? "btn-enquire" : "btn-outline"}`}>
           <Phone className="size-5" aria-hidden="true" />{row ? "Call Us" : "Speak to Our Team"}
         </a>
       )}

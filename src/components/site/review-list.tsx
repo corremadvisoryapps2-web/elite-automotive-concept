@@ -5,12 +5,12 @@ import { formatDate } from "@/lib/format";
 import { fileUrl } from "@/lib/media";
 import type { PublicReview } from "@/lib/types";
 
-export function ReviewItem({ review: r }: { review: PublicReview }) {
+export function ReviewItem({ review: r, lead }: { review: PublicReview; lead?: boolean }) {
   return (
-    <article className="card flex h-full flex-col p-5">
+    <article className={`flex flex-col border-t py-7 ${lead ? "border-white" : "border-carbon"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2"><Stars rating={r.rating} /><time dateTime={r.created_at} className="text-sm">{formatDate(r.created_at)}</time></div>
-      <h3 className="mt-3 font-heading text-xl leading-tight font-semibold">{r.title}</h3>
-      <p className="mt-2 leading-relaxed break-words whitespace-pre-line">{r.body}</p>
+      <h3 className={`mt-4 font-heading font-semibold ${lead ? "text-4xl leading-none sm:text-5xl" : "text-2xl leading-tight"}`}>{r.title}</h3>
+      <p className="mt-3 leading-relaxed break-words whitespace-pre-line">{r.body}</p>
       {r.photos.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-2">
           {[...r.photos].map((p) => (

@@ -66,7 +66,7 @@ const publicSite = async () => {
   });
   await check("Colours and fonts follow the brand", async () => {
     const css = await p.evaluate(() => { const s = (e) => getComputedStyle(document.querySelector(e)); return { bg: s("body").backgroundColor, h1: s("h1").fontFamily, h2: s("h2").fontFamily, body: s("body").fontFamily, btn: s(".btn-primary").backgroundColor, btnText: s(".btn-primary").color }; });
-    eq(css.bg, "rgb(5, 5, 5)"); eq(css.btn, "rgb(0, 180, 230)"); eq(css.btnText, "rgb(5, 5, 5)"); ok(/orbitron/i.test(css.h1)); ok(/rajdhani/i.test(css.h2)); ok(/inter/i.test(css.body));
+    eq(css.bg, "rgb(5, 5, 5)"); eq(css.btn, "rgb(0, 180, 230)"); eq(css.btnText, "rgb(5, 5, 5)"); ok(/barlow/i.test(css.h1)); ok(/barlow/i.test(css.h2)); ok(/inter/i.test(css.body));
   });
   await check("Search finds products by name, SKU and car", async () => {
     for (const [q, name] of [["steering", "BMW M Style"], ["EAC-01005", "Front Splitter"], ["urus", "Lamborghini Urus"]]) { await p.goto(`${BASE}/products`); await p.locator("#filter-q").fill(q); await p.getByRole("button", { name: "Search", exact: true }).click(); await p.waitForURL(/q=/); await p.getByRole("heading", { name: new RegExp(name) }).first().waitFor(); }
@@ -205,9 +205,34 @@ const catalogueFlow = async () => {
   await check("Cars: add brand and model, then delete", async () => { await p.goto(`${BASE}/admin/vehicles`); await p.getByRole("button", { name: "Add Brand" }).click(); await p.getByLabel("Brand name").fill(`Brand ${tag}`); await p.locator("dialog[open]").getByRole("button", { name: "Save" }).click(); await toast(p, "Brand saved"); const s = p.locator("section").filter({ hasText: `Brand ${tag}` }); await s.getByRole("button", { name: "Add Model" }).click(); await p.getByLabel("Model name").fill("Roadster"); await p.getByLabel("First year").fill("2020"); await p.locator("dialog[open]").getByRole("button", { name: "Save" }).click(); await s.getByText("2020–now").waitFor(); await s.getByRole("button", { name: `Delete Brand ${tag}` }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Delete" }).click(); await toast(p, "Removed"); });
   await check("Gallery: add an item from the library, hide it, remove it", async () => { await p.goto(`${BASE}/admin/gallery`); await p.getByRole("button", { name: "Add to Gallery" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Choose" }).first().click(); await p.getByRole("button", { name: /^Select Body Kit/ }).first().click(); await p.locator("dialog[open]").getByLabel("Title").fill(`Gal ${tag}`); await p.locator("dialog[open]").getByRole("button", { name: "Save" }).click(); await toast(p, "Gallery item saved"); ok((await (await fetch(`${BASE}/gallery`)).text()).includes(`Gal ${tag}`)); await p.getByRole("button", { name: `Hide Gal ${tag}` }).click(); await toast(p, "Unpublished"); ok(!(await (await fetch(`${BASE}/gallery`)).text()).includes(`Gal ${tag}`)); await p.getByRole("button", { name: `Remove Gal ${tag}` }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Remove" }).click(); await toast(p, "Removed"); });
   await check("Homepage content, featured order, FAQ and policies can be edited", async () => {
-    await p.goto(`${BASE}/admin/homepage`); const s = p.locator("details").filter({ hasText: "Why choose us" }); await s.locator("summary").click(); const old = await s.getByLabel("Heading").inputValue(); await s.getByLabel("Heading").fill(`Why us ${tag}`); await s.getByRole("button", { name: "Save" }).click(); await toast(p, "website is updated"); ok((await (await fetch(BASE)).text()).includes(`Why us ${tag}`)); await s.getByLabel("Heading").fill(old); await s.getByRole("button", { name: "Save" }).click(); await p.waitForTimeout(700); await p.getByRole("button", { name: "Move Katana Gear Knob earlier" }).click(); await toast(p, /order/i);
+    await p.goto(`${BASE}/admin/homepage`); const s = p.locator("details").filter({ hasText: "New arrivals" }); await s.locator("summary").click(); const old = await s.getByLabel("Heading").inputValue(); await s.getByLabel("Heading").fill(`Why us ${tag}`); await s.getByRole("button", { name: "Save" }).click(); await toast(p, "website is updated"); ok((await (await fetch(BASE)).text()).includes(`Why us ${tag}`), "new heading is not on the homepage"); await s.getByLabel("Heading").fill(old); await s.getByRole("button", { name: "Save" }).click(); await p.waitForTimeout(700); await p.getByRole("button", { name: "Move Katana Gear Knob earlier" }).click(); await toast(p, /order/i);
     await p.goto(`${BASE}/admin/pages`); await p.getByRole("button", { name: "Add Question" }).click(); await p.getByRole("textbox", { name: "Question" }).fill(`Is this ${tag}?`); await p.getByRole("textbox", { name: "Answer" }).fill("Yes."); await p.locator("dialog[open]").getByRole("button", { name: "Save" }).click(); await toast(p, "Question saved"); ok((await (await fetch(`${BASE}/faq`)).text()).includes(tag)); await db.from("faqs").delete().like("question", `%${tag}%`);
     const pol = p.locator("details").filter({ hasText: "Shipping Policy" }).first(); await pol.locator("summary").click(); await pol.getByLabel(/^Published/).check(); await pol.getByRole("button", { name: "Save" }).click(); await pol.locator("[role=alert]").filter({ hasText: "OWNER TO CONFIRM" }).waitFor();
+  });
+};
+const homeFlow = async () => {
+  const p = await admin(owner), q = await page(); const media = [], items = [];
+  const refresh = async () => { await p.goto(`${BASE}/admin/homepage`); const d = p.locator("details").filter({ hasText: "Trust strip" }); await d.locator("summary").click(); await d.getByRole("button", { name: "Save" }).click(); await toast(p, "website is updated"); await q.goto(BASE); };
+  const cat = async (slug) => (await db.from("gallery_categories").select("id").eq("slug", slug).single()).data.id;
+  await check("Homepage hides before-and-after, builds and clips until genuine content exists", async () => {
+    await refresh(); for (const id of ["transform", "gallery"]) eq(await q.locator(`#${id}`).count(), 0); eq(await q.getByLabel(/^Play/).count(), 0); eq(await q.getByText("Placeholder.").count(), 0);
+    eq(new Set(await q.locator("#main article h3, #spotlight").allInnerTexts()).size, await q.locator("#main article h3, #spotlight").count());   // no product or category twice
+  });
+  await check("Before-and-after slider and customer builds appear once added", async () => {
+    const two = (await db.from("media").select("id").eq("kind", "image").limit(2)).data;
+    items.push(...(await db.from("gallery_items").insert([{ media_id: two[0].id, before_media_id: two[1].id, title: `Pair ${tag}`, sort_order: -2 }, { media_id: two[0].id, category_id: await cat("customer-vehicles"), title: `Build ${tag}`, sort_order: -1 }]).select("id").throwOnError()).data);
+    await refresh(); const s = q.getByRole("slider", { name: `Compare before and after: Pair ${tag}` }); await s.focus(); for (let i = 0; i < 5; i++) await q.keyboard.press("ArrowRight"); eq(await s.inputValue(), "55");
+    await s.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })); const box = await s.boundingBox(); await q.mouse.click(box.x + box.width * 0.2, box.y + 40); ok(Math.abs(Number(await s.inputValue()) - 20) < 5); await q.getByText(`Build ${tag}`).waitFor();
+  });
+  if (VIDEO) await check("Exhaust sound player plays, pauses, seeks and mutes", async () => {
+    const file = `test/${tag}.webm`; const up = await db.storage.from("media").upload(file, fs.readFileSync(VIDEO), { contentType: "video/webm" }); if (up.error) throw up.error;
+    media.push((await db.from("media").insert({ kind: "video", path: file, title: `Clip ${tag}` }).select("id").single().throwOnError()).data.id); items.push((await db.from("gallery_items").insert({ media_id: media[0], category_id: await cat("exhaust-sound"), title: `Sound ${tag}` }).select("id").single().throwOnError()).data);
+    await refresh(); const v = q.locator(`video[aria-label="Sound ${tag}"]`); eq(await v.evaluate((e) => e.paused), true); await q.getByRole("button", { name: `Play: Sound ${tag}` }).click(); await q.waitForFunction((t) => document.querySelector(`video[aria-label="Sound ${t}"]`).currentTime > 0.1, tag);
+    await q.getByRole("button", { name: "Turn sound off" }).click(); ok(await v.evaluate((e) => e.muted)); await q.getByRole("button", { name: "Turn sound on" }).waitFor();
+  });
+  await db.from("gallery_items").delete().in("id", items.map((i) => i.id)); if (media.length) { await db.from("media").delete().in("id", media); await db.storage.from("media").remove([`test/${tag}.webm`]); }
+  await check("Phone: enquiry bar follows the page and opens the contact popup", async () => {
+    await refresh(); const m = await page({ ...devices["iPhone 13"], defaultBrowserType: undefined }); await m.goto(BASE); eq(await m.locator("div.fixed.bottom-0 button").count(), 0); await m.evaluate(() => scrollTo({ top: 1500, behavior: "instant" })); await m.locator("div.fixed.bottom-0 button").click(); await m.locator("dialog[open]").waitFor();
   });
 };
 const contactFlow = async () => {
@@ -234,6 +259,7 @@ const only = process.argv.slice(2);
 const run = (list) => Promise.all(Object.entries(list).filter(([k]) => !only.length || only.includes(k)).map(([, f]) => f().catch((e) => results.push([false, "group stopped", e.message]))));
 await run({ publicSite, responsive, access, productsFlow });
 await run({ mediaFlow, reviewFlow, catalogueFlow });
+await run({ homeFlow });
 await run({ contactFlow });
 await browser.close(); fs.rmSync(tmp, { recursive: true });
 for (const [pass, name, why] of results) console.log(`${pass ? "PASS" : "FAIL"}  ${name}${why ? `\n      ${why}` : ""}`);

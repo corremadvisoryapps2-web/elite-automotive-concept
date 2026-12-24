@@ -10,7 +10,7 @@ type Logo = { src: string; width: number; height: number };
 
 export function LogoImage({ logo, name, className }: { logo: Logo; name: string; className: string }) {
    
-  return <img src={logo.src} width={logo.width} height={logo.height} alt={name} className={`logo w-auto ${className}`} />;
+  return <img src={logo.src} width={logo.width} height={logo.height} alt={name} className={`w-auto ${logo.src.includes("logo-clear") ? "" : "logo"} ${className}`} />;
 }
 
 export function Header({ categories, logo, name }: { categories: NavCategory[]; logo: Logo; name: string }) {
@@ -19,6 +19,7 @@ export function Header({ categories, logo, name }: { categories: NavCategory[]; 
   const [menu, setMenu] = useState(false);
   const [mega, setMega] = useState(false);
   const [search, setSearch] = useState(false);
+  const [top, setTop] = useState(true);
   const megaRef = useRef<HTMLDivElement>(null);
   const [lastPath, setLastPath] = useState(path);
   if (path !== lastPath) { setLastPath(path); setMenu(false); setMega(false); setSearch(false); }
@@ -31,6 +32,12 @@ export function Header({ categories, logo, name }: { categories: NavCategory[]; 
     return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("click", onClick); };
   }, []);
   useEffect(() => {
+    const onScroll = () => setTop(scrollY < 24);
+    onScroll();
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => removeEventListener("scroll", onScroll);
+  }, []);
+  useEffect(() => {
     document.documentElement.style.overflow = menu ? "hidden" : "";
     return () => { document.documentElement.style.overflow = ""; };
   }, [menu]);
@@ -38,28 +45,27 @@ export function Header({ categories, logo, name }: { categories: NavCategory[]; 
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const item = (href: string, label: string) => (
     <Link href={href} aria-current={active(href) ? "page" : undefined}
-      className={`flex min-h-11 items-center border-b-2 px-1 text-sm font-medium whitespace-nowrap transition-colors hover:text-electric ${active(href) ? "border-electric text-white" : "border-transparent text-silver"}`}>{label}</Link>
+      className={`flex min-h-11 items-center border-b-2 px-1 text-sm font-medium whitespace-nowrap transition-colors hover:text-electric ${active(href) ? "border-racing text-white" : "border-transparent text-white"}`}>{label}</Link>
   );
 
   return (
-    <header className="sticky top-0 z-30 border-b border-carbon bg-midnight">
-      <div className="wrap flex h-18 items-center justify-between gap-4 lg:h-20">
+    <header className={`sticky top-0 z-30 transition-colors duration-300 ${path === "/" && top && !menu && !mega && !search ? "bg-transparent" : "bg-midnight"}`}>
+      <div className="mx-auto w-full max-w-[100rem] px-5 sm:px-8 flex h-18 items-center justify-between gap-4 lg:h-20">
         <Link href="/" className="shrink-0" aria-label={`${name}, home`}><LogoImage logo={logo} name="" className="h-12 max-w-52 object-contain sm:h-14 lg:h-16" /></Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-5 lg:flex xl:gap-7">
-          {item("/", "Home")}
+        <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:gap-9">
           {item("/products", "All Products")}
           <div ref={megaRef} className="static">
             <button type="button" aria-expanded={mega} aria-controls="mega-menu" onClick={() => setMega(!mega)}
-              className={`flex min-h-11 items-center gap-1 border-b-2 px-1 text-sm font-medium transition-colors hover:text-electric ${path.startsWith("/category") ? "border-electric text-white" : "border-transparent text-silver"}`}>
+              className={`flex min-h-11 items-center gap-1 border-b-2 px-1 text-sm font-medium transition-colors hover:text-electric ${path.startsWith("/category") ? "border-racing text-white" : "border-transparent text-white"}`}>
               Categories<ChevronDown className={`size-4 transition-transform ${mega ? "rotate-180" : ""}`} aria-hidden="true" />
             </button>
             {mega && (
-              <div id="mega-menu" className="absolute inset-x-0 top-full border-y border-carbon bg-graphite shadow-2xl">
+              <div id="mega-menu" className="absolute inset-x-0 top-full border-y border-carbon bg-graphite">
                 <div className="wrap grid grid-cols-4 gap-8 py-8">
                   {categories.map((c) => (
                     <div key={c.slug}>
-                      <Link href={`/category/${c.slug}`} onClick={() => setMega(false)} className="font-heading text-lg font-bold text-white hover:text-electric">{c.name}</Link>
+                      <Link href={`/category/${c.slug}`} onClick={() => setMega(false)} className="font-heading text-2xl leading-none font-bold text-white uppercase hover:text-electric">{c.name}</Link>
                       <ul className="mt-2">{c.children.map((s) => (
                         <li key={s.slug}><Link href={`/category/${s.slug}`} onClick={() => setMega(false)} className="block py-1.5 text-sm hover:text-electric">{s.name}</Link></li>
                       ))}</ul>
@@ -72,14 +78,13 @@ export function Header({ categories, logo, name }: { categories: NavCategory[]; 
           {item("/new-arrivals", "New Arrivals")}
           {item("/gallery", "Gallery")}
           {item("/about", "About Us")}
-          {item("/contact", "Contact Us")}
         </nav>
 
         <div className="flex items-center gap-1 sm:gap-2">
           <button type="button" onClick={() => { setSearch(!search); setMenu(false); }} aria-expanded={search} aria-label="Search products" className="btn btn-quiet size-11 !p-0">
             {search ? <X className="size-5" /> : <Search className="size-5" />}
           </button>
-          <ContactButton className="btn btn-primary hidden sm:inline-flex" />
+          <ContactButton className="btn btn-enquire ml-2 hidden sm:inline-flex" />
           <button type="button" onClick={() => { setMenu(!menu); setSearch(false); }} aria-expanded={menu} aria-controls="mobile-menu" aria-label={menu ? "Close menu" : "Open menu"} className="btn btn-quiet size-11 !p-0 lg:hidden">
             {menu ? <X className="size-6" /> : <Menu className="size-6" />}
           </button>
@@ -103,7 +108,7 @@ export function Header({ categories, logo, name }: { categories: NavCategory[]; 
             {[["/", "Home"], ["/products", "All Products"]].map(([h, l]) => <MobileLink key={h} href={h} label={l} active={active(h)} close={() => setMenu(false)} />)}
             {categories.map((c) => (
               <details key={c.slug} className="group border-b border-carbon">
-                <summary className="flex min-h-13 list-none items-center justify-between font-heading text-xl font-semibold text-white [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-16 list-none items-center justify-between font-heading text-3xl font-bold text-white uppercase [&::-webkit-details-marker]:hidden">
                   {c.name}<ChevronDown className="size-5 text-silver transition-transform group-open:rotate-180" aria-hidden="true" />
                 </summary>
                 <div className="pb-3 pl-4">
@@ -122,5 +127,5 @@ export function Header({ categories, logo, name }: { categories: NavCategory[]; 
 }
 
 function MobileLink({ href, label, active, close }: { href: string; label: string; active: boolean; close: () => void }) {
-  return <Link href={href} onClick={close} aria-current={active ? "page" : undefined} className={`flex min-h-13 items-center border-b border-carbon font-heading text-xl font-semibold ${active ? "text-electric" : "text-white"}`}>{label}</Link>;
+  return <Link href={href} onClick={close} aria-current={active ? "page" : undefined} className={`flex min-h-16 items-center border-b border-carbon font-heading text-3xl font-bold uppercase ${active ? "text-electric" : "text-white"}`}>{label}</Link>;
 }

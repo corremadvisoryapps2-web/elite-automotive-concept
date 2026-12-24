@@ -123,7 +123,7 @@ export async function saveGalleryCategory(_: ActionState, form: FormData) {
     const v = z.object({ id, name: z.string().trim().min(1, "Enter a name.").max(80) }).parse(Object.fromEntries(form));
     const s = slugify(v.name);
     if (!s) throw new ActionError("Use letters or numbers in the name.");
-    check(v.id ? await db.from("gallery_categories").update({ name: v.name, slug: s }).eq("id", v.id) : await db.from("gallery_categories").insert({ name: v.name, slug: s, sort_order: 99 }));
+    check(v.id ? await db.from("gallery_categories").update({ name: v.name }).eq("id", v.id) : await db.from("gallery_categories").insert({ name: v.name, slug: s, sort_order: 99 }));
     refreshSite();
     return { message: "Gallery category saved." };
   });

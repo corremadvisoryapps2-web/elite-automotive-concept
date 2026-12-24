@@ -11,5 +11,5 @@ export default async function GalleryAdmin() {
     db.from("gallery_categories").select("id, name").order("sort_order"),
   ]);
   if (items.error || cats.error) throw new Error("gallery");
-  return (<><PageHead title="Gallery" text="Photos, videos and before-and-after pairs. The first six appear on the homepage." /><GalleryManager items={items.data} categories={cats.data} canUpload={admin.can("media")} /></>);
+  return (<><PageHead title="Gallery" text="Photos, videos and before-and-after pairs. On the homepage: the first pair with a “before” photo fills Before and After, “Customer Vehicles” photos fill Built by Enthusiasts, “Exhaust Sound” clips get the sound player, and other videos appear beside it." /><GalleryManager items={items.data} categories={cats.data} canUpload={admin.can("media")} /></>);
 }

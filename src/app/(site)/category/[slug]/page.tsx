@@ -34,7 +34,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     <>
       <Breadcrumbs trail={[...(parent ? [{ name: parent.name, href: `/category/${parent.slug}` }] : []), { name: c.name, href: `/category/${c.slug}` }]} />
       <header className="relative isolate mt-6 mb-10 overflow-hidden border-y border-carbon">
-        {image && <div className="absolute inset-0 -z-10"><MediaImage media={image} alt="" sizes="100vw" priority className="size-full object-cover sm:ml-auto sm:w-3/5" /><div className="scrim-x absolute inset-0 max-sm:bg-midnight/60" /></div>}
+        {image && <div className="absolute inset-0 -z-10"><MediaImage media={image} alt="" sizes="100vw" priority className="[mask-image:linear-gradient(90deg,transparent,#000_55%)] size-full object-cover sm:ml-auto sm:w-3/5" /><div className="scrim-x absolute inset-0 max-sm:bg-midnight/60" /></div>}
         <div className="wrap py-12 sm:py-16">
           <h1 className="h-page max-w-2xl">{c.name}</h1>
           <div className="redline mt-4" aria-hidden="true" />
