@@ -1,0 +1,30 @@
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { SITE_URL } from "@/lib/env";
+import { JsonLd } from "./json-ld";
+
+export function Breadcrumbs({ trail }: { trail: { name: string; href: string }[] }) {
+  const all = [{ name: "Home", href: "/" }, ...trail];
+  return (
+    <nav aria-label="Breadcrumb" className="wrap pt-6">
+      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+        {all.map((c, i) => (
+          <li key={c.href} className="flex items-center gap-1.5">
+            {i > 0 && <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />}
+            {i === all.length - 1 ? <span aria-current="page" className="text-white">{c.name}</span> : <Link href={c.href} className="py-1 hover:text-electric">{c.name}</Link>}
+          </li>
+        ))}
+      </ol>
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: all.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: `${SITE_URL}${c.href}` })) }} />
+    </nav>
+  );
+}
+export function PageIntro({ title, text }: { title: string; text?: string }) {
+  return (
+    <header className="wrap pt-8 pb-10">
+      <h1 className="h-page">{title}</h1>
+      <div className="redline mt-4" aria-hidden="true" />
+      {text && <p className="mt-4 max-w-2xl text-lg leading-relaxed whitespace-pre-line">{text}</p>}
+    </header>
+  );
+}

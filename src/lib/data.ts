@@ -1,0 +1,165 @@
+import "server-only";
+import { cache } from "react";
+import { publicDb, publicDbLive } from "./supabase/public";
+import type { Category, Media, ProductCard, PublicReview, Section, SectionItem, Settings } from "./types";
+
+function must<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
+  if (result.error) throw new Error(`Database request failed: ${result.error.message}`);
+  return result.data as NonNullable<T>;
+}
+
+// ───────── Settings and content ─────────
+export const getSettings = cache(async (): Promise<Settings> =>
+  must(await publicDb.from("site_settings").select("*, logo:media(*)").eq("id", 1).single()) as Settings);
+
+export const getSections = cache(async (page: "home" | "about" | "contact"): Promise<Record<string, Section>> => {
+  const rows = must(await publicDb.from("page_sections").select("*, media(*)").eq("page", page).order("sort_order"));
+  return Object.fromEntries(rows.map((r) => [r.key, { ...r, items: r.items as SectionItem[] } as Section]));
+});
+
+export const getFaqs = cache(async () => must(await publicDb.from("faqs").select("id, question, answer").order("sort_order")));
+export const getPolicy = cache(async (slug: string) => must(await publicDb.from("policy_pages").select("*").eq("slug", slug).limit(1))[0] ?? null);
+export const getPublishedPolicySlugs = cache(async () => must(await publicDb.from("policy_pages").select("slug")).map((p) => p.slug));
+
+// ───────── Categories ─────────
+export type CategoryNode = Category & { media: Media | null; children: Category[] };
+export const getCategories = cache(async () => {
+  const rows = must(await publicDb.from("categories").select("*, media(*)").order("sort_order").order("name")) as (Category & { media: Media | null })[];
+  const tree: CategoryNode[] = rows.filter((c) => !c.parent_id).map((c) => ({ ...c, children: rows.filter((s) => s.parent_id === c.id) }));
+  return { tree, byId: new Map(rows.map((c) => [c.id, c])), bySlug: new Map(rows.map((c) => [c.slug, c])) };
+});
+
+// ───────── Products ─────────
+const CARD = "id, name, slug, short_description, stock_status, is_universal, is_featured, is_new_arrival, display_price, rating_avg, rating_count, category_id, product_media(is_cover, sort_order, role, media(*))" as const;
+
+type CardRow = Omit<ProductCard, "categoryName" | "cover"> & {
+  category_id: string | null;
+  product_media: { is_cover: boolean; sort_order: number; role: string; media: Media | null }[];
+};
+export const pickCover = (list: CardRow["product_media"]): Media | null => {
+  const sorted = [...list].sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order);
+  return sorted.find((m) => m.media?.kind === "image")?.media ?? sorted.find((m) => m.media)?.media ?? null;
+};
+async function toCards(rows: CardRow[]): Promise<ProductCard[]> {
+  const { byId } = await getCategories();
+  return rows.map(({ product_media, category_id, ...p }) => ({ ...p, categoryName: byId.get(category_id ?? "")?.name ?? "", cover: pickCover(product_media) }));
+}
+
+export type CatalogueQuery = {
+  q?: string; category?: string; brand?: string; model?: string; year?: number;
+  fit?: "universal" | "specific"; stock?: "in" | "out"; isNew?: boolean;
+  sort?: "newest" | "popular" | "rating" | "name_asc" | "name_desc"; page?: number;
+};
+export const PAGE_SIZE = 12;
+
+export async function getCatalogue(query: CatalogueQuery): Promise<{ products: ProductCard[]; total: number }> {
+  // Typed searches are endless in variety, so they skip the cache.
+  const db = query.q ? publicDbLive : publicDb;
+  const hits = must(await db.rpc("catalogue", {
+    p_q: query.q, p_category: query.category, p_brand: query.brand, p_model: query.model, p_year: query.year,
+    p_fit: query.fit, p_stock: query.stock, p_new: query.isNew || undefined, p_sort: query.sort ?? "newest",
+    p_limit: PAGE_SIZE, p_offset: ((query.page ?? 1) - 1) * PAGE_SIZE,
+  }));
+  if (!hits.length) return { products: [], total: 0 };
+  const ids = hits.map((h) => h.id);
+  const rows = must(await db.from("products").select(CARD).in("id", ids)) as CardRow[];
+  const cards = await toCards(rows);
+  return { products: ids.map((id) => cards.find((c) => c.id === id)).filter((c): c is ProductCard => !!c), total: Number(hits[0].total) };
+}
+
+export async function getFeatured(limit = 8): Promise<ProductCard[]> {
+  return toCards(must(await publicDb.from("products").select(CARD).eq("is_featured", true).order("featured_order").order("published_at", { ascending: false }).limit(limit)) as CardRow[]);
+}
+
+const DETAIL = `id, name, sku, slug, category_id, short_description, description, material, colour, finish, dimensions, package_contents,
+  installation_info, road_use_note, warranty_info, shipping_info, stock_status, status, is_universal, cod_available, is_featured, is_new_arrival,
+  display_price, seo_title, seo_description, rating_avg, rating_count, updated_at,
+  product_specifications(id, label, value, sort_order),
+  product_compatibility(id, year_from, year_to, notes, car_brands(name, slug), car_models(name, slug, year_from, year_to)),
+  product_media(role, sort_order, is_cover, media(*))` as const;
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- works with both the visitor and the admin (preview) client */
+export async function loadProduct(db: any, column: "slug" | "id", value: string) {
+  const { data, error } = await db.from("products").select(DETAIL).eq(column, value).limit(1);
+  if (error) throw new Error(`Database request failed: ${error.message}`);
+  const row = (data as any[])[0];
+  if (!row) return null;
+  const by = (a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order;
+  row.product_specifications.sort(by);
+  row.product_media.sort((a: any, b: any) => Number(b.is_cover) - Number(a.is_cover) || by(a, b));
+  row.product_compatibility.sort((a: any, b: any) => a.car_brands.name.localeCompare(b.car_brands.name) || (a.car_models?.name ?? "").localeCompare(b.car_models?.name ?? ""));
+  return row as ProductDetail;
+}
+/* eslint-enable */
+export type ProductDetail = {
+  id: string; name: string; sku: string; slug: string; category_id: string | null; short_description: string; description: string;
+  material: string; colour: string; finish: string; dimensions: string; package_contents: string; installation_info: string;
+  road_use_note: string; warranty_info: string; shipping_info: string; stock_status: ProductCard["stock_status"]; status: string;
+  is_universal: boolean; cod_available: boolean; is_featured: boolean; is_new_arrival: boolean; display_price: number | null;
+  seo_title: string; seo_description: string; rating_avg: number; rating_count: number; updated_at: string;
+  product_specifications: { id: string; label: string; value: string }[];
+  product_compatibility: { id: string; year_from: number | null; year_to: number | null; notes: string; car_brands: { name: string; slug: string }; car_models: { name: string; slug: string; year_from: number | null; year_to: number | null } | null }[];
+  product_media: { role: import("./types").MediaRole; is_cover: boolean; media: Media }[];
+};
+export const getProduct = cache((slug: string) => loadProduct(publicDb, "slug", slug));
+
+/** Same category first, then the same main category, then products that fit the same car brand. */
+export async function getRelated(product: ProductDetail, limit = 4): Promise<ProductCard[]> {
+  const { byId } = await getCategories();
+  const own = product.category_id ? byId.get(product.category_id) : undefined;
+  const parent = own?.parent_id ? byId.get(own.parent_id) : undefined;
+  const found = new Map<string, ProductCard>();
+  const tries: CatalogueQuery[] = [
+    ...(own ? [{ category: own.slug }] : []),
+    ...(parent ? [{ category: parent.slug }] : []),
+    ...product.product_compatibility.slice(0, 1).map((c) => ({ brand: c.car_brands.slug })),
+  ];
+  for (const query of tries) {
+    if (found.size >= limit) break;
+    for (const p of (await getCatalogue(query)).products) if (p.id !== product.id) found.set(p.id, p);
+  }
+  return [...found.values()].slice(0, limit);
+}
+
+export const getVehicleOptions = cache(async () => {
+  const rows = must(await publicDb.rpc("vehicle_options"));
+  const brands = new Map<string, { name: string; slug: string; models: Map<string, { name: string; slug: string }>; from: number; to: number }>();
+  const now = new Date().getFullYear() + 1;
+  for (const r of rows) {
+    const b = brands.get(r.brand_slug) ?? { name: r.brand_name, slug: r.brand_slug, models: new Map(), from: Infinity, to: 0 };
+    if (r.model_slug) b.models.set(r.model_slug, { name: r.model_name, slug: r.model_slug });
+    if (r.year_from) { b.from = Math.min(b.from, r.year_from); b.to = Math.max(b.to, r.year_to ?? now); }
+    else if (r.year_to) { b.from = Math.min(b.from, r.year_to - 10); b.to = Math.max(b.to, r.year_to); }
+    brands.set(r.brand_slug, b);
+  }
+  return [...brands.values()].map((b) => ({
+    name: b.name, slug: b.slug, models: [...b.models.values()],
+    years: b.to ? Array.from({ length: b.to - b.from + 1 }, (_, i) => b.to - i) : [],
+  }));
+});
+export type VehicleOption = Awaited<ReturnType<typeof getVehicleOptions>>[number];
+
+// ───────── Reviews ─────────
+const REVIEW = "id, customer_name, rating, title, body, vehicle, is_verified_purchase, admin_response, created_at, photos:review_photos(id, path, width, height, sort_order)" as const;
+
+export async function getProductReviews(productId: string) {
+  const [list, ratings] = await Promise.all([
+    publicDb.from("reviews").select(REVIEW).eq("product_id", productId).order("created_at", { ascending: false }).limit(50),
+    publicDb.from("reviews").select("rating").eq("product_id", productId).limit(1000),
+  ]);
+  const counts = [0, 0, 0, 0, 0];
+  for (const r of must(ratings)) counts[r.rating - 1]++;
+  return { reviews: must(list) as PublicReview[], counts };
+}
+export async function getLatestReviews(limit = 6): Promise<PublicReview[]> {
+  return must(await publicDb.from("reviews").select(`${REVIEW}, product:products(name, slug)`).gte("rating", 1).order("created_at", { ascending: false }).limit(limit)) as unknown as PublicReview[];
+}
+
+// ───────── Gallery ─────────
+export type GalleryItem = { id: string; title: string; description: string; category_id: string | null; media: Media; before: Media | null };
+export async function getGallery(limit = 200): Promise<GalleryItem[]> {
+  const rows = must(await publicDb.from("gallery_items").select("id, title, description, category_id, media:media!gallery_items_media_id_fkey(*), before:media!gallery_items_before_media_id_fkey(*)")
+    .order("sort_order").order("created_at", { ascending: false }).limit(limit));
+  return (rows as unknown as GalleryItem[]).filter((r) => r.media);
+}
+export const getGalleryCategories = cache(async () => must(await publicDb.from("gallery_categories").select("id, name, slug").order("sort_order")));

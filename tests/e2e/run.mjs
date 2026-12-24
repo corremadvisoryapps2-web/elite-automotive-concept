@@ -1,0 +1,242 @@
+// Browser tests for the acceptance criteria. Needs: local Supabase (npm run db:start), a production build
+// started with COUNT_BOTS=1 npm start, and Playwright (npm i -D playwright && npx playwright install chromium).
+// They create and change data, so they refuse to run against anything but a local database.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { createClient } from "@supabase/supabase-js";
+const { chromium, devices } = createRequire(import.meta.url)("playwright");
+
+const env = Object.fromEntries(fs.readFileSync(".env.local", "utf8").split("\n").filter((l) => /^[A-Z]/.test(l)).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).replace(/^"|"$/g, "")]));
+if (!/127\.0\.0\.1|localhost/.test(env.NEXT_PUBLIC_SUPABASE_URL)) throw new Error("Refusing to run: .env.local does not point to a local database.");
+const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+const tag = `T${Date.now().toString(36).slice(-5).toUpperCase()}`, password = "TestPassw0rd99";
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "eac-"));
+const PHOTO = "public/catalogue/" + fs.readdirSync("public/catalogue").find((f) => f.endsWith(".webp"));
+const PHOTO2 = "public/brand/logo.png";
+const VIDEO = process.env.TEST_VIDEO;
+const results = [];
+const browser = await chromium.launch();
+const problems = [];
+
+async function check(name, fn) {
+  try { await fn(); results.push([true, name]); }
+  catch (e) { results.push([false, name, String(e.message).split("\n").slice(0, 6).join(" | ")]); }
+}
+const ok = (v, msg) => { if (!v) throw new Error(msg ?? "expected a true value"); };
+const eq = (a, b) => { if (a !== b) throw new Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
+async function page(opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
+  ctx.setDefaultTimeout(12_000);
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => problems.push(`${p.url()}: ${e.message}`));
+  p.on("console", (m) => { if (m.type() === "error" && !/status of (404|401|403|400)|ERR_TUNNEL/.test(m.text())) problems.push(`${p.url()}: ${m.text().slice(0, 200)}`); });
+  return p;
+}
+async function user(name, role, perms = []) {
+  const email = `${name}-${tag}@example.test`.toLowerCase();   // the app stores emails in lower case
+  const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  if (error) throw error;
+  await db.from("admin_profiles").insert({ id: data.user.id, email, full_name: name, role_id: role }).throwOnError();
+  if (perms.length) await db.from("admin_permissions").insert(perms.map((permission_id) => ({ admin_id: data.user.id, permission_id }))).throwOnError();
+  return email;
+}
+async function signIn(p, email, pass = password) {
+  await p.goto(`${BASE}/admin/login`);
+  await p.getByLabel("Email").fill(email); await p.getByLabel("Password").fill(pass);
+  await p.getByRole("button", { name: "Sign In" }).click();
+}
+let ownerState;
+async function admin(email, opts) {
+  if (email === owner && ownerState) return page({ ...opts, storageState: ownerState });
+  const p = await page(opts); await signIn(p, email); await p.waitForURL(`${BASE}/admin`); return p;
+}
+const openLibrary = async (p) => { await p.goto(`${BASE}/admin/media`); await p.locator("ul.grid img").first().waitFor(); };   // the list appears once the page is interactive
+const toast = (p, text) => p.getByRole("status").filter({ hasText: text }).first().waitFor();
+const first = (await db.from("products").select("id, name, slug").eq("sku", "EAC-01005").single()).data;
+
+const publicSite = async () => {
+  const p = await page();
+  await check("Homepage loads with hero, categories and featured products", async () => {
+    await p.goto(BASE); ok(/BEYOND STOCK/i.test(await p.locator("h1").innerText()));
+    for (const c of ["Exterior Styling", "Exhaust and Performance", "Interior Accessories", "Universal Accessories"]) await p.getByRole("heading", { name: c }).first().waitFor();
+    ok(await p.locator("a[href^='/products/']").count() >= 8);
+  });
+  await check("Colours and fonts follow the brand", async () => {
+    const css = await p.evaluate(() => { const s = (e) => getComputedStyle(document.querySelector(e)); return { bg: s("body").backgroundColor, h1: s("h1").fontFamily, h2: s("h2").fontFamily, body: s("body").fontFamily, btn: s(".btn-primary").backgroundColor, btnText: s(".btn-primary").color }; });
+    eq(css.bg, "rgb(5, 5, 5)"); eq(css.btn, "rgb(0, 180, 230)"); eq(css.btnText, "rgb(5, 5, 5)"); ok(/orbitron/i.test(css.h1)); ok(/rajdhani/i.test(css.h2)); ok(/inter/i.test(css.body));
+  });
+  await check("Search finds products by name, SKU and car", async () => {
+    for (const [q, name] of [["steering", "BMW M Style"], ["EAC-01005", "Front Splitter"], ["urus", "Lamborghini Urus"]]) { await p.goto(`${BASE}/products`); await p.locator("#filter-q").fill(q); await p.getByRole("button", { name: "Search", exact: true }).click(); await p.waitForURL(/q=/); await p.getByRole("heading", { name: new RegExp(name) }).first().waitFor(); }
+    await p.goto(`${BASE}/products?q=zzzznothing`); eq(await p.locator("article").count(), 0);
+  });
+  await check("Category, subcategory, brand, stock and sort filters work", async () => {
+    await p.goto(`${BASE}/products`); await p.getByLabel("Category", { exact: true }).selectOption("exhaust-and-performance"); await p.waitForURL(/category=/);
+    await p.getByLabel("Subcategory").selectOption("air-filters"); await p.waitForURL(/sub=air-filters/); await p.getByText("2 products").first().waitFor();
+    await p.goto(`${BASE}/products?fit=specific&brand=lamborghini`); await p.getByText("1 product").first().waitFor();
+    await p.goto(`${BASE}/products?sort=name_asc`); const names = await p.locator("article h2, article h3").allInnerTexts(); ok(names.length > 5); eq(names.join(), [...names].sort((a, b) => a.localeCompare(b)).join());
+  });
+  await check("Product page shows photo, stock, details and opens the photo viewer", async () => {
+    await p.goto(`${BASE}/products/${first.slug}`); await p.getByRole("heading", { level: 1, name: first.name }).waitFor(); await p.getByText("In Stock").first().waitFor(); await p.getByText("Contact Us for Pricing").first().waitFor();
+    ok(await p.locator("main img").first().evaluate((i) => i.decode().then(() => i.naturalWidth > 0))); await p.getByLabel("Open full-screen photos").click(); await p.locator("dialog[open]").waitFor(); await p.keyboard.press("Escape");
+  });
+  await check("No cart, checkout, payment or registration anywhere; every internal link works; pictures load", async () => {
+    const seen = new Set(), queue = ["/"]; const bad = [];
+    while (queue.length) {
+      const batch = queue.splice(0, 8).filter((u) => !seen.has(u)); batch.forEach((u) => seen.add(u));
+      for (const [u, status, html] of await Promise.all(batch.map(async (u) => { const r = await fetch(BASE + u, { redirect: "manual" }); return [u, r.status, await r.text()]; }))) {
+        if (status !== 200) bad.push(`${u} ${status}`);
+        const text = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ");
+        const m = text.match(/add to cart|buy now|checkout|shopping cart|create an? account|sign up/i); if (m) bad.push(`${u}: "${m[0]}"`);
+        for (const [, h] of html.matchAll(/<a[^>]+href="(\/[^"#]*)"/g)) { const v = h.replace(/&amp;/g, "&"); if (!seen.has(v)) queue.push(v); }
+        for (const [, h] of html.matchAll(/<img[^>]+src="([^"]+)"/g)) seen.add(`img ${h.replace(/&amp;/g, "&")}`);
+      }
+    }
+    const imgs = [...seen].filter((s) => s.startsWith("img ")).map((s) => new URL(s.slice(4), BASE).href);
+    for (const [u, r] of await Promise.all(imgs.map(async (u) => [u, await fetch(u)]))) if (!r.ok) bad.push(`${u} ${r.status}`);
+    ok(!bad.length, bad.join("; ")); ok([...seen].length > 40); console.log(`  (crawled ${[...seen].length - imgs.length} pages and ${imgs.length} images)`);
+  });
+  await check("Unconfigured contact options stay hidden", async () => { await p.goto(`${BASE}/contact`); await p.getByText("Our contact details are being updated").first().waitFor(); eq(await p.locator("a[href*='wa.me'], a[href^='tel:']").count(), 0); });
+  await check("Robots, sitemap, canonical, share tags and security headers", async () => {
+    ok(/Disallow: \/admin/.test(await (await fetch(`${BASE}/robots.txt`)).text())); ok((await (await fetch(`${BASE}/sitemap.xml`)).text()).includes(first.slug));
+    const r = await fetch(`${BASE}/products/${first.slug}`), h = await r.text(); ok(/rel="canonical"/.test(h) && /og:image/.test(h) && /BreadcrumbList/.test(h)); ok(!/aggregateRating/.test(h), "no rating data without reviews");
+    ok(r.headers.get("content-security-policy") && r.headers.get("x-content-type-options"));
+    ok(![h, await (await fetch(BASE)).text()].some((t) => t.includes(env.SUPABASE_SECRET_KEY)));
+  });
+};
+const responsive = async () => {
+  for (const [name, opts] of [["phone (390px)", { ...devices["iPhone 13"], defaultBrowserType: undefined }], ["small phone (320px)", { viewport: { width: 320, height: 640 } }], ["tablet (820px)", { viewport: { width: 820, height: 1180 } }], ["desktop (1440px)", { viewport: { width: 1440, height: 900 } }]]) await check(`Every page fits on ${name}`, async () => {
+    const bad = []; await Promise.all(["/", "/products", `/products/${first.slug}`, "/category/exterior-styling", "/new-arrivals", "/gallery", "/about", "/contact", "/faq", "/shipping-policy", "/admin/login"].map(async (u) => { const p = await page(opts); await p.goto(BASE + u); const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (over > 0) bad.push(`${u} +${over}px`); await p.context().close(); }));
+    ok(!bad.length, bad.join(", "));
+  });
+  await check("Phone menu opens and navigates", async () => { const p = await page({ ...devices["iPhone 13"], defaultBrowserType: undefined }); await p.goto(BASE); await p.getByLabel("Open menu").click(); await p.locator("#mobile-menu").getByRole("link", { name: "Gallery" }).click(); await p.waitForURL("**/gallery"); });
+};
+const access = async () => {
+  await check("Every admin page sends strangers to the login page", async () => {
+    for (const u of ["", "/products", "/products/new", `/products/${first.id}`, "/reviews", "/media", "/categories", "/vehicles", "/homepage", "/gallery", "/pages", "/settings", "/users", "/activity"]) { const r = await fetch(`${BASE}/admin${u}`, { redirect: "manual" }); const t = await r.text(); ok((r.headers.get("location") ?? "").includes("/admin/login") || t.includes("/admin/login"), u); ok(!t.includes("EAC-0"), `${u} leaks data`); }
+  });
+  await check("Wrong password is refused, and repeated guesses are locked out", async () => { const p = await page(); const email = await user("Locked", "catalogue_manager"); for (let i = 0; i < 6; i++) { await signIn(p, email, "wrong-password1"); await p.locator("form [role=alert]").waitFor(); } ok(/Too many attempts/.test(await p.locator("form [role=alert]").innerText())); });
+  await check("Limited staff see only their own areas", async () => {
+    const p = await admin(await user("Stocker", "catalogue_manager", ["stock"])); eq(await p.locator("#admin-nav nav").getByRole("link", { name: "Settings" }).count(), 0);
+    for (const u of ["settings", "users", "reviews", "media", "products/new"]) { await p.goto(`${BASE}/admin/${u}`); await p.waitForURL("**/admin?denied=1"); }
+    await p.goto(`${BASE}/admin/products?q=EAC-01014`); eq(await p.getByRole("button", { name: /Delete/ }).count(), 0); await p.getByLabel(/Stock status of/).selectOption("limited_stock"); await toast(p, /./);
+    eq((await db.from("products").select("stock_status").eq("sku", "EAC-01014").single()).data.stock_status, "limited_stock");
+  });
+  await check("Forgot-password email works from request to new password", async () => {
+    const email = await user("Forgetful", "catalogue_manager", ["products"]); const p = await page(); await p.goto(`${BASE}/admin/forgot-password`); await p.getByLabel("Email").fill(email); await p.locator("main button, form button").last().click(); await p.getByRole("status").waitFor();
+    let link; for (let i = 0; i < 20 && !link; i++) { await new Promise((r) => setTimeout(r, 300)); const l = await (await fetch(`http://127.0.0.1:54324/api/v1/search?query=to:${email}`)).json(); if (l.messages?.[0]) link = (await (await fetch(`http://127.0.0.1:54324/api/v1/message/${l.messages[0].ID}`)).json()).HTML.match(/href="([^"]+)"/)[1].replace(/&amp;/g, "&"); }
+    ok(link, "no email arrived"); await p.goto(link); await p.waitForURL("**/admin/set-password"); await p.getByLabel("New password", { exact: true }).fill("BrandNew12345"); await p.getByLabel("Repeat new password").fill("BrandNew12345"); await p.getByRole("button", { name: "Save Password" }).click(); await p.waitForURL("**/admin?password=1");
+    const q = await page(); await signIn(q, email, "BrandNew12345"); await q.waitForURL(`${BASE}/admin`);
+  });
+  await check("Super Admin creates a user, who sets a password; deactivating blocks them at once", async () => {
+    const p = await admin(owner); await p.goto(`${BASE}/admin/users`); await p.getByRole("button", { name: "Add Admin User" }).click(); const email = `new-${tag.toLowerCase()}@example.test`; const d = p.locator("dialog[open]"); await d.getByLabel("Name").fill(`New ${tag}`); await d.getByLabel("Email").fill(email); await d.getByRole("button", { name: "Create User" }).click();
+    const link = await p.getByRole("textbox", { name: "One-time link" }).inputValue(); const q = await page(); await q.goto(link); await q.locator("button").last().click(); await q.waitForURL("**/admin/set-password"); await q.getByLabel("New password", { exact: true }).fill(password); await q.getByLabel("Repeat new password").fill(password); await q.getByRole("button", { name: "Save Password" }).click(); await q.waitForURL("**/admin?password=1");
+    await p.keyboard.press("Escape"); await p.getByRole("button", { name: `Edit New ${tag}` }).click(); await p.getByLabel(/Account active/).uncheck(); await p.locator("dialog[open]").getByRole("button", { name: "Save" }).click(); await toast(p, "User saved");
+    await q.goto(`${BASE}/admin/products`); await q.waitForURL("**/admin/login"); await signIn(q, email); await q.locator("form [role=alert]").waitFor();
+  });
+};
+const productsFlow = async () => {
+  const p = await page(), name = `Test Diffuser ${tag}`; let url, slug;
+  await signIn(p, owner); await p.waitForURL(`${BASE}/admin`);   // its own session, because it signs out
+  await check("Add a product with photos and publish it", async () => {
+    await p.goto(`${BASE}/admin/products/new`); ok(/^EAC-\d{5}$/.test(await p.getByLabel("SKU").inputValue())); await p.getByLabel("Product name").fill(name); await p.getByLabel("Category", { exact: true }).selectOption({ label: "Exterior Styling" }); await p.getByLabel(/Short description/).fill("A test product."); await p.getByLabel(/Detailed description/).fill("## Heading\n- **Bold** item");
+    await p.getByRole("button", { name: "Add Photos" }).click(); const d = p.locator("dialog[open]"); await d.locator("input[type=file]").setInputFiles([PHOTO, PHOTO2]); await d.getByRole("button", { name: "Add 2 selected" }).click(); eq(await p.getByRole("button", { name: /Remove photo/ }).count(), 2);
+    await p.getByRole("button", { name: "Add Specification" }).click(); await p.getByLabel("Specification 1 name").fill("Width"); await p.getByLabel("Specification 1 value").fill("120 cm"); await p.getByRole("button", { name: "Add Vehicle" }).click(); await p.getByLabel("From year").fill("2018"); await p.getByLabel("To year").fill("2022");
+    await p.getByRole("button", { name: "Publish", exact: true }).click(); await p.waitForURL(/products\/[0-9a-f-]{36}$/); url = p.url(); slug = `test-diffuser-${tag.toLowerCase()}`;
+    const q = await page(); await q.goto(`${BASE}/products/${slug}`); await q.getByRole("heading", { level: 1, name }).waitFor(); await q.getByText("120 cm").waitFor(); eq(await q.getByLabel("Product photos").getByRole("button").count(), 2); await q.goto(`${BASE}/new-arrivals`); await q.goto(`${BASE}/products?q=${tag}`); await q.getByRole("heading", { name }).waitFor();
+  });
+  await check("Edits, stock changes and price setting reach the website and survive a refresh and sign-out", async () => {
+    await p.goto(url); await p.getByLabel("Product name").fill(`${name} Pro`); await p.getByLabel("Out of Stock").check(); await p.getByLabel(/Price in rupees/).fill("12500"); await p.getByRole("button", { name: "Save Changes" }).click(); await toast(p, /saved|updated/i);
+    let h = await (await fetch(`${BASE}/products/${slug}`)).text(); ok(h.includes(`${name} Pro`) && h.includes("Out of Stock") && !h.includes("12,500") && !h.includes("12500"), "hidden price or old data shown");
+    await p.reload(); eq(await p.getByLabel("Product name").inputValue(), `${name} Pro`); await p.getByLabel(/Show price/).check(); await p.getByRole("button", { name: "Save Changes" }).click(); await toast(p, /saved|updated/i); h = await (await fetch(`${BASE}/products/${slug}`)).text(); ok(h.includes("12,500"));
+    await p.goto(`${BASE}/admin/products?q=${tag}`); await p.getByLabel(/Stock status of/).selectOption("limited_stock"); await toast(p, /stock/i); ok((await (await fetch(`${BASE}/products/${slug}`)).text()).includes("Limited Stock"));
+    await p.getByRole("button", { name: "Sign out" }).click(); await p.waitForURL("**/admin/login"); await signIn(p, owner); await p.waitForURL(`${BASE}/admin`); await p.goto(url); eq(await p.getByLabel("Product name").inputValue(), `${name} Pro`);
+  });
+  await check("Reorder, change cover and remove a product photo", async () => { await p.goto(url); await p.getByRole("button", { name: "Move photo 1 later" }).click(); await p.getByRole("button", { name: "Make cover" }).click(); await p.getByLabel("Remove photo 2").click(); await p.getByRole("button", { name: "Save Changes" }).click(); await toast(p, /saved|updated/i); await p.reload(); await p.getByRole("button", { name: /Remove photo/ }).first().waitFor(); eq(await p.getByRole("button", { name: /Remove photo/ }).count(), 1); });
+  await check("Preview, unpublish, archive and delete", async () => {
+    await p.goto(url); await p.getByRole("button", { name: "Preview" }).click(); await p.waitForURL("**/preview"); await p.getByText("This product is live").waitFor(); await p.goto(url); await p.getByRole("button", { name: "Unpublish" }).click(); await toast(p, /./); eq((await fetch(`${BASE}/products/${slug}`)).status, 404);
+    await p.goto(`${BASE}/admin/products?q=${tag}`); await p.getByRole("button", { name: /^Archive/ }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Archive" }).click(); await p.getByText("Archived").nth(1).waitFor(); await p.getByRole("button", { name: /^Delete/ }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Delete" }).click(); await p.getByText("No products found").waitFor();
+  });
+};
+const mediaFlow = async () => {
+  const p = await admin(owner); let bytes;
+  const file = async (name, from) => { const f = path.join(tmp, name); fs.copyFileSync(from, f); return f; };
+  await check("Photo: upload, set alt text, replace, delete", async () => {
+    await openLibrary(p); await p.locator("input[type=file]").first().setInputFiles(await file(`photo${tag}.webp`, PHOTO)); await toast(p, "Upload complete"); let row = (await db.from("media").select("*").ilike("title", `%${tag}%`).single()).data; const src = (r) => `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${r.path}-${r.widths[0]}.webp`; bytes = (await fetch(src(row))).status; eq(bytes, 200);
+    await p.getByRole("button", { name: new RegExp(tag) }).first().click(); await p.getByLabel("Alt text").fill("Test alt"); await p.getByRole("button", { name: "Save Details" }).click(); await toast(p, /saved/i); await p.getByRole("button", { name: new RegExp(tag) }).first().click(); await Promise.all([p.waitForEvent("load"), p.locator("dialog[open] input[type=file]").setInputFiles(await file("other.png", PHOTO2))]);
+    const next = (await db.from("media").select("*").eq("id", row.id).single()).data; ok(next.path !== row.path, "file was not replaced"); eq((await fetch(src(next))).status, 200); ok(!(await fetch(src(row))).ok, "old file still there");
+    await p.locator("ul li button img").first().waitFor(); await p.getByLabel("Search media").fill(next.title); await p.waitForTimeout(800); await p.locator("ul.grid button").first().click(); await p.getByRole("button", { name: "Delete File" }).click(); await p.locator("dialog[open]").last().getByRole("button", { name: "Delete", exact: true }).click(); await toast(p, /deleted/i); eq((await db.from("media").select("id").eq("id", row.id)).data.length, 0); ok(!(await fetch(src(next))).ok, "file left in storage");
+  });
+  if (VIDEO) await check("Video: upload with thumbnail, plays on product page, replace, delete", async () => {
+    await openLibrary(p); await p.locator("input[type=file]").first().setInputFiles(await file(`clip${tag}.webm`, VIDEO)); await toast(p, "Upload complete"); const row = (await db.from("media").select("*").ilike("title", `%clip${tag}%`).single()).data; eq(row.kind, "video"); ok(row.poster_path, "no thumbnail");
+    await db.from("product_media").insert({ product_id: first.id, media_id: row.id, role: "exhaust_sound", sort_order: 9 }); await p.goto(`${BASE}/admin/products/${first.id}`); await p.getByRole("button", { name: "Save Changes" }).click(); await toast(p, /./);
+    const q = await page(); await q.goto(`${BASE}/products/${first.slug}`); const v = q.locator("video").first(); await v.scrollIntoViewIfNeeded(); ok(await v.evaluate(async (e) => { e.muted = true; await e.play(); return e.videoWidth > 0; }), "video did not play");
+    await openLibrary(p); await p.getByRole("button", { name: new RegExp(`clip${tag}`) }).first().click(); await Promise.all([p.waitForEvent("load"), p.locator("dialog[open] input[type=file]").setInputFiles(await file("clip2.webm", VIDEO))]); ok((await db.from("media").select("path").eq("id", row.id).single()).data.path !== row.path);
+    await db.from("media").update({ title: `gone${tag}` }).eq("id", row.id); await openLibrary(p); await p.getByRole("button", { name: new RegExp(`gone${tag}`) }).first().click(); await p.getByRole("button", { name: "Delete File" }).click(); await p.locator("dialog[open]").last().getByRole("button", { name: "Delete", exact: true }).click(); await toast(p, /deleted/i); ok(!(await (await fetch(`${BASE}/products/${first.slug}`)).text()).includes("<video"));
+  });
+  await check("YouTube links are accepted, unknown sites and disguised files are refused", async () => {
+    await openLibrary(p); await p.getByLabel("Video link").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ"); await p.getByLabel("Video title").fill(`yt${tag}`); await p.getByRole("button", { name: "Add Link" }).click(); await p.getByRole("button", { name: new RegExp(`yt${tag}`) }).waitFor(); await db.from("media").delete().eq("title", `yt${tag}`);
+    await p.getByLabel("Video link").fill("https://evil.example/video"); await p.getByRole("button", { name: "Add Link" }).click(); await p.locator("[role=alert]").filter({ hasText: /./ }).first().waitFor();
+    const fake = path.join(tmp, "fake.jpg"); fs.writeFileSync(fake, "<script>alert(1)</script>"); await p.locator("input[type=file]").first().setInputFiles(fake); await p.locator("ul [role=alert]").waitFor();
+  });
+};
+const reviewFlow = async () => {
+  const target = (await db.from("products").select("id, slug").ilike("name", "Katana%").single()).data; const title = `Great knob ${tag}`; const p = await admin(owner), q = await page();
+  await check("Customer submits a review with a photo; it stays private", async () => {
+    await q.goto(`${BASE}/products/${target.slug}`); await q.getByRole("button", { name: "Write a Review" }).click(); await q.getByText("4 stars").click({ force: true }); await q.locator("#r-name").fill("Asha"); await q.locator("#r-email").fill(`asha-${tag}@example.test`); await q.locator("#r-title").fill(title); await q.locator("#r-body").fill("Feels solid and looks brilliant."); await q.locator("#r-photos").setInputFiles(PHOTO2); await q.getByAltText("Your photo 1").waitFor(); await q.locator("[name=consent]").check(); await q.waitForTimeout(3100); await q.getByRole("button", { name: "Submit Review" }).click(); await q.getByText("Your review has been received").waitFor();
+    ok(!(await (await fetch(`${BASE}/products/${target.slug}`)).text()).includes(title)); eq((await db.from("reviews").select("status, is_verified_purchase").eq("title", title).single()).data.status, "pending");
+  });
+  await check("Admin approves, replies and verifies; the website shows it without the email", async () => {
+    await p.goto(`${BASE}/admin/reviews`); const card = p.locator("article").filter({ hasText: title }); await card.waitFor(); ok(await card.locator("img").first().evaluate((i) => i.decode().then(() => true))); await card.getByLabel("Public reply").fill("Thank you, Asha!"); await card.getByRole("button", { name: "Save Reply" }).click(); await toast(p, "Reply saved"); let h; await card.getByRole("button", { name: "Approve" }).click(); await toast(p, "Review approved"); h = await (await fetch(`${BASE}/products/${target.slug}`)).text(); ok(h.includes(title) && h.includes("Thank you, Asha!")); ok(!h.includes("asha-") && !/Verified Purchase/.test(h), "email or unearned label shown"); ok(/aggregateRating/.test(h));
+    await q.goto(`${BASE}/products/${target.slug}`); ok(await q.locator("img[src*='reviews/']").first().evaluate((i) => { i.loading = "eager"; return i.decode().then(() => true); }));
+    await p.goto(`${BASE}/admin/reviews?status=approved`); await p.locator("article").filter({ hasText: title }).getByRole("button", { name: "Mark Verified Purchase" }).click(); await p.getByRole("button", { name: "Mark as Verified" }).click(); await toast(p, "verified purchase"); ok(/Verified Purchase/.test(await (await fetch(`${BASE}/products/${target.slug}`)).text()));
+  });
+  await check("Hiding and deleting a review removes it and its photo", async () => { const photo = await q.locator("img[src*='reviews/']").first().getAttribute("src"); const card = p.locator("article").filter({ hasText: title }); await p.reload(); await card.getByRole("button", { name: "Hide" }).click(); await toast(p, "hidden"); ok(!(await (await fetch(`${BASE}/products/${target.slug}`)).text()).includes(title)); ok(!(await fetch(new URL(photo, BASE))).ok, "photo still public"); await p.goto(`${BASE}/admin/reviews?status=hidden`); await card.getByRole("button", { name: "Delete" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Delete" }).click(); await toast(p, "deleted"); });
+  await check("Spam: instant and hidden-field submissions are dropped", async () => { const r = await page(); await r.goto(`${BASE}/products/${target.slug}`); await r.getByRole("button", { name: "Write a Review" }).click(); await r.getByText("5 stars").click({ force: true }); await r.locator("#r-name").fill("Bot"); await r.locator("#r-email").fill("bot@example.test"); await r.locator("#r-title").fill(`Spam ${tag}`); await r.locator("#r-body").fill("Buy cheap things now"); await r.locator("[name=consent]").check(); await r.locator("[name=website]").evaluate((e) => { e.value = "x"; }); await r.waitForTimeout(3100); await r.getByRole("button", { name: "Submit Review" }).click(); await r.getByText("received").waitFor(); eq((await db.from("reviews").select("id").eq("title", `Spam ${tag}`)).data.length, 0); });
+};
+const catalogueFlow = async () => {
+  const p = await admin(owner);
+  await check("Categories: add, order, protect and delete", async () => {
+    await p.goto(`${BASE}/admin/categories`); await p.getByRole("button", { name: "Add Category" }).click(); let d = p.locator("dialog[open]"); await d.getByLabel("Name").fill(`Cat ${tag}`); await d.getByRole("button", { name: "Save" }).click(); await toast(p, "Category saved"); eq((await fetch(`${BASE}/category/cat-${tag.toLowerCase()}`)).status, 200);
+    await p.getByRole("button", { name: `Move Cat ${tag} earlier` }).click(); await toast(p, "Order saved"); await p.getByRole("button", { name: "Delete Splitters" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Delete" }).click(); await p.locator("[role=alert]").filter({ hasText: /products|use/i }).waitFor(); await p.getByRole("button", { name: `Delete Cat ${tag}` }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Delete" }).click(); await toast(p, "Category deleted");
+  });
+  await check("Cars: add brand and model, then delete", async () => { await p.goto(`${BASE}/admin/vehicles`); await p.getByRole("button", { name: "Add Brand" }).click(); await p.getByLabel("Brand name").fill(`Brand ${tag}`); await p.locator("dialog[open]").getByRole("button", { name: "Save" }).click(); await toast(p, "Brand saved"); const s = p.locator("section").filter({ hasText: `Brand ${tag}` }); await s.getByRole("button", { name: "Add Model" }).click(); await p.getByLabel("Model name").fill("Roadster"); await p.getByLabel("First year").fill("2020"); await p.locator("dialog[open]").getByRole("button", { name: "Save" }).click(); await s.getByText("2020–now").waitFor(); await s.getByRole("button", { name: `Delete Brand ${tag}` }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Delete" }).click(); await toast(p, "Removed"); });
+  await check("Gallery: add an item from the library, hide it, remove it", async () => { await p.goto(`${BASE}/admin/gallery`); await p.getByRole("button", { name: "Add to Gallery" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Choose" }).first().click(); await p.getByRole("button", { name: /^Select Body Kit/ }).first().click(); await p.locator("dialog[open]").getByLabel("Title").fill(`Gal ${tag}`); await p.locator("dialog[open]").getByRole("button", { name: "Save" }).click(); await toast(p, "Gallery item saved"); ok((await (await fetch(`${BASE}/gallery`)).text()).includes(`Gal ${tag}`)); await p.getByRole("button", { name: `Hide Gal ${tag}` }).click(); await toast(p, "Unpublished"); ok(!(await (await fetch(`${BASE}/gallery`)).text()).includes(`Gal ${tag}`)); await p.getByRole("button", { name: `Remove Gal ${tag}` }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Remove" }).click(); await toast(p, "Removed"); });
+  await check("Homepage content, featured order, FAQ and policies can be edited", async () => {
+    await p.goto(`${BASE}/admin/homepage`); const s = p.locator("details").filter({ hasText: "Why choose us" }); await s.locator("summary").click(); const old = await s.getByLabel("Heading").inputValue(); await s.getByLabel("Heading").fill(`Why us ${tag}`); await s.getByRole("button", { name: "Save" }).click(); await toast(p, "website is updated"); ok((await (await fetch(BASE)).text()).includes(`Why us ${tag}`)); await s.getByLabel("Heading").fill(old); await s.getByRole("button", { name: "Save" }).click(); await p.waitForTimeout(700); await p.getByRole("button", { name: "Move Katana Gear Knob earlier" }).click(); await toast(p, /order/i);
+    await p.goto(`${BASE}/admin/pages`); await p.getByRole("button", { name: "Add Question" }).click(); await p.getByRole("textbox", { name: "Question" }).fill(`Is this ${tag}?`); await p.getByRole("textbox", { name: "Answer" }).fill("Yes."); await p.locator("dialog[open]").getByRole("button", { name: "Save" }).click(); await toast(p, "Question saved"); ok((await (await fetch(`${BASE}/faq`)).text()).includes(tag)); await db.from("faqs").delete().like("question", `%${tag}%`);
+    const pol = p.locator("details").filter({ hasText: "Shipping Policy" }).first(); await pol.locator("summary").click(); await pol.getByLabel(/^Published/).check(); await pol.getByRole("button", { name: "Save" }).click(); await pol.locator("[role=alert]").filter({ hasText: "OWNER TO CONFIRM" }).waitFor();
+  });
+};
+const contactFlow = async () => {
+  const p = await admin(owner);
+  await check("Contact details saved in Settings appear on the website", async () => { await p.goto(`${BASE}/admin/settings`); await p.getByLabel("WhatsApp number").fill("98000 00000"); await p.getByLabel("Calling number").fill("98000 00001"); await p.getByLabel("Instagram username").fill("@test.account"); await p.getByRole("button", { name: "Save Settings" }).click(); await toast(p, "Settings saved"); await p.reload(); eq(await p.getByLabel("WhatsApp number").inputValue(), "+919800000000"); });
+  const q = await page(); await q.route(/wa\.me|ig\.me|instagram\.com/, (r) => r.fulfill({ body: "ok" })); await q.context().route(/wa\.me|ig\.me|instagram\.com/, (r) => r.fulfill({ body: "ok" }));
+  await check("Contact popup: exact WhatsApp message, Instagram and phone links", async () => {
+    await q.goto(`${BASE}/products/${first.slug}`); await q.locator("main").getByRole("button", { name: "Contact Us" }).first().click(); const d = q.locator("dialog[open]"); const wa = new URL(await d.getByRole("link", { name: /WhatsApp/ }).getAttribute("href")); eq(wa.origin + wa.pathname, "https://wa.me/919800000000"); eq(wa.searchParams.get("text"), `Hello Elite Automotive Concepts, I am interested in ${first.name}.\n\nPlease share the price, availability, vehicle compatibility and delivery details.\n\nProduct Link: ${env.NEXT_PUBLIC_SITE_URL}/products/${first.slug}`); eq(await d.getByRole("link", { name: "Message on Instagram" }).getAttribute("href"), "https://ig.me/m/test.account"); eq(await d.getByRole("link", { name: "Speak to Our Team" }).getAttribute("href"), "tel:+919800000001"); await d.getByRole("link", { name: "Visit our profile" }).waitFor();
+  });
+  await check("Clicks are counted separately per channel and shown on the dashboard", async () => {
+    const n = async (c) => (await db.from("contact_clicks").select("id", { count: "exact", head: true }).eq("product_id", first.id).eq("channel", c)).count; const before = [await n("whatsapp"), await n("instagram"), await n("phone")]; const d = q.locator("dialog[open]");
+    await d.getByRole("link", { name: /WhatsApp/ }).click(); await d.getByRole("link", { name: "Message on Instagram" }).click(); await d.getByRole("link", { name: "Speak to Our Team" }).evaluate((a) => { a.addEventListener("click", (e) => e.preventDefault()); a.click(); }); await q.waitForTimeout(1200); eq([await n("whatsapp"), await n("instagram"), await n("phone")].join(), before.map((x) => x + 1).join());
+    await p.goto(`${BASE}/admin`); await p.locator("section").filter({ hasText: "Most contacted products" }).getByText(first.name).waitFor(); await p.locator("section").filter({ hasText: "Most viewed products" }).getByText(first.name).waitFor(); await p.goto(`${BASE}/admin?range=1`); await p.goto(`${BASE}/admin/activity`); await p.getByText("signed in").first().waitFor();
+  });
+  await check("Out-of-stock products invite a restock enquiry", async () => { await p.goto(`${BASE}/admin/products?q=EAC-01012`); await p.getByLabel(/Stock status of/).selectOption("out_of_stock"); await toast(p, /stock/i); const s = (await db.from("products").select("slug").eq("sku", "EAC-01012").single()).data.slug; await q.goto(`${BASE}/products/${s}`); await q.locator("main button").filter({ hasText: /restock|contact/i }).first().click(); await q.getByRole("dialog", { name: "Enquire about restock" }).waitFor(); });
+  await check("Clearing the contact details hides the options again", async () => { await p.goto(`${BASE}/admin/settings`); for (const l of ["WhatsApp number", "Calling number", "Instagram username"]) await p.getByLabel(l).fill(""); await p.getByRole("button", { name: "Save Settings" }).click(); await toast(p, "Settings saved"); const h = await (await fetch(`${BASE}/contact`)).text(); ok(!/wa\.me|href="tel:/.test(h)); });
+};
+
+const owner = await user("Owner", "super_admin");
+await db.from("rate_limits").delete().like("key", "%");
+await db.from("site_settings").update({ whatsapp_number: "", phone_number: "", instagram_username: "" }).eq("id", 1).throwOnError();   // contact tests start unconfigured
+{ const p = await admin(owner); ownerState = await p.context().storageState(); }
+const only = process.argv.slice(2);
+const run = (list) => Promise.all(Object.entries(list).filter(([k]) => !only.length || only.includes(k)).map(([, f]) => f().catch((e) => results.push([false, "group stopped", e.message]))));
+await run({ publicSite, responsive, access, productsFlow });
+await run({ mediaFlow, reviewFlow, catalogueFlow });
+await run({ contactFlow });
+await browser.close(); fs.rmSync(tmp, { recursive: true });
+for (const [pass, name, why] of results) console.log(`${pass ? "PASS" : "FAIL"}  ${name}${why ? `\n      ${why}` : ""}`);
+if (problems.length) console.log(`\nBrowser errors seen:\n${[...new Set(problems)].join("\n")}`);
+console.log(`\n${results.filter((r) => r[0]).length} of ${results.length} passed`);
+process.exit(results.every((r) => r[0]) ? 0 : 1);

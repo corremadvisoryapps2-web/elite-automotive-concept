@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/* ── Design tokens. Change a colour here and it changes everywhere. ── */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-electric: #00b4e6;       /* main brand colour, primary buttons */
+  --color-electric-hi: #33c8f2;    /* hover */
+  --color-midnight: #050505;       /* page background */
+  --color-metallic: #006b9e;       /* secondary brand colour */
+  --color-graphite: #14181d;       /* cards */
+  --color-carbon: #252b32;         /* borders, inputs */
+  --color-edge: #6b7683;           /* input outlines (3:1 contrast) */
+  --color-white: #ffffff;
+  --color-silver: #c0c7ce;         /* secondary text */
+  --color-racing: #d32f35;         /* decorative accents only */
+  --color-in-stock: #22c55e;
+  --color-out-stock: #ef4444;
+  --color-limited: #f59e0b;
+  --color-star: #ffb800;
+  --color-whatsapp: #25d366;
+  --color-danger-text: #ff8a8a;    /* readable red text on dark */
+
+  --font-display: var(--font-orbitron), sans-serif;
+  --font-heading: var(--font-rajdhani), sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  --radius-card: 0.5rem;
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 6rem; background: var(--color-midnight); color-scheme: dark; }
+  body { @apply bg-midnight font-sans text-base text-silver antialiased; }
+  h1, h2, h3, h4 { @apply text-white; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-electric); outline-offset: 3px; border-radius: 2px; }
+  dialog { margin: auto; }
+  ::selection { background: var(--color-electric); color: #050505; }
+}
+
+@utility wrap { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+
+/* Section spacing and headings */
+@utility section { @apply py-16 sm:py-24; }
+@utility h-section { @apply font-heading text-4xl leading-none font-bold sm:text-5xl; }
+@utility h-page { @apply font-heading text-5xl leading-none font-bold sm:text-6xl; }
+
+/* Buttons */
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded px-5 py-2.5 text-center text-sm font-semibold transition-colors duration-150;
+  &:disabled { @apply cursor-not-allowed opacity-50; }
+}
+@utility btn-primary { @apply bg-electric text-midnight; &:hover:not(:disabled) { @apply bg-electric-hi; } }
+@utility btn-outline { @apply border border-edge text-white; &:hover:not(:disabled) { @apply border-electric text-electric; } }
+@utility btn-quiet { @apply text-silver; &:hover:not(:disabled) { @apply bg-carbon text-white; } }
+@utility btn-danger { @apply border border-out-stock text-danger-text; &:hover:not(:disabled) { @apply bg-out-stock text-midnight; } }
+
+/* Forms */
+@utility field {
+  @apply block min-h-11 w-full rounded border border-edge bg-midnight px-3 py-2 text-base text-white;
+  &::placeholder { color: #98a2ad; }
+  &:focus { @apply border-electric outline-2 -outline-offset-1 outline-electric; }
+  &:disabled { @apply opacity-50; }
+}
+@utility label { @apply mb-1.5 block text-sm font-medium text-white; }
+@utility hint { @apply mt-1 text-sm text-silver; }
+@utility card { @apply rounded-(--radius-card) border border-carbon bg-graphite; }
+
+/* The shallow chevron under the logo, reused as the section divider */
+.chevron { height: 14px; width: min(20rem, 60%); background: linear-gradient(90deg, transparent, var(--color-electric) 30%, #dff6ff 50%, var(--color-electric) 70%, transparent);
+  clip-path: polygon(0 0, 50% 78%, 100% 0, 100% 6%, 50% 100%, 0 6%); }
+/* Tapered red lines either side of the word CONCEPTS in the logo */
+.redline { height: 2px; width: 5rem; background: linear-gradient(90deg, var(--color-racing), transparent); }
+
+/* The logo file has a black background; this drops the black without altering the artwork */
+.logo { mix-blend-mode: lighten; }
+
+.scrim-x { background: linear-gradient(90deg, #050505 8%, rgb(5 5 5 / 0.82) 38%, rgb(5 5 5 / 0.1) 72%), linear-gradient(0deg, #050505, transparent 26%); }
+.scrim-y { background: linear-gradient(0deg, rgb(5 5 5 / 0.96) 6%, rgb(5 5 5 / 0.7) 42%, rgb(5 5 5 / 0.05) 80%); }
+
+.skeleton { background: linear-gradient(90deg, #14181d 25%, #1f252c 50%, #14181d 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+dialog::backdrop { background: rgb(0 0 0 / 0.78); backdrop-filter: blur(3px); }
+dialog[open] { animation: rise 0.18s ease-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* The page behind an open popup stays still. */
+html:has(dialog[open]) { overflow: hidden; }

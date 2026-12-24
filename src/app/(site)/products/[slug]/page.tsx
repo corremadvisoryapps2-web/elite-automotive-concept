@@ -1,0 +1,52 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ProductViewTracker } from "@/components/site/analytics";
+import { Breadcrumbs } from "@/components/site/breadcrumbs";
+import { JsonLd } from "@/components/site/json-ld";
+import { ProductGrid } from "@/components/site/product-card";
+import { ProductDetailView } from "@/components/site/product-detail";
+import { getCategories, getProduct, getProductReviews, getRelated, getSettings, type ProductDetail } from "@/lib/data";
+import { SITE_URL } from "@/lib/env";
+import { plainText, truncate } from "@/lib/format";
+import { imageUrl } from "@/lib/media";
+import { pageMeta } from "@/lib/seo";
+
+type Props = { params: Promise<{ slug: string }> };
+export const revalidate = 3600;
+export const generateStaticParams = () => [];          // built on first visit, then cached
+
+const photosOf = (p: ProductDetail) => p.product_media.filter((m) => m.media?.kind === "image").map((m) => m.media);
+const absolute = (url: string) => (url.startsWith("/") ? SITE_URL + url : url);
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const p = await getProduct((await params).slug);
+  if (!p) return {};
+  const [cover] = photosOf(p);
+  return pageMeta({ title: p.seo_title || p.name, description: p.seo_description || p.short_description || plainText(p.description), path: `/products/${p.slug}`, image: cover ? { url: imageUrl(cover, 960), alt: cover.alt || p.name } : null });
+}
+
+export default async function ProductPage({ params }: Props) {
+  const p = await getProduct((await params).slug);
+  if (!p) notFound();
+  const [{ byId }, settings, reviews, related] = await Promise.all([getCategories(), getSettings(), getProductReviews(p.id), getRelated(p)]);
+  const category = p.category_id ? byId.get(p.category_id) : undefined;
+  const parent = category?.parent_id ? byId.get(category.parent_id) : undefined;
+  const hasPrice = p.display_price !== null;
+  return (
+    <>
+      <Breadcrumbs trail={[...[parent, category].filter((c) => !!c).map((c) => ({ name: c.name, href: `/category/${c.slug}` })), { name: p.name, href: `/products/${p.slug}` }]} />
+      <ProductDetailView product={p} categoryName={category?.name ?? ""} settings={settings} reviews={reviews} />
+      {related.length > 0 && <section aria-labelledby="related" className="border-t border-carbon bg-graphite/50 pb-24 lg:pb-0"><div className="wrap py-14"><h2 id="related" className="mb-8 font-heading text-3xl font-bold">You may also like</h2><ProductGrid products={related} /></div></section>}
+      <ProductViewTracker id={p.id} />
+      {/* Product data is published only when there is a real price or real approved reviews to back it up. */}
+      {(hasPrice || p.rating_count > 0) && (
+        <JsonLd data={{
+          "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, description: truncate(p.short_description || plainText(p.description), 500), image: photosOf(p).slice(0, 5).map((m) => absolute(imageUrl(m, 1600))), url: `${SITE_URL}/products/${p.slug}`,
+          ...(p.material ? { material: p.material } : {}), ...(p.colour ? { color: p.colour } : {}),
+          ...(p.rating_count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: Number(p.rating_avg), reviewCount: p.rating_count } } : {}),
+          ...(hasPrice ? { offers: { "@type": "Offer", price: Number(p.display_price), priceCurrency: "INR", url: `${SITE_URL}/products/${p.slug}`, availability: `https://schema.org/${{ in_stock: "InStock", limited_stock: "LimitedAvailability", out_of_stock: "OutOfStock" }[p.stock_status]}` } } : {}),
+        }} />
+      )}
+    </>
+  );
+}

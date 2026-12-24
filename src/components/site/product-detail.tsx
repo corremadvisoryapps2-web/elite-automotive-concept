@@ -1,0 +1,100 @@
+import { Check, CircleAlert, Star } from "lucide-react";
+import type { ReactNode } from "react";
+import { RichText } from "@/components/ui/rich-text";
+import { Stars } from "@/components/ui/stars";
+import type { ProductDetail } from "@/lib/data";
+import { formatPrice, formatYears } from "@/lib/format";
+import { MEDIA_ROLE_LABEL, type PublicReview, type Settings } from "@/lib/types";
+import { ContactButton } from "./contact";
+import { StockBadge } from "./product-card";
+import { ProductPhotos } from "./product-photos";
+import { ReviewForm } from "./review-form";
+import { ReviewItem } from "./review-list";
+import { VideoPlayer } from "./video";
+
+const Block = ({ title, children }: { title: string; children: ReactNode }) => <section className="border-t border-carbon py-8"><h2 className="mb-4 font-heading text-3xl font-bold">{title}</h2>{children}</section>;
+
+/** Shared by the public product page and the admin preview. Anything left empty in the admin panel is not shown. */
+export function ProductDetailView({ product: p, categoryName, settings, reviews, preview }: { product: ProductDetail; categoryName: string; settings: Pick<Settings, "shipping_info" | "cod_conditions">; reviews: { reviews: PublicReview[]; counts: number[] }; preview?: boolean }) {
+  const photos = p.product_media.filter((m) => m.role === "photo" && m.media?.kind === "image").map((m) => m.media);
+  const videos = p.product_media.filter((m) => m.media && m.media.kind !== "image");
+  const out = p.stock_status === "out_of_stock";
+  const contact = { id: p.id, name: p.name, slug: p.slug, outOfStock: out };
+  const cta = out ? "Enquire About Restock" : "Contact Us";
+  const facts = ([["SKU", p.sku], ["Category", categoryName], ["Material", p.material], ["Colour", p.colour], ["Finish", p.finish], ["Dimensions", p.dimensions]] as const).filter(([, v]) => v);
+  const total = reviews.counts.reduce((a, b) => a + b, 0);
+  const shipping = p.shipping_info || settings.shipping_info;
+  return (
+    <div className="wrap pt-6 pb-28 lg:pb-20">
+      <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
+        <div className="min-w-0"><ProductPhotos photos={photos} name={p.name} /></div>
+        <div className="min-w-0">
+          {p.is_new_arrival && <div className="mb-3 flex gap-2 text-xs font-semibold"><span className="rounded-sm bg-electric px-2 py-1 text-midnight">New Arrival</span></div>}
+          <h1 className="font-heading text-4xl leading-none font-bold sm:text-5xl">{p.name}</h1>
+          {total > 0 && <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-sm hover:text-electric"><Stars rating={Number(p.rating_avg)} />{Number(p.rating_avg).toFixed(1)} from {total} {total === 1 ? "review" : "reviews"}</a>}
+          <p className="mt-4 text-lg leading-relaxed">{p.short_description}</p>
+          <div className="my-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-y border-carbon py-4">
+            <p className="font-heading text-2xl font-bold text-white">{p.display_price !== null ? formatPrice(Number(p.display_price)) : "Contact Us for Pricing"}</p>
+            <StockBadge status={p.stock_status} className="text-base" />
+          </div>
+          <ContactButton product={contact} className="btn btn-primary min-h-14 w-full text-lg">{cta}</ContactButton>
+          <ul className="mt-6 space-y-2">
+            <li className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-electric" aria-hidden="true" />{p.is_universal ? "Universal fit. Confirm compatibility with our team before ordering." : p.product_compatibility.length ? "Vehicle-specific. Check the compatible cars below." : "Share your car's details with our team to confirm the fit before ordering."}</li>
+            {p.cod_available && <li className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-electric" aria-hidden="true" /><span>Cash on Delivery available on eligible orders.{settings.cod_conditions && <span className="block text-sm whitespace-pre-line">{settings.cod_conditions}</span>}</span></li>}
+          </ul>
+          <dl className="mt-6 divide-y divide-carbon border-t border-carbon">
+            {facts.map(([k, v]) => <div key={k} className="grid grid-cols-[8rem_1fr] gap-4 py-2.5"><dt className="text-sm leading-6">{k}</dt><dd className="break-words whitespace-pre-line text-white">{v}</dd></div>)}
+          </dl>
+        </div>
+      </div>
+
+      <div className="mt-12 max-w-4xl">
+        {p.description && <Block title="Description"><RichText text={p.description} /></Block>}
+        {p.product_specifications.length > 0 && (
+          <Block title="Technical specifications"><dl className="divide-y divide-carbon">{p.product_specifications.map((s) => <div key={s.id} className="grid gap-1 py-3 sm:grid-cols-[16rem_1fr] sm:gap-4"><dt>{s.label}</dt><dd className="break-words text-white">{s.value}</dd></div>)}</dl></Block>
+        )}
+        {p.product_compatibility.length > 0 && (
+          <Block title="Compatible cars">
+            <div className="overflow-x-auto"><table className="w-full min-w-100 text-left">
+              <thead><tr className="border-b border-carbon text-sm"><th className="py-2 pr-4 font-medium">Brand</th><th className="py-2 pr-4 font-medium">Model</th><th className="py-2 pr-4 font-medium">Years</th>{p.product_compatibility.some((c) => c.notes) && <th className="py-2 font-medium">Notes</th>}</tr></thead>
+              <tbody className="divide-y divide-carbon text-white">{p.product_compatibility.map((c) => (
+                <tr key={c.id}><td className="py-3 pr-4">{c.car_brands.name}</td><td className="py-3 pr-4">{c.car_models?.name ?? "All models"}</td>
+                  <td className="py-3 pr-4">{formatYears(c.year_from ?? c.car_models?.year_from ?? null, c.year_to ?? c.car_models?.year_to ?? null) || "Confirm with our team"}</td>{p.product_compatibility.some((x) => x.notes) && <td className="py-3">{c.notes}</td>}</tr>))}</tbody>
+            </table></div>
+            <p className="mt-4 text-sm">Variants can differ. Share your car&apos;s brand, model, variant and year with our team to confirm the fit.</p>
+          </Block>
+        )}
+        {videos.length > 0 && (
+          <Block title="Videos"><div className="grid gap-6 sm:grid-cols-2">{videos.map(({ role, media }) => <figure key={media.id}><VideoPlayer media={media} title={media.title || `${p.name}: ${MEDIA_ROLE_LABEL[role]}`} /><figcaption className="mt-2 text-sm">{MEDIA_ROLE_LABEL[role]}{media.title && `: ${media.title}`}</figcaption></figure>)}</div></Block>
+        )}
+        {p.package_contents && <Block title="In the box"><RichText text={p.package_contents} /></Block>}
+        {p.installation_info && <Block title="Installation"><RichText text={p.installation_info} /></Block>}
+        {p.road_use_note && <Block title="Road-use information"><div className="flex gap-3"><CircleAlert className="mt-0.5 size-5 shrink-0 text-limited" aria-hidden="true" /><RichText text={p.road_use_note} /></div></Block>}
+        {p.warranty_info && <Block title="Warranty"><RichText text={p.warranty_info} /></Block>}
+        {shipping && <Block title="Shipping"><RichText text={shipping} /></Block>}
+      </div>
+
+      {!preview && (
+        <section id="reviews" aria-labelledby="reviews-heading" className="border-t border-carbon pt-8">
+          <h2 id="reviews-heading" className="font-heading text-3xl font-bold">Customer reviews</h2>
+          <div className="mt-6 grid gap-10 lg:grid-cols-[20rem_1fr]">
+            <div>
+              {total > 0 ? (
+                <>
+                  <p className="flex items-center gap-3"><span className="font-heading text-5xl font-bold text-white">{Number(p.rating_avg).toFixed(1)}</span><span><Stars rating={Number(p.rating_avg)} className="size-5" /><span className="block text-sm">{total} {total === 1 ? "review" : "reviews"}</span></span></p>
+                  <ul className="mt-5 space-y-2">{[5, 4, 3, 2, 1].map((n) => { const c = reviews.counts[n - 1]; return (
+                    <li key={n} className="flex items-center gap-3 text-sm"><span className="flex w-8 items-center gap-1">{n}<Star className="size-3.5 fill-star text-star" aria-label="stars" /></span><span className="h-2 flex-1 overflow-hidden rounded-full bg-carbon"><span className="block h-full bg-star" style={{ width: `${(c / total) * 100}%` }} /></span><span className="w-6 text-right">{c}</span></li>); })}</ul>
+                </>
+              ) : <p>No reviews yet. Bought this product? Be the first to share your experience.</p>}
+            </div>
+            <div className="space-y-6">
+              <ReviewForm productId={p.id} productName={p.name} />
+              {reviews.reviews.map((r) => <ReviewItem key={r.id} review={r} />)}
+            </div>
+          </div>
+        </section>
+      )}
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-carbon bg-midnight p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"><ContactButton product={contact} className="btn btn-primary min-h-12 w-full text-base">{cta}</ContactButton></div>
+    </div>
+  );
+}

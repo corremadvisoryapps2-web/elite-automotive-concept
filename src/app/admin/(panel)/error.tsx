@@ -1,0 +1,2 @@
+"use client";
+export default function PanelError({ reset }: { reset: () => void }) { return <div className="card p-8 text-center"><h1 className="font-heading text-2xl font-bold">This page could not load</h1><p className="mt-2">Check your internet connection and try again. Nothing you saved has been lost.</p><button type="button" className="btn btn-primary mt-5" onClick={reset}>Try again</button></div>; }
