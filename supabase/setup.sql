@@ -2303,3 +2303,8 @@ where c.slug = 'exhaust-sound' and not exists (select 1 from public.gallery_item
 
 -- Keep automatic SKUs ahead of the ones used above.
 select setval('public.product_sku_seq', greatest((select last_value from public.product_sku_seq), 1106));
+
+-- >>> 20261224000004_orders_shipped.sql
+-- The owner's updated figure for orders shipped (December 2026).
+update public.page_sections set heading = replace(heading, '1,000+', '1,200+'), body = replace(body, '1,000+', '1,200+'), items = replace(items::text, '1,000+', '1,200+')::jsonb
+where concat(heading, body, items::text) like '%1,000+%';
