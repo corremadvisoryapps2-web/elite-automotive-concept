@@ -24,7 +24,7 @@ Tested on a production build of the website connected to a local copy of Supabas
 | 16 | Change stock | Passed |
 | 17 | Upload, replace and delete photos | Passed |
 | 18 | Upload, replace and delete videos | Passed with a WebM clip; MP4 and MOV use the same steps but were not tried |
-| 19 | Manage categories, cars and gallery | Passed |
+| 19 | Manage categories and cars | Passed |
 | 20 | Change contact details; empty ones stay hidden | Passed |
 | 21 | Change homepage content, FAQs, policies | Passed |
 | 22 | Views and clicks counted per product and channel | Passed |

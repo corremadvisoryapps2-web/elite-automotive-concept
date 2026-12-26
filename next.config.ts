@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
   },
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
+  // The gallery was removed. Old links and search results lead to the products.
+  async redirects() { return [{ source: "/gallery", destination: "/products", permanent: true }]; },
   async headers() {
     return [
       {

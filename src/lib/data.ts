@@ -1,6 +1,5 @@
 import "server-only";
 import { cache } from "react";
-import { DRAFT_CATEGORY_MEDIA, IS_PREVIEW, withDraft } from "./homepage-draft";
 import { publicDb, publicDbLive } from "./supabase/public";
 import type { Category, Media, ProductCard, PublicReview, Section, SectionItem, Settings } from "./types";
 
@@ -16,7 +15,7 @@ export const getSettings = cache(async (): Promise<Settings> =>
 export const getSections = cache(async (page: "home" | "about" | "contact"): Promise<Record<string, Section>> => {
   const rows = must(await publicDb.from("page_sections").select("*, media(*)").eq("page", page).order("sort_order"));
   const sections = Object.fromEntries(rows.map((r) => [r.key, { ...r, items: r.items as SectionItem[] } as Section]));
-  return IS_PREVIEW && page === "home" ? withDraft(sections) : sections;
+  return sections;
 });
 
 export const getFaqs = cache(async () => must(await publicDb.from("faqs").select("id, question, answer").order("sort_order")));
@@ -27,7 +26,6 @@ export const getPublishedPolicySlugs = cache(async () => must(await publicDb.fro
 export type CategoryNode = Category & { media: Media | null; children: Category[] };
 export const getCategories = cache(async () => {
   const rows = must(await publicDb.from("categories").select("*, media(*)").order("sort_order").order("name")) as (Category & { media: Media | null })[];
-  if (IS_PREVIEW) for (const c of rows) c.media = DRAFT_CATEGORY_MEDIA[c.slug] ?? c.media;
   const tree: CategoryNode[] = rows.filter((c) => !c.parent_id).map((c) => ({ ...c, children: rows.filter((s) => s.parent_id === c.id) }));
   return { tree, byId: new Map(rows.map((c) => [c.id, c])), bySlug: new Map(rows.map((c) => [c.slug, c])) };
 });
@@ -172,37 +170,22 @@ export async function getLatestReviews(limit = 6): Promise<PublicReview[]> {
   return must(await publicDb.from("reviews").select(`${REVIEW}, product:products(name, slug)`).gte("rating", 1).order("created_at", { ascending: false }).limit(limit)) as unknown as PublicReview[];
 }
 
-// ───────── Gallery ─────────
-export type GalleryItem = { id: string; title: string; description: string; category_id: string | null; media: Media; before: Media | null };
-export async function getGallery(limit = 200): Promise<GalleryItem[]> {
-  const rows = must(await publicDb.from("gallery_items").select("id, title, description, category_id, media:media!gallery_items_media_id_fkey(*), before:media!gallery_items_before_media_id_fkey(*)")
-    .order("sort_order").order("created_at", { ascending: false }).limit(limit));
-  return (rows as unknown as GalleryItem[]).filter((r) => r.media);
-}
-/** Genuine customer photos, before-and-after pairs and clips for the homepage. Empty lists hide their section. */
+// ───────── Exhaust videos ─────────
 export type Clip = { id: string; title: string; media: Media; /** Worth listening to, not only watching. */ sound: boolean };
-export async function getHomeMedia() {
-  const [items, cats, clips, { tree }] = await Promise.all([
-    getGallery(),
-    publicDb.from("gallery_categories").select("id, slug").then(must),
+/** The homepage's exhaust videos: its own first (kept in gallery_items), then the exhaust videos added to products. Sounds come before demonstrations. */
+export async function getExhaustClips(): Promise<Clip[]> {
+  const [own, added, { tree }] = await Promise.all([
+    publicDb.from("gallery_items").select("id, title, media:media!gallery_items_media_id_fkey(*), gallery_categories!inner(slug)").eq("gallery_categories.slug", "exhaust-sound").order("sort_order").order("created_at", { ascending: false }).limit(20).then(must),
     publicDb.from("product_media").select("role, media(*), products(name, category_id)").neq("role", "photo").order("sort_order").limit(200).then(must),
     getCategories(),
   ]);
-  const slug = (id: string | null) => cats.find((c) => c.id === id)?.slug;
-  const isClip = (m: Media | null) => !!m && m.kind !== "image";
   const range = tree.find((c) => c.slug === "exhaust-and-performance");
   const exhaustIds = new Set([range?.id, ...(range?.children.map((c) => c.id) ?? [])]);
-  // Exhaust clips from the gallery, then exhaust sounds and demonstrations from the products. Clips of other products stay on their own pages.
-  const exhaust: Clip[] = [
-    ...items.filter((i) => isClip(i.media) && slug(i.category_id) === "exhaust-sound").map((i) => ({ id: i.id, title: i.title || i.media.title, media: i.media, sound: true })),
-    ...(clips as unknown as { role: string; media: Media | null; products: { name: string; category_id: string } | null }[])
+  const isClip = (m: Media | null) => !!m && m.kind !== "image";
+  return [
+    ...(own as unknown as { id: string; title: string; media: Media | null }[]).filter((i) => isClip(i.media)).map((i) => ({ id: i.id, title: i.title || i.media!.title, media: i.media!, sound: true })),
+    ...(added as unknown as { role: string; media: Media | null; products: { name: string; category_id: string } | null }[])
       .filter((c) => c.products && isClip(c.media) && (c.role === "exhaust_sound" || exhaustIds.has(c.products.category_id)))
       .map((c) => ({ id: c.media!.id, title: c.media!.title || c.products!.name, media: c.media!, sound: c.role === "exhaust_sound" })),
-  ].filter((c, i, list) => list.findIndex((x) => x.media.id === c.media.id) === i).sort((a, b) => Number(b.sound) - Number(a.sound));
-  return {
-    pairs: items.filter((i) => i.before && i.media.kind === "image"),
-    builds: items.filter((i) => slug(i.category_id) === "customer-vehicles" && !i.before && i.media.kind === "image"),
-    clips: exhaust.slice(0, 7),
-  };
+  ].filter((c, i, list) => list.findIndex((x) => x.media.id === c.media.id) === i).sort((a, b) => Number(b.sound) - Number(a.sound)).slice(0, 7);
 }
-export const getGalleryCategories = cache(async () => must(await publicDb.from("gallery_categories").select("id, name, slug").order("sort_order")));

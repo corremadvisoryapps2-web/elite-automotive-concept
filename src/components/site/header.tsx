@@ -76,7 +76,6 @@ export function Header({ categories, logo, name }: { categories: NavCategory[]; 
             )}
           </div>
           {item("/new-arrivals", "New Arrivals")}
-          {item("/gallery", "Gallery")}
           {item("/about", "About Us")}
         </nav>
 
@@ -117,7 +116,7 @@ export function Header({ categories, logo, name }: { categories: NavCategory[]; 
                 </div>
               </details>
             ))}
-            {[["/new-arrivals", "New Arrivals"], ["/gallery", "Gallery"], ["/about", "About Us"], ["/contact", "Contact Us"]].map(([h, l]) => <MobileLink key={h} href={h} label={l} active={active(h)} close={() => setMenu(false)} />)}
+            {[["/new-arrivals", "New Arrivals"], ["/about", "About Us"], ["/contact", "Contact Us"]].map(([h, l]) => <MobileLink key={h} href={h} label={l} active={active(h)} close={() => setMenu(false)} />)}
             <ContactButton className="btn btn-primary mt-6 min-h-13 text-base" />
           </div>
         </nav>

@@ -3,7 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { sessionDb } from "./supabase/server";
 
-export type Permission = "products" | "stock" | "media" | "reviews" | "categories" | "vehicles" | "gallery" | "content" | "analytics" | "settings";
+export type Permission = "products" | "stock" | "media" | "reviews" | "categories" | "vehicles" | "content" | "analytics" | "settings";
 export type Admin = { id: string; email: string; name: string; role: string; isSuper: boolean; permissions: string[]; can: (p: Permission) => boolean };
 
 /** The signed-in admin, checked with the login server and the database. Null for everyone else. */

@@ -7,7 +7,7 @@ import { formatDateTime } from "@/lib/format";
 export const metadata: Metadata = { title: "Admin users" };
 export default async function UsersPage() {
   const { admin, db } = await requireAdmin("super");
-  const [users, perms] = await Promise.all([db.from("admin_profiles").select("*, admin_permissions(permission_id)").order("created_at"), db.from("permissions").select("*, role_permissions(role_id, is_default)").order("sort_order")]);
+  const [users, perms] = await Promise.all([db.from("admin_profiles").select("*, admin_permissions(permission_id)").order("created_at"), db.from("permissions").select("*, role_permissions(role_id, is_default)").neq("id", "gallery").order("sort_order")]);
   if (users.error || perms.error) throw new Error("users");
   return (
     <><PageHead title="Admin Users" text="Super Admins can do everything. Catalogue Managers only see the areas you tick." />

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { Compare } from "@/components/home/compare";
 import { EnquiryBar } from "@/components/home/enquiry-bar";
-import { Placeholder } from "@/components/home/placeholder";
 import { SilentVideo } from "@/components/home/silent-video";
 import { ExhaustClips } from "@/components/home/exhaust-clips";
 import { ContactBand } from "@/components/site/contact-band";
@@ -13,8 +11,7 @@ import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
 import { VehicleFinder } from "@/components/site/vehicle-finder";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCatalogue, getCategories, getFeatured, getHomeMedia, getLatestReviews, getProduct, getSections, getVehicleOptions } from "@/lib/data";
-import { SHOW_PLACEHOLDERS } from "@/lib/homepage-draft";
+import { getCatalogue, getCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getVehicleOptions } from "@/lib/data";
 import { fileUrl } from "@/lib/media";
 import { pageMeta } from "@/lib/seo";
 
@@ -37,7 +34,7 @@ const Lines = ({ text }: { text: string }) => text.split(/(?<=\.)\s+/).map((w) =
 const Arrow = () => <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden="true" />;
 
 export default async function HomePage() {
-  const [s, { tree }, featured, vehicles, media, reviews, newest] = await Promise.all([getSections("home"), getCategories(), getFeatured(), getVehicleOptions(), getHomeMedia(), getLatestReviews(4), getCatalogue({ isNew: true })]);
+  const [s, { tree }, featured, vehicles, clips, reviews, newest] = await Promise.all([getSections("home"), getCategories(), getFeatured(), getVehicleOptions(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true })]);
   const products = featured.length ? featured : (await getCatalogue({})).products.slice(0, 8);
 
   // Each product appears once: the spotlight, then new arrivals, then the featured grid.
@@ -51,7 +48,7 @@ export default async function HomePage() {
   const exhausts = s.sound && exhaust ? (await getCatalogue({ category: exhaust.slug })).products.slice(0, 5) : [];
   const soundPhoto = s.sound?.media ?? exhausts[0]?.cover ?? null;
   const reviewVideo = s.reviews?.media && s.reviews.media.kind !== "image" ? s.reviews.media : null;
-  const hero = s.hero, pair = media.pairs[0], [lead, ...others] = reviews;
+  const hero = s.hero, [lead, ...others] = reviews;
 
   return (
     <>
@@ -137,28 +134,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {s.transform && (pair || SHOW_PLACEHOLDERS) && (
-        <section aria-labelledby="transform" className="pt-20 lg:pt-32">
-          <div className="wrap mb-10 grid gap-4 lg:grid-cols-[2fr_1fr] lg:items-end">
-            <h2 id="transform" className="h-display"><Lines text={s.transform.heading} /></h2>
-            <p className="leading-relaxed whitespace-pre-line lg:pb-2">{s.transform.body}</p>
-          </div>
-          {pair ? (
-            <figure>
-              <Compare label={pair.title || "vehicle"} className="aspect-4/5 sm:aspect-video lg:aspect-auto lg:h-[min(48rem,88svh)]"
-                before={<MediaImage media={pair.before!} alt={`Before: ${pair.title || pair.before!.alt}`} sizes="100vw" className="size-full object-cover" />}
-                after={<MediaImage media={pair.media} alt={`After: ${pair.title || pair.media.alt}`} sizes="100vw" className="size-full object-cover" />} />
-              {(pair.title || pair.description) && <figcaption className="wrap pt-4 text-sm"><span className="font-semibold text-white">{pair.title}</span> {pair.description}</figcaption>}
-            </figure>
-          ) : (
-            <Compare label="placeholder" className="aspect-4/5 sm:aspect-video lg:aspect-auto lg:h-[36rem]"
-              before={<Placeholder title="Before photo" className="size-full !justify-center">The car before the upgrade.</Placeholder>}
-              after={<div className="flex size-full flex-col items-end justify-center bg-[#2a3139] p-8 text-right"><p className="text-sm font-semibold text-limited">Placeholder. Not shown on the live site.</p><p className="mt-2 font-heading text-3xl font-bold text-white uppercase">After photo</p><p className="mt-2 max-w-xs text-sm">Same car, same angle. Add the pair in Admin, Gallery.</p></div>} />
-          )}
-        </section>
-      )}
-
-      {s.sound && (exhausts.length > 0 || media.clips.length > 0) && (
+      {s.sound && (exhausts.length > 0 || clips.length > 0) && (
         <section aria-labelledby="sound" className="pt-20 lg:grid lg:grid-cols-[1.05fr_1fr] lg:pt-32">
           <div className="flex flex-col px-5 sm:px-8 lg:py-16 lg:pr-16 lg:pl-[max(2rem,calc(50vw-38rem))]">
             <h2 id="sound" className="h-display"><Lines text={s.sound.heading} /></h2>
@@ -172,9 +148,9 @@ export default async function HomePage() {
           <Photo media={soundPhoto} alt={soundPhoto?.alt ?? ""} sizes="(min-width: 1024px) 54vw, 100vw" className="aspect-square w-full object-cover lg:aspect-auto lg:h-[52rem]" />
         </section>
       )}
-      {s.sound && media.clips.length > 0 && (
+      {s.sound && clips.length > 0 && (
         <section aria-labelledby="clips" className="pt-20 lg:pt-32">
-          <ExhaustClips clips={media.clips} link={exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline">See Exhaust Products</Link>}>
+          <ExhaustClips clips={clips} link={exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline">See Exhaust Products</Link>}>
             <h2 id="clips" className="h-display">Hear It Before You Fit It.</h2>
             <p className="mt-6 max-w-sm leading-relaxed">Real cars, real sound. Turn up your volume.</p>
           </ExhaustClips>
@@ -193,34 +169,6 @@ export default async function HomePage() {
         </section>
       )}
 
-      {s.gallery && (media.builds.length > 0 || SHOW_PLACEHOLDERS) && (
-        <section aria-labelledby="gallery" className="py-20 lg:py-32">
-          <div className="wrap mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-            <div><h2 id="gallery" className="h-display max-w-3xl">{s.gallery.heading}</h2>{s.gallery.body && <p className="mt-6 max-w-xl leading-relaxed whitespace-pre-line">{s.gallery.body}</p>}</div>
-            {media.builds.length > 0 && <SmartLink href={s.gallery.cta_href} label={s.gallery.cta_label} className="inline-flex min-h-11 items-center self-start font-semibold whitespace-nowrap text-white underline decoration-2 underline-offset-8 hover:text-electric sm:self-auto" />}
-          </div>
-          {media.builds.length > 0 ? (
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-6">
-              {media.builds.slice(0, 5).map((g, i, all) => {
-                const wide = i === 0 || all.length === 2;
-                return (
-                  <figure key={g.id} className={`relative overflow-hidden bg-graphite ${wide ? "col-span-2 aspect-4/3 lg:col-span-4 lg:row-span-2 lg:aspect-auto lg:min-h-[34rem]" : "aspect-4/5 lg:col-span-2 lg:aspect-4/3"} ${all.length === 1 ? "lg:!col-span-6" : ""} ${all.length === 2 && i === 1 ? "lg:!col-span-2" : ""}`}>
-                    <MediaImage media={g.media} alt={g.media.alt || g.title} sizes={wide ? "(min-width: 1024px) 67vw, 100vw" : "(min-width: 1024px) 33vw, 50vw"} className="absolute inset-0 size-full object-cover" />
-                    {g.title && <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-midnight/90 to-transparent p-4 pt-14 font-heading text-xl leading-none font-semibold text-white">{g.title}</figcaption>}
-                  </figure>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-6">
-              <Placeholder title="Customer car" className="col-span-2 min-h-80 lg:col-span-4 lg:row-span-2 lg:min-h-[32rem]">A customer&apos;s own car with your parts fitted, shared with their permission. Add it in Admin, Gallery, under Customer Vehicles.</Placeholder>
-              <Placeholder title="Customer car" className="min-h-60 lg:col-span-2">A second build.</Placeholder>
-              <Placeholder title="Detail shot" className="min-h-60 lg:col-span-2">A close-up of the fitted part.</Placeholder>
-            </div>
-          )}
-        </section>
-      )}
-
       {s.arrivals && arrivals.length > 0 && (
         <section aria-labelledby="arrivals" className="paper">
           <div className="wrap py-20 lg:grid lg:grid-cols-4 lg:gap-x-6 lg:py-32">
@@ -235,7 +183,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {s.reviews && (lead || s.reviews.items.length > 0 || reviewVideo || SHOW_PLACEHOLDERS) && (
+      {s.reviews && (lead || s.reviews.items.length > 0 || reviewVideo) && (
         <section aria-labelledby="reviews" className="wrap py-20 lg:py-32">
           <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
             <div><h2 id="reviews" className="h-display">{s.reviews.heading}</h2>{s.reviews.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.reviews.body}</p>}</div>
@@ -248,7 +196,7 @@ export default async function HomePage() {
               )}
               {reviewVideo && <div className={`mt-12 ${lead ? "mb-14" : ""}`}><SilentVideo media={reviewVideo} title={reviewVideo.title || "Customer reviews"} /></div>}
               {lead ? <><ReviewItem review={lead} lead /><div className="mt-10">{others.map((r) => <ReviewItem key={r.id} review={r} />)}</div></>
-                : SHOW_PLACEHOLDERS && !reviewVideo && <Placeholder title="Customer reviews" className="mt-14 min-h-60">The first review you approve appears here in large type. Only real reviews from your customers are ever shown.</Placeholder>}
+                : null}
             </div>
           </div>
         </section>

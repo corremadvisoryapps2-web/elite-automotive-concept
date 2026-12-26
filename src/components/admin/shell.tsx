@@ -1,5 +1,5 @@
 "use client";
-import { Boxes, CarFront, ExternalLink, FileText, History, House, Images, LayoutDashboard, LogOut, Menu, MessageSquareText, Package, Settings, SquarePlay, Users, X } from "lucide-react";
+import { Boxes, CarFront, ExternalLink, FileText, History, House, Images, LayoutDashboard, LogOut, Menu, MessageSquareText, Package, Settings, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import { logout } from "@/lib/actions/account";
 const LINKS = [
   ["/admin", "Dashboard", LayoutDashboard, null], ["/admin/products", "Products", Package, "products|stock"], ["/admin/reviews", "Reviews", MessageSquareText, "reviews"],
   ["/admin/media", "Media library", Images, "media"], ["/admin/categories", "Categories", Boxes, "categories"], ["/admin/vehicles", "Cars", CarFront, "vehicles"],
-  ["/admin/homepage", "Homepage", House, "content"], ["/admin/gallery", "Gallery", SquarePlay, "gallery"], ["/admin/pages", "Pages & policies", FileText, "content|settings"],
+  ["/admin/homepage", "Homepage", House, "content"], ["/admin/pages", "Pages & policies", FileText, "content|settings"],
   ["/admin/settings", "Settings", Settings, "settings"], ["/admin/users", "Admin users", Users, "super"], ["/admin/activity", "Activity log", History, "super"],
 ] as const;
 

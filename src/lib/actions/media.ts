@@ -144,7 +144,7 @@ export async function replaceMedia(oldId: string, newId: string) {
     const [oldMedia, newMedia] = [both?.find((m) => m.id === from), both?.find((m) => m.id === to)];
     if (!oldMedia || !newMedia) throw new ActionError("This file no longer exists.");
     if ((oldMedia.kind === "image") !== (newMedia.kind === "image")) throw new ActionError("Replace a photo with a photo, or a video with a video.");
-    // The new file takes over the old record, so every product, gallery item and page keeps pointing at it.
+    // The new file takes over the old record, so every product and page keeps pointing at it.
     const { path, widths, width, height, size_bytes, mime, poster_path, external_url, provider, external_id, kind } = newMedia;
     check(await db.from("media").delete().eq("id", to));
     check(await db.from("media").update({ path, widths, width, height, size_bytes, mime, poster_path, external_url, provider, external_id, kind }).eq("id", from));
@@ -157,7 +157,7 @@ export async function replaceMedia(oldId: string, newId: string) {
 
 export async function listMedia(input: { kind?: "image" | "video"; q?: string; page?: number }) {
   return run(async () => {
-    const { db } = await authorise("media", "products", "gallery", "content", "categories", "settings");
+    const { db } = await authorise("media", "products", "content", "categories", "settings");
     const page = Math.max(0, input.page ?? 0);
     let query = db.from("media").select("*").order("created_at", { ascending: false }).order("id").range(page * 24, page * 24 + 24);
     if (input.kind === "image") query = query.eq("kind", "image");

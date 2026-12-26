@@ -214,7 +214,7 @@ function EditMedia({ media: m, onSaved, onDeleted, onReplaced }: { media: Media;
       <div><label className="label" htmlFor="m-alt">Alt text</label><input id="m-alt" className="field" value={alt} maxLength={300} onChange={(e) => setAlt(e.target.value)} aria-describedby="m-alt-hint" /><p id="m-alt-hint" className="hint">Describe the picture for people who cannot see it. It also helps Google.</p></div>
       <button type="button" className="btn btn-primary" disabled={pending} onClick={() => act(() => updateMedia(m.id, { title, alt }), (r) => r.ok && onSaved({ ...m, title, alt }))}>Save Details</button>
       <div className="border-t border-carbon pt-4"><p className="label">Replace file</p><p className="mb-3 text-sm">The new file appears everywhere this one is used.</p><Uploader compact kind={kind} multiple={false} onUploaded={(n) => act(() => replaceMedia(m.id, n.id), (r) => r.ok && onReplaced())} /></div>
-      <ActionButton className="btn btn-danger" action={() => deleteMedia([m.id])} onDone={(r) => r.ok && onDeleted()} confirm="This file will be permanently deleted and removed from every product, gallery item and page that uses it."><Trash2 className="size-4" aria-hidden="true" />Delete File</ActionButton>
+      <ActionButton className="btn btn-danger" action={() => deleteMedia([m.id])} onDone={(r) => r.ok && onDeleted()} confirm="This file will be permanently deleted and removed from every product and page that uses it."><Trash2 className="size-4" aria-hidden="true" />Delete File</ActionButton>
     </div>
   );
 }

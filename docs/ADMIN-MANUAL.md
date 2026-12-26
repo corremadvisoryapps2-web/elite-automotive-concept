@@ -40,8 +40,7 @@ Press **Mark Verified Purchase** only after checking your own sales records.
 | Categories | Add, rename, order or hide categories and change their pictures. A category that still has products cannot be deleted. |
 | Cars | Keep the list of car brands and models used in compatibility and filters. |
 | Homepage | Change the words, pictures and buttons of every section, or hide one. Update your Google rating under Customer reviews. The first featured product becomes the large spotlight. |
-| Gallery to homepage | A photo with a “before” photo fills Before and After. “Customer Vehicles” photos fill Built by Enthusiasts. “Exhaust Sound” clips get the sound player. Sections with nothing real in them stay hidden. |
-| Gallery | Add photos, videos and before-and-after pairs, and set their order. |
+| Exhaust videos on the homepage | A video added to an exhaust product appears under “See more videos”. To change the large video, replace its file in Media. |
 | Pages & policies | Edit the About and Contact pages, FAQs and policies. |
 | Settings | Contact details, logo, footer, shipping and COD text, Google codes. |
 | Admin users | Super Admin only. Add staff, choose what each person can manage, create password links, deactivate leavers. |

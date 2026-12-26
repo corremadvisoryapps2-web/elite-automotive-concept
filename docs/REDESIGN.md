@@ -28,10 +28,8 @@
 | 4 | Categories | Large photograph running off the right edge, three offset smaller ones | Always |
 | 5a | Spotlight | Photograph off the left edge, product name as headline (first featured product) | A product is featured |
 | 5b | Featured products | Four-across grid, equal square photographs, off-white | Always |
-| 6 | Before and after | Full-width drag comparison | A gallery item has a "before" photo |
 | 7 | Sound | Half-screen photograph, exhaust list, sound and video players | Exhaust products exist; players need real clips |
 | 8 | Find Your Fit | Headline beside oversized selectors | Always |
-| 9 | Customer builds | Uneven photo mosaic | Gallery category "Customer Vehicles" has photos |
 | 10 | New arrivals | Stepped columns; swipe rail on phones | A product is marked New Arrival |
 | 11 | Reviews | Google rating in very large figures, then one large quotation and a ruled list | The rating is filled in, or a review is approved |
 | 12 | Contact | Solid blue block | Always |

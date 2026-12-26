@@ -2,11 +2,11 @@
 import { Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Modal } from "@/components/ui/modal";
-import { deleteCategory, deleteGalleryCategory, deleteGalleryItem, deleteVehicle, reorder, saveBrand, saveCategory, saveGalleryCategory, saveGalleryItem, saveModel, toggleCategory, toggleGalleryItem } from "@/lib/actions/catalogue";
+import { deleteCategory, deleteVehicle, reorder, saveBrand, saveCategory, saveModel, toggleCategory } from "@/lib/actions/catalogue";
 import { deleteFaq, saveFaq } from "@/lib/actions/content";
 import type { Category, Media, Row } from "@/lib/types";
 import { MediaField, Thumb } from "./media";
-import { Empty, Panel } from "./parts";
+import { Empty } from "./parts";
 import { ActionButton, ActionForm, Check, MoveButtons, moved, Text, useAction } from "./ui";
 
 const ICON = "btn btn-quiet size-10 min-h-10 shrink-0 !p-0";
@@ -85,42 +85,6 @@ export function VehicleManager({ brands }: { brands: Brand[] }) {
         <section key={b.id} className="card p-5"><div className="flex items-center justify-between gap-2"><h2 className="font-heading text-xl font-bold">{b.name}</h2><div className="flex"><EditButton title={`Edit ${b.name}`}>{(close) => brandForm(close, b)}</EditButton><ActionButton className={ICON} label={`Delete ${b.name}`} confirm={`“${b.name}” and all its models will be deleted. This only works when no product uses them.`} action={() => deleteVehicle("brand", b.id)}><Trash2 className="size-4" /></ActionButton></div></div>
           <ul className="mt-2 divide-y divide-carbon">{b.models.map((m) => <li key={m.id} className="flex items-center justify-between gap-2 py-1.5"><span className="text-white">{m.name}{m.year_from && <span className="ml-2 text-sm text-silver">{m.year_from}–{m.year_to ?? "now"}</span>}</span><span className="flex"><EditButton title={`Edit ${m.name}`}>{(close) => modelForm(close, b, m)}</EditButton><ActionButton className={ICON} label={`Delete ${m.name}`} confirm={`“${m.name}” will be deleted. This only works when no product uses it.`} action={() => deleteVehicle("model", m.id)}><Trash2 className="size-4" /></ActionButton></span></li>)}</ul>
           <EditButton title={`Add ${b.name} model`} label={add("Add Model")} className="btn btn-quiet mt-1">{(close) => modelForm(close, b)}</EditButton></section>))}</div>
-    </div>
-  );
-}
-
-// ───────── Gallery ─────────
-type Item = Row<"gallery_items"> & { media: Media; before: Media | null };
-type GCat = { id: string; name: string };
-function GalleryForm({ item, categories, canUpload, close }: { item?: Item; categories: GCat[]; canUpload: boolean; close: () => void }) {
-  return (
-    <ActionForm action={saveGalleryItem} onDone={(r) => r.ok && close()} className="space-y-4">
-      <input type="hidden" name="id" value={item?.id ?? ""} />
-      <MediaField name="media_id" label="Photo or video" kind="any" initial={item?.media ?? null} canUpload={canUpload} />
-      <MediaField name="before_media_id" label="“Before” photo (optional)" initial={item?.before ?? null} canUpload={canUpload} hint="Add this to show a before and after pair. The photo above is then the “after” photo." />
-      <Text label="Title" name="title" defaultValue={item?.title} maxLength={160} /><Text label="Description" name="description" rows={2} defaultValue={item?.description} maxLength={1000} />
-      <div><label className="label" htmlFor="g-cat">Gallery category</label><select id="g-cat" name="category_id" className="field" defaultValue={item?.category_id ?? ""}><option value="">None</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
-      <Check name="is_published" label="Show on website" defaultChecked={item?.is_published ?? true} />
-    </ActionForm>
-  );
-}
-export function GalleryManager({ items, categories, canUpload }: { items: Item[]; categories: GCat[]; canUpload: boolean }) {
-  const catForm = (close: () => void, c?: GCat) => <ActionForm action={saveGalleryCategory} onDone={(r) => r.ok && close()} className="space-y-4"><input type="hidden" name="id" value={c?.id ?? ""} /><Text label="Name" name="name" defaultValue={c?.name} required maxLength={80} /></ActionForm>;
-  return (
-    <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-      <div className="space-y-4">
-        <EditButton title="Add to gallery" label={add("Add to Gallery")} className="btn btn-primary" wide>{(close) => <GalleryForm categories={categories} canUpload={canUpload} close={close} />}</EditButton>
-        {items.length === 0 ? <Empty>The gallery is empty. Add your first photo or video.</Empty> : (
-          <Sortable items={items} name={(i) => i.title || "item"} save={(ids) => reorder("gallery_items", ids)}>{(i, move) => (
-            <div className="card flex flex-wrap items-center gap-3 p-3"><Thumb media={i.media} className="aspect-4/3 w-24" /><div className="min-w-32 flex-1"><p className="font-medium text-white">{i.title || "Untitled"} {!i.is_published && <Hidden />}</p><p className="text-sm">{categories.find((c) => c.id === i.category_id)?.name ?? "No category"}{i.before && ", before and after"}</p></div>
-              <div className="flex">{move}<EditButton title={`Edit ${i.title || "item"}`} wide>{(close) => <GalleryForm item={i} categories={categories} canUpload={canUpload} close={close} />}</EditButton>
-                <ActionButton className={ICON} label={`${i.is_published ? "Hide" : "Show"} ${i.title || "item"}`} action={() => toggleGalleryItem(i.id, !i.is_published)}>{i.is_published ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</ActionButton>
-                <ActionButton className={ICON} label={`Remove ${i.title || "item"}`} confirm="This item will be removed from the gallery. The file stays in your media library." confirmLabel="Remove" action={() => deleteGalleryItem(i.id)}><Trash2 className="size-4" /></ActionButton></div></div>)}</Sortable>)}
-      </div>
-      <Panel title="Gallery categories">
-        <Sortable items={categories} name={(c) => c.name} save={(ids) => reorder("gallery_categories", ids)} className="divide-y divide-carbon">{(c, move) => <div className="flex flex-wrap items-center justify-between py-1"><span className="text-white">{c.name}</span><span className="flex">{move}<EditButton title={`Rename ${c.name}`}>{(close) => catForm(close, c)}</EditButton><ActionButton className={ICON} label={`Delete ${c.name}`} confirm={`“${c.name}” will be deleted. Its photos and videos stay in the gallery.`} action={() => deleteGalleryCategory(c.id)}><Trash2 className="size-4" /></ActionButton></span></div>}</Sortable>
-        <EditButton title="Add gallery category" label={add("Add Category")} className="btn btn-quiet mt-2">{(close) => catForm(close)}</EditButton>
-      </Panel>
     </div>
   );
 }

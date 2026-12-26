@@ -46,10 +46,10 @@ export async function toggleCategory(cid: string, published: boolean) {
 }
 
 /** Saves a new order for any of the sortable lists. */
-export async function reorder(table: "categories" | "gallery_items" | "gallery_categories" | "faqs", ids: string[]) {
+export async function reorder(table: "categories" | "faqs", ids: string[]) {
   return run(async () => {
-    const t = z.enum(["categories", "gallery_items", "gallery_categories", "faqs"]).parse(table);
-    const { db } = await authorise(t === "categories" ? "categories" : t === "faqs" ? "content" : "gallery");
+    const t = z.enum(["categories", "faqs"]).parse(table);
+    const { db } = await authorise(t === "categories" ? "categories" : "content");
     for (const [i, x] of z.array(uuid).max(500).parse(ids).entries()) check(await db.from(t).update({ sort_order: i + 1 }).eq("id", x));
     refreshSite();
     return { message: "Order saved." };
@@ -87,52 +87,5 @@ export async function deleteVehicle(kind: "brand" | "model", vid: string) {
     check(await db.from(kind === "brand" ? "car_brands" : "car_models").delete().eq("id", uuid.parse(vid)));
     refreshSite();
     return { message: "Removed." };
-  });
-}
-
-// ───────── Gallery ─────────
-export async function saveGalleryItem(_: ActionState, form: FormData) {
-  return run(async () => {
-    const { db } = await authorise("gallery");
-    const v = z.object({ id, category_id: id, media_id: z.uuid("Choose a photo or video."), before_media_id: id, title: text(160, "Title"), description: text(1000, "Description") }).parse(Object.fromEntries(form));
-    const row = { category_id: orNull(v.category_id), media_id: v.media_id, before_media_id: orNull(v.before_media_id), title: v.title, description: v.description, is_published: flag(form, "is_published") };
-    check(v.id ? await db.from("gallery_items").update(row).eq("id", v.id) : await db.from("gallery_items").insert(row));
-    refreshSite();
-    return { message: "Gallery item saved." };
-  });
-}
-export async function toggleGalleryItem(gid: string, published: boolean) {
-  return run(async () => {
-    const { db } = await authorise("gallery");
-    check(await db.from("gallery_items").update({ is_published: published === true }).eq("id", uuid.parse(gid)));
-    refreshSite();
-    return { message: published ? "Published." : "Unpublished." };
-  });
-}
-export async function deleteGalleryItem(gid: string) {
-  return run(async () => {
-    const { db } = await authorise("gallery");
-    check(await db.from("gallery_items").delete().eq("id", uuid.parse(gid)));
-    refreshSite();
-    return { message: "Removed from the gallery. The file is still in the media library." };
-  });
-}
-export async function saveGalleryCategory(_: ActionState, form: FormData) {
-  return run(async () => {
-    const { db } = await authorise("gallery");
-    const v = z.object({ id, name: z.string().trim().min(1, "Enter a name.").max(80) }).parse(Object.fromEntries(form));
-    const s = slugify(v.name);
-    if (!s) throw new ActionError("Use letters or numbers in the name.");
-    check(v.id ? await db.from("gallery_categories").update({ name: v.name }).eq("id", v.id) : await db.from("gallery_categories").insert({ name: v.name, slug: s, sort_order: 99 }));
-    refreshSite();
-    return { message: "Gallery category saved." };
-  });
-}
-export async function deleteGalleryCategory(gid: string) {
-  return run(async () => {
-    const { db } = await authorise("gallery");
-    check(await db.from("gallery_categories").delete().eq("id", uuid.parse(gid)));
-    refreshSite();
-    return { message: "Gallery category deleted. Its items are kept." };
   });
 }
