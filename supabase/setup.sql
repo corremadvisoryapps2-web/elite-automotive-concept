@@ -2308,3 +2308,7 @@ select setval('public.product_sku_seq', greatest((select last_value from public.
 -- The owner's updated figure for orders shipped (December 2026).
 update public.page_sections set heading = replace(heading, '1,000+', '1,200+'), body = replace(body, '1,000+', '1,200+'), items = replace(items::text, '1,000+', '1,200+')::jsonb
 where concat(heading, body, items::text) like '%1,000+%';
+
+-- >>> 20261226000001_sharper_exhaust_video.sql
+-- The Polo exhaust clip was replaced by a sharper copy of the same recording.
+update public.media set width = 1080, height = 1920, size_bytes = 4878680 where id = '00000000-0000-4000-a000-000000205007';

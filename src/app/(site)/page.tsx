@@ -173,13 +173,11 @@ export default async function HomePage() {
         </section>
       )}
       {s.sound && media.clips.length > 0 && (
-        <section aria-labelledby="clips" className="wrap grid gap-10 pt-20 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-x-16 lg:pt-28">
-          <div>
+        <section aria-labelledby="clips" className="pt-20 lg:pt-32">
+          <ExhaustClips clips={media.clips} link={exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline">See Exhaust Products</Link>}>
             <h2 id="clips" className="h-display">Hear It Before You Fit It.</h2>
             <p className="mt-6 max-w-sm leading-relaxed">Real cars, real sound. Turn up your volume.</p>
-            {exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline mt-8">See Exhaust Products</Link>}
-          </div>
-          <ExhaustClips clips={media.clips} />
+          </ExhaustClips>
         </section>
       )}
 

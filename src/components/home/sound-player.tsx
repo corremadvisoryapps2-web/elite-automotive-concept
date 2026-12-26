@@ -9,11 +9,12 @@ type Props = {
   media: Media; title: string;
   /** Has sound worth hearing, so it can be turned on and off. */ sound?: boolean;
   /** Starts by itself, without sound, when it comes into view. Browsers do not allow sound before a tap. */ auto?: boolean;
+  /** Size and position of the picture. */ className?: string;
 };
 const players = () => [...document.querySelectorAll<HTMLVideoElement>("video[data-sound]")];
 
 /** A clip without a control bar: tap to play or pause. It stops when scrolled past, and only one plays at a time. Linked videos use their own player. */
-export function SoundPlayer({ media, title, sound, auto }: Props) {
+export function SoundPlayer({ media, title, sound, auto, className }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(!sound);
@@ -50,7 +51,7 @@ export function SoundPlayer({ media, title, sound, auto }: Props) {
   return (
     <div className="relative">
       <video ref={ref} data-sound="" playsInline loop={auto} muted={!sound} preload="metadata" poster={thumbUrl(media, 960) ?? undefined} src={fileUrl(media.path!)} aria-label={title}
-        className={`w-full bg-graphite object-cover ${tall ? "aspect-4/5 sm:aspect-3/4" : "aspect-video"}`}
+        className={`w-full bg-graphite object-cover ${className ?? (tall ? "aspect-4/5 sm:aspect-3/4" : "aspect-video")}`}
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onVolumeChange={(e) => setMuted(e.currentTarget.muted)} />
       <button type="button" onClick={prompt ? soundOn : toggle} aria-label={prompt ? `Turn sound on: ${title}` : `${playing ? "Pause" : "Play"}: ${title}`} className="group absolute inset-0 grid place-items-center">
         {!playing && icon && <span className="grid size-16 place-items-center bg-electric text-midnight transition-colors group-hover:bg-electric-hi"><Play className="size-7 fill-current" aria-hidden="true" /></span>}
