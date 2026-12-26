@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { instagramProfileUrl, telUrl, whatsappUrl } from "@/lib/contact";
+import { instagramProfileUrl, mapUrl, telUrl, whatsappUrl } from "@/lib/contact";
 import type { CategoryNode } from "@/lib/data";
 import { SITE_URL } from "@/lib/env";
 import type { Settings } from "@/lib/types";
@@ -34,7 +34,7 @@ export function Footer({ settings: s, categories, logo }: { settings: Settings; 
             {s.instagram_username && <a className={row} href={instagramProfileUrl(s.instagram_username)} target="_blank" rel="noopener noreferrer">Instagram @{s.instagram_username}</a>}
           </div>
           <div className="text-sm leading-relaxed">
-            {s.address && <p className="whitespace-pre-line">{s.address}</p>}
+            {s.address && <a className="block whitespace-pre-line hover:text-electric" href={mapUrl(s)} target="_blank" rel="noopener noreferrer">{s.address}</a>}
             {s.business_hours && <p className="mt-3 whitespace-pre-line">{s.business_hours}</p>}
             {social.map((l) => <a key={l.url} className={row} href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>)}
           </div>

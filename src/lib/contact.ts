@@ -11,3 +11,11 @@ export function whatsappUrl(number: string, siteUrl: string, product?: ContactPr
 export const instagramDmUrl = (username: string) => `https://ig.me/m/${username}`;
 export const instagramProfileUrl = (username: string) => `https://www.instagram.com/${username}/`;
 export const telUrl = (phone: string) => `tel:${phone}`;
+
+/** Google Maps finds the business listing from its name and address together. */
+type Place = { company_name: string; address: string };
+const placeQuery = (p: Place) => encodeURIComponent(`${p.company_name}, ${p.address.replace(/\s*\n\s*/g, " ")}`);
+export const mapEmbedUrl = (p: Place) => `https://www.google.com/maps?q=${placeQuery(p)}&z=16&output=embed`;
+export const mapUrl = (p: Place) => `https://www.google.com/maps/search/?api=1&query=${placeQuery(p)}`;
+/** Directions start from wherever the customer is. */
+export const directionsUrl = (p: Place) => `https://www.google.com/maps/dir/?api=1&destination=${placeQuery(p)}`;

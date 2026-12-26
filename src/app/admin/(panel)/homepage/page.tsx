@@ -10,7 +10,7 @@ const FIELDS: Record<string, React.ComponentProps<typeof SectionForm>["fields"]>
 };
 export default async function HomepageAdmin() {
   const { admin, db } = await requireAdmin("content");
-  const [sections, featured] = await Promise.all([db.from("page_sections").select("*, media(*)").eq("page", "home").not("key", "in", "(why,transform,gallery)").order("sort_order"), db.from("products").select("id, name, status").eq("is_featured", true).order("featured_order").order("name")]);
+  const [sections, featured] = await Promise.all([db.from("page_sections").select("*, media(*)").eq("page", "home").not("key", "in", "(why,transform,gallery,finder)").order("sort_order"), db.from("products").select("id, name, status").eq("is_featured", true).order("featured_order").order("name")]);
   if (sections.error) throw new Error(sections.error.message);
   return (
     <>

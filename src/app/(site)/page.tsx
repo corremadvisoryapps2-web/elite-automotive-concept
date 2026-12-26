@@ -8,12 +8,12 @@ import { ContactBand } from "@/components/site/contact-band";
 import { ContactButton } from "@/components/site/contact";
 import { EmptyState, Photo, ProductCard, ProductGrid, StockBadge } from "@/components/site/product-card";
 import { InstagramLink } from "@/components/site/instagram-link";
+import { LocationMap } from "@/components/site/location";
 import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
-import { VehicleFinder } from "@/components/site/vehicle-finder";
 import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCatalogue, getCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getSettings, getVehicleOptions } from "@/lib/data";
+import { getCatalogue, getCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getSettings } from "@/lib/data";
 import { fileUrl } from "@/lib/media";
 import { pageMeta } from "@/lib/seo";
 
@@ -36,7 +36,8 @@ const Lines = ({ text }: { text: string }) => text.split(/(?<=\.)\s+/).map((w) =
 const Arrow = () => <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden="true" />;
 
 export default async function HomePage() {
-  const [s, { tree }, featured, vehicles, clips, reviews, newest, { instagram_username: instagram }] = await Promise.all([getSections("home"), getCategories(), getFeatured(), getVehicleOptions(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getSettings()]);
+  const [s, { tree }, featured, clips, reviews, newest, settings] = await Promise.all([getSections("home"), getCategories(), getFeatured(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getSettings()]);
+  const instagram = settings.instagram_username;
   const products = featured.length ? featured : (await getCatalogue({})).products.slice(0, 8);
 
   // Each product appears once: the spotlight, then new arrivals, then the featured grid.
@@ -164,23 +165,11 @@ export default async function HomePage() {
         </section>
       )}
       {s.sound && clips.length > 0 && (
-        <section aria-labelledby="clips" className="pt-20 lg:pt-32">
+        <section aria-labelledby="clips" className="py-20 lg:py-32">
           <ExhaustClips clips={clips} link={exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline">See Exhaust Products</Link>}>
             <h2 id="clips" className="h-display">Hear It Before You Fit It.</h2>
             <p className="mt-6 max-w-sm leading-relaxed">Real cars, real sound. Turn up your volume.</p>
           </ExhaustClips>
-        </section>
-      )}
-
-      {s.finder && (
-        <section aria-labelledby="finder" className="mt-20 bg-graphite lg:mt-32">
-          <div className="wrap grid gap-10 py-20 lg:grid-cols-[1fr_1.4fr] lg:gap-20 lg:py-28">
-            <div><h2 id="finder" className="h-display">{s.finder.heading}</h2>{s.finder.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.finder.body}</p>}</div>
-            <div className="lg:pt-2">
-              {vehicles.length > 0 && <VehicleFinder vehicles={vehicles} categories={tree.map((c) => ({ name: c.name, slug: c.slug }))} cta={s.finder.cta_label || "Find Products"} />}
-              <p className="mt-8 leading-relaxed">Can&apos;t see your car? <ContactButton className="font-semibold text-white underline decoration-2 underline-offset-6 hover:text-electric">Tell us the model and year</ContactButton> and we will check what fits.</p>
-            </div>
-          </div>
         </section>
       )}
 
@@ -218,6 +207,7 @@ export default async function HomePage() {
       )}
 
       <ContactBand section={s.contact} />
+      <LocationMap settings={settings} />
       <EnquiryBar />
     </>
   );

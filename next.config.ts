@@ -13,7 +13,7 @@ const csp = [
   `media-src 'self' blob: ${supabaseOrigin}`,
   "font-src 'self'",
   `connect-src 'self' ${supabaseOrigin} https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`,
-  "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com",
+  "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com https://www.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
