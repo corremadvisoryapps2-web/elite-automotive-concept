@@ -231,6 +231,15 @@ const homeFlow = async () => {
     const fig = q.getByRole("figure", { name: `Sound ${tag}` }); await fig.getByRole("button", { name: "Turn sound off" }).click(); ok(await v.evaluate((e) => e.muted)); await fig.getByRole("button", { name: "Turn sound on" }).waitFor();
   });
   await db.from("gallery_items").delete().in("id", items.map((i) => i.id)); if (media.length) { await db.from("media").delete().in("id", media); await db.storage.from("media").remove([`test/${tag}.webm`]); }
+  if (VIDEO) await check("First exhaust video starts silently in view, offers sound, and stops when scrolled past", async () => {
+    await refresh();
+    for (const opts of [{ viewport: { width: 1280, height: 800 } }, { ...devices["Pixel 7"], defaultBrowserType: undefined }]) {
+      const p = await page(opts); await p.goto(BASE); const v = p.locator("video[data-sound]").first(); const st = () => v.evaluate((e) => ({ paused: e.paused, muted: e.muted, t: e.currentTime })); const show = () => v.evaluate((e) => e.scrollIntoView({ block: "center" })); const away = () => p.evaluate(() => scrollBy(0, 1500)); const is = (paused) => p.waitForFunction((x) => document.querySelector("video[data-sound]").paused === x, paused);
+      eq((await st()).paused, true); await show(); await is(false); eq((await st()).muted, true); eq(await p.evaluate(() => [...document.querySelectorAll("video[data-sound]")].filter((e) => !e.paused).length), 1);
+      await away(); await is(true); await show(); await is(false); await p.getByRole("button", { name: /Hear this exhaust/ }).click(); await p.getByText("Sound is on.").waitFor(); const on = await st(); eq([on.paused, on.muted].join(), "false,false"); eq(await p.getByRole("button", { name: /Hear this exhaust/ }).count(), 0);
+      await away(); await is(true); await show(); await is(false); eq((await st()).muted, false); await p.getByRole("button", { name: /^Pause:/ }).first().click(); await is(true); await away(); await p.waitForTimeout(300); await show(); await p.waitForTimeout(600); eq((await st()).paused, true);
+    }
+  });
   await check("Google reviews video plays silently, only when asked", async () => {
     await refresh(); const v = q.locator('video[aria-label="Our reviews on Google"]'); await v.scrollIntoViewIfNeeded(); eq(await v.evaluate((e) => e.paused && e.muted), true);
     await q.getByRole("button", { name: "Play: Our reviews on Google" }).click(); await q.waitForFunction(() => document.querySelector('video[aria-label="Our reviews on Google"]').currentTime > 0.3); await q.getByRole("button", { name: "Full screen: Our reviews on Google" }).click(); await q.waitForFunction(() => document.fullscreenElement?.tagName === "VIDEO"); await q.evaluate(() => document.exitFullscreen()); await q.getByRole("button", { name: "Pause: Our reviews on Google" }).click(); eq(await v.evaluate((e) => e.paused), true);
