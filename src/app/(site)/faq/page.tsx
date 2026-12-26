@@ -9,7 +9,7 @@ import { plainText } from "@/lib/format";
 import { pageMeta } from "@/lib/seo";
 
 export const revalidate = 3600;
-export const metadata: Metadata = pageMeta({ title: "Frequently Asked Questions", path: "/faq", description: "Answers about delivery across India, cash on delivery, pricing, compatibility, installation and restock at Elite Automotive Concepts." });
+export const metadata: Metadata = pageMeta({ title: "Frequently Asked Questions", path: "/faq", description: "Answers about delivery across India, partial COD, returns and exchange, pricing, compatibility, installation and restock at Elite Automotive Concepts." });
 
 export default async function FaqPage() {
   const faqs = await getFaqs();
