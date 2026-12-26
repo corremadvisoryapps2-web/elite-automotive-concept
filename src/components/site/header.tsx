@@ -3,7 +3,9 @@ import { ChevronDown, Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { InstagramIcon } from "@/components/ui/icons";
 import { ContactButton } from "./contact";
+import { InstagramLink } from "./instagram-link";
 
 export type NavCategory = { name: string; slug: string; children: { name: string; slug: string }[] };
 type Logo = { src: string; width: number; height: number };
@@ -50,7 +52,7 @@ export function Header({ categories, logo, name }: { categories: NavCategory[]; 
 
   return (
     <header className={`sticky top-0 z-30 transition-colors duration-300 ${path === "/" && top && !menu && !mega && !search ? "bg-transparent" : "bg-midnight"}`}>
-      <div className="mx-auto w-full max-w-[100rem] px-5 sm:px-8 flex h-18 items-center justify-between gap-4 lg:h-20">
+      <div className="mx-auto w-full max-w-[100rem] px-5 sm:px-8 flex h-18 items-center justify-between gap-2 sm:gap-4 lg:h-20">
         <Link href="/" className="shrink-0" aria-label={`${name}, home`}><LogoImage logo={logo} name="" className="h-12 max-w-52 object-contain sm:h-14 lg:h-16" /></Link>
 
         <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:gap-9">
@@ -79,7 +81,8 @@ export function Header({ categories, logo, name }: { categories: NavCategory[]; 
           {item("/about", "About Us")}
         </nav>
 
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex items-center sm:gap-2">
+          <InstagramLink label="Instagram" className="btn btn-quiet size-11 !p-0"><InstagramIcon className="size-5.5" /></InstagramLink>
           <button type="button" onClick={() => { setSearch(!search); setMenu(false); }} aria-expanded={search} aria-label="Search products" className="btn btn-quiet size-11 !p-0">
             {search ? <X className="size-5" /> : <Search className="size-5" />}
           </button>
@@ -118,6 +121,7 @@ export function Header({ categories, logo, name }: { categories: NavCategory[]; 
             ))}
             {[["/new-arrivals", "New Arrivals"], ["/about", "About Us"], ["/contact", "Contact Us"]].map(([h, l]) => <MobileLink key={h} href={h} label={l} active={active(h)} close={() => setMenu(false)} />)}
             <ContactButton className="btn btn-primary mt-6 min-h-13 text-base" />
+            <InstagramLink className="btn btn-outline mt-3 min-h-13 text-base"><InstagramIcon className="size-5" />Follow on Instagram</InstagramLink>
           </div>
         </nav>
       )}

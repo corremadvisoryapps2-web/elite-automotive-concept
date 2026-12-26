@@ -7,11 +7,13 @@ import { ExhaustClips } from "@/components/home/exhaust-clips";
 import { ContactBand } from "@/components/site/contact-band";
 import { ContactButton } from "@/components/site/contact";
 import { EmptyState, Photo, ProductCard, ProductGrid, StockBadge } from "@/components/site/product-card";
+import { InstagramLink } from "@/components/site/instagram-link";
 import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
 import { VehicleFinder } from "@/components/site/vehicle-finder";
+import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCatalogue, getCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getVehicleOptions } from "@/lib/data";
+import { getCatalogue, getCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getSettings, getVehicleOptions } from "@/lib/data";
 import { fileUrl } from "@/lib/media";
 import { pageMeta } from "@/lib/seo";
 
@@ -34,7 +36,7 @@ const Lines = ({ text }: { text: string }) => text.split(/(?<=\.)\s+/).map((w) =
 const Arrow = () => <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden="true" />;
 
 export default async function HomePage() {
-  const [s, { tree }, featured, vehicles, clips, reviews, newest] = await Promise.all([getSections("home"), getCategories(), getFeatured(), getVehicleOptions(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true })]);
+  const [s, { tree }, featured, vehicles, clips, reviews, newest, { instagram_username: instagram }] = await Promise.all([getSections("home"), getCategories(), getFeatured(), getVehicleOptions(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getSettings()]);
   const products = featured.length ? featured : (await getCatalogue({})).products.slice(0, 8);
 
   // Each product appears once: the spotlight, then new arrivals, then the featured grid.
@@ -77,6 +79,19 @@ export default async function HomePage() {
           <ul className="mx-auto grid max-w-[100rem] grid-cols-2 gap-x-6 gap-y-2 px-5 py-6 sm:flex sm:flex-wrap sm:justify-between sm:px-8">
             {s.trust.items.map((t) => <li key={t.title} className="font-heading text-lg leading-tight font-semibold tracking-wide text-white uppercase lg:text-xl">{t.title}</li>)}
           </ul>
+        </section>
+      )}
+
+      {s.instagram && instagram && (
+        <section aria-labelledby="instagram" className="bg-metallic">
+          <div className="mx-auto flex max-w-[100rem] flex-col gap-7 px-5 py-10 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:py-14">
+            <div className="min-w-0">
+              {s.instagram.body && <p className="mb-3 flex items-center gap-2.5 text-lg font-semibold text-white"><InstagramIcon className="size-6 shrink-0" />{s.instagram.body}</p>}
+              <h2 id="instagram" className="h-display">{s.instagram.heading || "Instagram"}</h2>
+              <InstagramLink className="mt-3 inline-flex min-h-11 items-center text-lg font-medium break-all text-white underline underline-offset-4 sm:text-xl">@{instagram}</InstagramLink>
+            </div>
+            <InstagramLink className="btn min-h-14 shrink-0 bg-[#fff] px-8 text-base text-midnight hover:bg-midnight hover:text-[#fff]">Open Instagram<ArrowRight className="size-5" aria-hidden="true" /></InstagramLink>
+          </div>
         </section>
       )}
 

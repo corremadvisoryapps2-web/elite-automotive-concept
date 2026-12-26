@@ -30,6 +30,8 @@ export function ContactProvider({ info, siteUrl, children }: { info: ContactInfo
   );
 }
 
+export const useContactInfo = () => useContact().info;
+
 /** Opens the popup with WhatsApp, Instagram and phone options. */
 export function ContactButton({ product, children = "Contact Us", className = "btn btn-primary" }: { product?: ContactProduct; children?: ReactNode; className?: string }) {
   const { open } = useContact();

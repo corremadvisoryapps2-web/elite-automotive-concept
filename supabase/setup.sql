@@ -2373,3 +2373,11 @@ update public.site_settings set shipping_info = replace(shipping_info, 'No retur
 update public.policy_pages set body = replace(body, 'We do not accept returns or give refunds. If', 'We do not accept returns or give refunds, except where the law requires it. If') where slug = 'return-and-refund-policy';
 update public.faqs set answer = replace(answer, 'We do not accept returns or give refunds. We', 'We do not accept returns or give refunds, except where the law requires it. We') where question like 'Can I return,%';
 update public.site_settings set shipping_info = replace(shipping_info, 'No returns and no refunds. We', 'No returns and no refunds, except where the law requires it. We') where id = 1;
+
+-- >>> 20261226000005_instagram_section.sql
+-- Instagram band on the homepage. The follower count was given by the owner on 26 December 2026.
+update public.page_sections set sort_order = sort_order + 1
+where page = 'home' and sort_order >= 4 and not exists (select 1 from public.page_sections where page = 'home' and key = 'instagram');
+insert into public.page_sections (page, key, label, heading, body, sort_order)
+values ('home', 'instagram', 'Instagram', '15,000+ followers', 'Follow us on Instagram', 4)
+on conflict (page, key) do nothing;

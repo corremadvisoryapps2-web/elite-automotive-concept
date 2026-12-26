@@ -112,6 +112,12 @@ const responsive = async () => {
     ok(!bad.length, bad.join(", "));
   });
   await check("Phone menu opens and navigates", async () => { const p = await page({ ...devices["iPhone 13"], defaultBrowserType: undefined }); await p.goto(BASE); await p.getByLabel("Open menu").click(); await p.locator("#mobile-menu").getByRole("link", { name: "New Arrivals" }).click(); await p.waitForURL("**/new-arrivals"); });
+  await check("Instagram is easy to reach: at the top of every page and in its own homepage section", async () => {
+    const { instagram_username: name } = (await db.from("site_settings").select("instagram_username").eq("id", 1).single()).data; await db.from("site_settings").update({ instagram_username: "test.shop" }).eq("id", 1); const o = await admin(owner);
+    const save = async () => { await o.goto(`${BASE}/admin/homepage`); const d = o.locator("details").filter({ hasText: "Trust strip" }); await d.locator("summary").click(); await d.getByRole("button", { name: "Save" }).click(); await toast(o, "website is updated"); };
+    await save(); const p = await page({ viewport: { width: 320, height: 640 } }); await p.goto(BASE); const top = p.getByRole("banner").getByRole("link", { name: "Instagram" }); eq(await top.getAttribute("href"), "https://www.instagram.com/test.shop/"); const box = await top.boundingBox(); ok(box.x >= 0 && box.x + box.width <= 320 && box.y < 100); await p.getByRole("link", { name: "@test.shop", exact: true }).waitFor(); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    await db.from("site_settings").update({ instagram_username: "" }).eq("id", 1); await save(); await p.goto(BASE); eq(await p.locator('header a[href*="instagram"], #instagram').count(), 0); await db.from("site_settings").update({ instagram_username: name }).eq("id", 1); await save();
+  });
   await check("The gallery is gone and its old address leads to the products", async () => { const r = await fetch(`${BASE}/gallery`, { redirect: "manual" }); eq(r.status, 308); ok(r.headers.get("location").endsWith("/products")); ok(!/gallery/i.test((await (await fetch(BASE)).text()).replace(/gallery_items/g, ""))); const p = await admin(owner); eq(await p.getByRole("link", { name: "Gallery" }).count(), 0); eq((await p.goto(`${BASE}/admin/gallery`)).status(), 404); await p.goto(`${BASE}/admin/users`); eq(await p.getByText(/gallery/i).count(), 0); });
 };
 const access = async () => {
