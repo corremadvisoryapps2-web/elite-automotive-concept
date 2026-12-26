@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Compare } from "@/components/home/compare";
 import { EnquiryBar } from "@/components/home/enquiry-bar";
 import { Placeholder } from "@/components/home/placeholder";
+import { SilentVideo } from "@/components/home/silent-video";
 import { SoundPlayer } from "@/components/home/sound-player";
 import { ContactBand } from "@/components/site/contact-band";
 import { ContactButton } from "@/components/site/contact";
@@ -257,7 +258,7 @@ export default async function HomePage() {
                   <SmartLink href={s.reviews.cta_href} label={s.reviews.cta_label} className="btn btn-enquire mt-10 min-h-14 px-8 text-base" />
                 </div>
               )}
-              {reviewVideo && <div className={`mt-12 ${lead ? "mb-14" : ""}`}><SoundPlayer media={reviewVideo} title={reviewVideo.title || "Customer reviews"} silent /></div>}
+              {reviewVideo && <div className={`mt-12 ${lead ? "mb-14" : ""}`}><SilentVideo media={reviewVideo} title={reviewVideo.title || "Customer reviews"} /></div>}
               {lead ? <><ReviewItem review={lead} lead /><div className="mt-10">{others.map((r) => <ReviewItem key={r.id} review={r} />)}</div></>
                 : SHOW_PLACEHOLDERS && !reviewVideo && <Placeholder title="Customer reviews" className="mt-14 min-h-60">The first review you approve appears here in large type. Only real reviews from your customers are ever shown.</Placeholder>}
             </div>

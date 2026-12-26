@@ -240,9 +240,15 @@ const homeFlow = async () => {
       await away(); await is(true); await show(); await is(false); eq((await st()).muted, false); await p.getByRole("button", { name: /^Pause:/ }).first().click(); await is(true); await away(); await p.waitForTimeout(300); await show(); await p.waitForTimeout(600); eq((await st()).paused, true);
     }
   });
-  await check("Google reviews video plays silently, only when asked", async () => {
-    await refresh(); const v = q.locator('video[aria-label="Our reviews on Google"]'); await v.scrollIntoViewIfNeeded(); eq(await v.evaluate((e) => e.paused && e.muted), true);
-    await q.getByRole("button", { name: "Play: Our reviews on Google" }).click(); await q.waitForFunction(() => document.querySelector('video[aria-label="Our reviews on Google"]').currentTime > 0.3); await q.getByRole("button", { name: "Full screen: Our reviews on Google" }).click(); await q.waitForFunction(() => document.fullscreenElement?.tagName === "VIDEO"); await q.evaluate(() => document.exitFullscreen()); await q.getByRole("button", { name: "Pause: Our reviews on Google" }).click(); eq(await v.evaluate((e) => e.paused), true);
+  await check("Google reviews video plays silently in view, stops when scrolled past, and has no play bar", async () => {
+    await refresh();
+    for (const opts of [{ viewport: { width: 1280, height: 800 } }, { ...devices["Pixel 7"], defaultBrowserType: undefined }]) {
+      const p = await page(opts); await p.goto(BASE); const v = p.locator('video[aria-label="Our reviews on Google"]'); const is = (paused) => p.waitForFunction((x) => document.querySelector('video[aria-label="Our reviews on Google"]').paused === x, paused); const show = () => v.evaluate((e) => e.scrollIntoView({ block: "center" }));
+      eq(await v.evaluate((e) => e.paused), true); await show(); await is(false); eq(await v.evaluate((e) => [e.muted, e.controls].join()), "true,false"); eq(await p.getByRole("button", { name: /^(Play|Pause): Our reviews/ }).count(), 0);
+      await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await is(true); await show(); await is(false); await p.evaluate(() => scrollTo(0, 0)); await is(true); await show(); await is(false);
+      await p.getByRole("button", { name: "Full screen: Our reviews on Google" }).click(); await p.waitForFunction(() => document.fullscreenElement?.tagName === "VIDEO"); await p.evaluate(() => document.exitFullscreen());
+    }
+    const calm = await page({ reducedMotion: "reduce" }); await calm.goto(BASE); const v = calm.locator('video[aria-label="Our reviews on Google"]'); await v.scrollIntoViewIfNeeded(); await calm.waitForFunction(() => document.querySelector('video[aria-label="Our reviews on Google"]').controls); eq(await v.evaluate((e) => e.paused), true);
   });
   await check("Phone: enquiry bar follows the page and opens the contact popup", async () => {
     await refresh(); const m = await page({ ...devices["iPhone 13"], defaultBrowserType: undefined }); await m.goto(BASE); eq(await m.locator("div.fixed.bottom-0 button").count(), 0); await m.evaluate(() => scrollTo({ top: 1500, behavior: "instant" })); await m.locator("div.fixed.bottom-0 button").click(); await m.locator("dialog[open]").waitFor();
