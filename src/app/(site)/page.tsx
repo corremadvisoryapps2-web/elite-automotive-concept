@@ -173,11 +173,16 @@ export default async function HomePage() {
         </section>
       )}
       {s.sound && (media.sound.length > 0 || media.films.length > 0 || SHOW_PLACEHOLDERS) && (
-        <section aria-label="Exhaust sound and product videos" className="wrap pt-16 lg:pt-24">
-          <div className="grid gap-x-8 gap-y-12 lg:grid-cols-[1.6fr_1fr] lg:items-end">
+        <section aria-labelledby="clips" className="wrap grid gap-10 pt-20 lg:grid-cols-[minmax(0,1fr)_44rem] lg:items-center lg:gap-16 lg:pt-28">
+          <div>
+            <h2 id="clips" className="h-section">Hear It Before You Fit It.</h2>
+            <p className="mt-5 max-w-sm leading-relaxed">Real cars, real sound. Play a video and turn up your volume.</p>
+            {exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline mt-8">See Exhaust Products</Link>}
+          </div>
+          <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2">
             {[...media.sound, ...media.films].slice(0, 4).map((c, i) => (
-              <figure key={c.id} className={`min-w-0 ${i % 3 === 0 ? "" : "lg:mb-16"}`}>
-                {c.sound ? <SoundPlayer media={c.media} title={c.title} auto={i === 0} /> : <VideoPlayer media={c.media} title={c.title} />}
+              <figure key={c.id} className="min-w-0">
+                {c.sound ? <SoundPlayer media={c.media} title={c.title} auto={i === 0} /> : <VideoPlayer media={c.media} title={c.title} className="aspect-4/5 sm:aspect-3/4" />}
                 <figcaption className="mt-3 text-sm"><span className="font-semibold text-white">{c.title}</span></figcaption>
               </figure>
             ))}

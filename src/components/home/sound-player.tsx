@@ -26,6 +26,7 @@ export function SoundPlayer({ media, title, silent, auto }: { media: Media; titl
     if (!v || silent) return;
     let heard = false;
     const seen = new IntersectionObserver(([e]) => {
+      if (Number.isFinite(v.duration)) setLength(v.duration);   // may have loaded before this page was ready
       if (e.intersectionRatio < 0.35) return v.pause();
       if (!auto || e.intersectionRatio < 0.6 || !v.paused || stopped.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       if ([...document.querySelectorAll<HTMLVideoElement>("video[data-sound]")].some((o) => !o.paused)) return;
@@ -40,12 +41,13 @@ export function SoundPlayer({ media, title, silent, auto }: { media: Media; titl
   if (media.kind !== "video") return <VideoPlayer media={media} title={title} />;
   const measure = (v: HTMLVideoElement) => setLength(Number.isFinite(v.duration) ? v.duration : 0);
   const toggle = () => { const v = ref.current!; stopped.current = !v.paused; if (v.paused) start(v); else v.pause(); };
+  const tall = !silent && !!media.width && !!media.height && media.height > media.width;   // filmed upright on a phone
   const prompt = !!auto && playing && muted && !asked;
   const soundOn = () => { const v = ref.current!; v.muted = false; v.volume = 1; v.loop = false; v.currentTime = 0; setAsked(true); setTip(true); start(v); };
   return (
     <div>
       <div className="relative">
-      <video ref={ref} data-sound={silent ? undefined : ""} playsInline muted={silent} preload="metadata" poster={thumbUrl(media, 960) ?? undefined} src={fileUrl(media.path!)} aria-label={title} onClick={prompt ? soundOn : toggle} style={silent && media.width && media.height ? { aspectRatio: `${media.width} / ${media.height}` } : undefined} className={`w-full cursor-pointer bg-graphite ${silent ? "object-contain" : "aspect-video object-cover"}`}
+      <video ref={ref} data-sound={silent ? undefined : ""} playsInline muted={silent} preload="metadata" poster={thumbUrl(media, 960) ?? undefined} src={fileUrl(media.path!)} aria-label={title} onClick={prompt ? soundOn : toggle} style={silent && media.width && media.height ? { aspectRatio: `${media.width} / ${media.height}` } : undefined} className={`w-full cursor-pointer bg-graphite ${silent ? "object-contain" : `object-cover ${tall ? "aspect-4/5 sm:aspect-3/4" : "aspect-video"}`}`}
         onPlay={(e) => { setPlaying(true); measure(e.currentTarget); }} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onVolumeChange={(e) => setMuted(e.currentTarget.muted)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => measure(e.currentTarget)} onDurationChange={(e) => measure(e.currentTarget)} />
       {prompt && (
@@ -59,12 +61,12 @@ export function SoundPlayer({ media, title, silent, auto }: { media: Media; titl
       )}
       <p role="status" className={tip && playing && !muted ? "pointer-events-none absolute top-3 left-3 flex items-center gap-2 bg-midnight/95 px-3 py-2 text-sm font-medium text-white" : "sr-only"}>{tip && playing && !muted && <><Volume2 className="size-4 text-electric" aria-hidden="true" />Sound is on. Turn up your volume</>}</p>
       </div>
-      <div className="flex min-w-0 items-center gap-3 bg-graphite pr-3 sm:gap-4 sm:pr-4">
+      <div className={`flex min-w-0 items-center gap-3 bg-graphite pr-3 sm:gap-4 sm:pr-4 ${tall ? "relative pt-3" : ""}`}>
         <button type="button" onClick={toggle} aria-label={`${playing ? "Pause" : "Play"}: ${title}`} className="grid size-16 shrink-0 place-items-center bg-electric text-midnight hover:bg-electric-hi">
           {playing ? <Pause className="size-6 fill-current" /> : <Play className="size-6 fill-current" />}
         </button>
-        <input type="range" min={0} max={length || 1} step={0.1} value={Math.min(time, length || 1)} onChange={(e) => { ref.current!.currentTime = Number(e.target.value); setTime(Number(e.target.value)); }} aria-label={`Position in ${title}`} aria-valuetext={`${clock(time)} of ${clock(length)}`} className="h-11 min-w-0 flex-1 accent-electric" />
-        <span className="text-sm text-white tabular-nums">{clock(time)}{length > 0 && ` / ${clock(length)}`}</span>
+        <input type="range" min={0} max={length || 1} step={0.1} value={Math.min(time, length || 1)} onChange={(e) => { ref.current!.currentTime = Number(e.target.value); setTime(Number(e.target.value)); }} aria-label={`Position in ${title}`} aria-valuetext={`${clock(time)} of ${clock(length)}`} className={tall ? "absolute inset-x-0 -top-3 h-6 w-full accent-electric" : "h-11 min-w-0 flex-1 accent-electric"} />
+        <span className={`text-sm text-white tabular-nums ${tall ? "flex-1" : ""}`}>{clock(time)}{length > 0 && ` / ${clock(length)}`}</span>
         {silent && <button type="button" aria-label={`Full screen: ${title}`} className="grid size-11 shrink-0 place-items-center text-white hover:text-electric" onClick={() => {
           // iPhones only offer full screen through their own method.
           const v = ref.current as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
