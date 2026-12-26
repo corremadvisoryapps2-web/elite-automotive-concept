@@ -2367,3 +2367,9 @@ where id = 1 and shipping_info = '';
 update public.policy_pages set body = replace(body, E'## No returns\n\nWe do not accept returns.', E'## No returns and no refunds\n\nWe do not accept returns or give refunds. If a product is defective or wrong, we exchange it as explained below.') where slug = 'return-and-refund-policy';
 update public.faqs set question = 'Can I return, exchange or get a refund for a product?', answer = 'We do not accept returns or give refunds. We exchange a product only if it is defective or you received the wrong product.' where question = 'Can I return or exchange a product?';
 update public.site_settings set shipping_info = replace(shipping_info, 'No returns. We exchange', 'No returns and no refunds. We exchange') where id = 1;
+
+-- >>> 20261226000004_refund_law.sql
+-- The owner agreed to add "except where the law requires it" to the no-refund wording.
+update public.policy_pages set body = replace(body, 'We do not accept returns or give refunds. If', 'We do not accept returns or give refunds, except where the law requires it. If') where slug = 'return-and-refund-policy';
+update public.faqs set answer = replace(answer, 'We do not accept returns or give refunds. We', 'We do not accept returns or give refunds, except where the law requires it. We') where question like 'Can I return,%';
+update public.site_settings set shipping_info = replace(shipping_info, 'No returns and no refunds. We', 'No returns and no refunds, except where the law requires it. We') where id = 1;
