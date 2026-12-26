@@ -180,23 +180,29 @@ export async function getGallery(limit = 200): Promise<GalleryItem[]> {
   return (rows as unknown as GalleryItem[]).filter((r) => r.media);
 }
 /** Genuine customer photos, before-and-after pairs and clips for the homepage. Empty lists hide their section. */
-export type Clip = { id: string; title: string; media: Media; sound: boolean };
+export type Clip = { id: string; title: string; media: Media; /** Worth listening to, not only watching. */ sound: boolean };
 export async function getHomeMedia() {
-  const [items, cats, clips] = await Promise.all([
+  const [items, cats, clips, { tree }] = await Promise.all([
     getGallery(),
     publicDb.from("gallery_categories").select("id, slug").then(must),
-    publicDb.from("product_media").select("role, media(*), products(name)").eq("role", "exhaust_sound").order("sort_order").limit(20).then(must),
+    publicDb.from("product_media").select("role, media(*), products(name, category_id)").neq("role", "photo").order("sort_order").limit(200).then(must),
+    getCategories(),
   ]);
   const slug = (id: string | null) => cats.find((c) => c.id === id)?.slug;
   const isClip = (m: Media | null) => !!m && m.kind !== "image";
-  const all: Clip[] = [
-    ...items.filter((i) => isClip(i.media)).map((i) => ({ id: i.id, title: i.title || i.media.title, media: i.media, sound: slug(i.category_id) === "exhaust-sound" })),
-    ...(clips as unknown as { role: string; media: Media | null; products: { name: string } | null }[]).filter((c) => c.products && isClip(c.media)).map((c) => ({ id: c.media!.id, title: c.media!.title || c.products!.name, media: c.media!, sound: c.role === "exhaust_sound" })),
-  ].filter((c, i, list) => list.findIndex((x) => x.media.id === c.media.id) === i);
+  const range = tree.find((c) => c.slug === "exhaust-and-performance");
+  const exhaustIds = new Set([range?.id, ...(range?.children.map((c) => c.id) ?? [])]);
+  // Exhaust clips from the gallery, then exhaust sounds and demonstrations from the products. Clips of other products stay on their own pages.
+  const exhaust: Clip[] = [
+    ...items.filter((i) => isClip(i.media) && slug(i.category_id) === "exhaust-sound").map((i) => ({ id: i.id, title: i.title || i.media.title, media: i.media, sound: true })),
+    ...(clips as unknown as { role: string; media: Media | null; products: { name: string; category_id: string } | null }[])
+      .filter((c) => c.products && isClip(c.media) && (c.role === "exhaust_sound" || exhaustIds.has(c.products.category_id)))
+      .map((c) => ({ id: c.media!.id, title: c.media!.title || c.products!.name, media: c.media!, sound: c.role === "exhaust_sound" })),
+  ].filter((c, i, list) => list.findIndex((x) => x.media.id === c.media.id) === i).sort((a, b) => Number(b.sound) - Number(a.sound));
   return {
     pairs: items.filter((i) => i.before && i.media.kind === "image"),
     builds: items.filter((i) => slug(i.category_id) === "customer-vehicles" && !i.before && i.media.kind === "image"),
-    sound: all.filter((c) => c.sound).slice(0, 2), films: all.filter((c) => !c.sound).slice(0, 2),
+    clips: exhaust.slice(0, 7),
   };
 }
 export const getGalleryCategories = cache(async () => must(await publicDb.from("gallery_categories").select("id, name, slug").order("sort_order")));

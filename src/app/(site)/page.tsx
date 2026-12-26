@@ -5,14 +5,13 @@ import { Compare } from "@/components/home/compare";
 import { EnquiryBar } from "@/components/home/enquiry-bar";
 import { Placeholder } from "@/components/home/placeholder";
 import { SilentVideo } from "@/components/home/silent-video";
-import { SoundPlayer } from "@/components/home/sound-player";
+import { ExhaustClips } from "@/components/home/exhaust-clips";
 import { ContactBand } from "@/components/site/contact-band";
 import { ContactButton } from "@/components/site/contact";
 import { EmptyState, Photo, ProductCard, ProductGrid, StockBadge } from "@/components/site/product-card";
 import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
 import { VehicleFinder } from "@/components/site/vehicle-finder";
-import { VideoPlayer } from "@/components/site/video";
 import { MediaImage } from "@/components/ui/media-image";
 import { getCatalogue, getCategories, getFeatured, getHomeMedia, getLatestReviews, getProduct, getSections, getVehicleOptions } from "@/lib/data";
 import { SHOW_PLACEHOLDERS } from "@/lib/homepage-draft";
@@ -159,7 +158,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {s.sound && (exhausts.length > 0 || media.sound.length > 0) && (
+      {s.sound && (exhausts.length > 0 || media.clips.length > 0) && (
         <section aria-labelledby="sound" className="pt-20 lg:grid lg:grid-cols-[1.05fr_1fr] lg:pt-32">
           <div className="flex flex-col px-5 sm:px-8 lg:py-16 lg:pr-16 lg:pl-[max(2rem,calc(50vw-38rem))]">
             <h2 id="sound" className="h-display"><Lines text={s.sound.heading} /></h2>
@@ -173,23 +172,14 @@ export default async function HomePage() {
           <Photo media={soundPhoto} alt={soundPhoto?.alt ?? ""} sizes="(min-width: 1024px) 54vw, 100vw" className="aspect-square w-full object-cover lg:aspect-auto lg:h-[52rem]" />
         </section>
       )}
-      {s.sound && (media.sound.length > 0 || media.films.length > 0 || SHOW_PLACEHOLDERS) && (
-        <section aria-labelledby="clips" className="wrap grid gap-10 pt-20 lg:grid-cols-[minmax(0,1fr)_44rem] lg:items-center lg:gap-16 lg:pt-28">
+      {s.sound && media.clips.length > 0 && (
+        <section aria-labelledby="clips" className="wrap grid gap-10 pt-20 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-x-16 lg:pt-28">
           <div>
-            <h2 id="clips" className="h-section">Hear It Before You Fit It.</h2>
-            <p className="mt-5 max-w-sm leading-relaxed">Real cars, real sound. Play a video and turn up your volume.</p>
+            <h2 id="clips" className="h-display">Hear It Before You Fit It.</h2>
+            <p className="mt-6 max-w-sm leading-relaxed">Real cars, real sound. Turn up your volume.</p>
             {exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline mt-8">See Exhaust Products</Link>}
           </div>
-          <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2">
-            {[...media.sound, ...media.films].slice(0, 4).map((c, i) => (
-              <figure key={c.id} className="min-w-0">
-                {c.sound ? <SoundPlayer media={c.media} title={c.title} auto={i === 0} /> : <VideoPlayer media={c.media} title={c.title} className="aspect-4/5 sm:aspect-3/4" />}
-                <figcaption className="mt-3 text-sm"><span className="font-semibold text-white">{c.title}</span></figcaption>
-              </figure>
-            ))}
-            {SHOW_PLACEHOLDERS && !media.sound.length && <Placeholder title="Exhaust sound clip" className="aspect-video">A short video of a real exhaust, recorded by you or a customer. Visitors get a large play button, a scrubber and a mute control.</Placeholder>}
-            {SHOW_PLACEHOLDERS && !media.films.length && <Placeholder title="Installation video" className="aspect-4/3">A real fitting, start to finish. Upload it or paste a YouTube or Instagram link.</Placeholder>}
-          </div>
+          <ExhaustClips clips={media.clips} />
         </section>
       )}
 
