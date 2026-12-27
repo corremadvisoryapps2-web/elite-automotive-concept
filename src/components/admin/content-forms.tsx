@@ -4,16 +4,17 @@ import { useState } from "react";
 import { savePolicy, saveSection, saveSettings } from "@/lib/actions/content";
 import { reorderFeatured } from "@/lib/actions/products";
 import { ICONS } from "@/components/ui/icons";
-import type { Row, Section, SectionItem, Settings } from "@/lib/types";
+import type { Media, Row, Section, SectionItem, Settings } from "@/lib/types";
 import { MediaField } from "./media";
 import { Sortable } from "./lists";
 import { Panel } from "./parts";
+import { SpotlightField, type SpotlightChoice } from "./spotlight-field";
 import { ActionForm, Check, MoveButtons, moved, Text } from "./ui";
 
 const ICON_LABEL: Record<string, string> = { package: "Parcel", truck: "Delivery truck", banknote: "Money", shield: "Shield", globe: "Globe", headset: "Support", info: "Information", star: "Star", wrench: "Spanner", car: "Car", sparkles: "Sparkle" };
-type Editable = { heading?: boolean; body?: boolean; items?: "short" | "long"; cta?: boolean; cta2?: boolean; media?: boolean };
+type Editable = { heading?: boolean; body?: boolean; items?: "short" | "long"; cta?: boolean; cta2?: boolean; media?: boolean; compare?: boolean; spotlight?: boolean };
 
-export function SectionForm({ section: s, fields: f, canUpload, open }: { section: Section; fields: Editable; canUpload: boolean; open?: boolean }) {
+export function SectionForm({ section: s, fields: f, canUpload, open, before, choices }: { section: Section; fields: Editable; canUpload: boolean; open?: boolean; before?: Media | null; choices?: SpotlightChoice[] }) {
   const [items, setItems] = useState<SectionItem[]>(s.items);
   const id = `${s.page}-${s.key}`;
   const patch = (i: number, x: Partial<SectionItem>) => setItems(items.map((y, j) => (j === i ? { ...y, ...x } : y)));
@@ -27,6 +28,8 @@ export function SectionForm({ section: s, fields: f, canUpload, open }: { sectio
         {f.cta && <div className="grid gap-4 sm:grid-cols-2"><Text id={id} label="Button text" name="cta_label" defaultValue={s.cta_label} maxLength={60} /><Text id={id} label="Button link" name="cta_href" defaultValue={s.cta_href} hint="A page such as /products, or a full https:// address." /></div>}
         {f.cta2 && <div className="grid gap-4 sm:grid-cols-2"><Text id={id} label="Second button text" name="cta2_label" defaultValue={s.cta2_label} maxLength={60} /><Text id={id} label="Second button link" name="cta2_href" defaultValue={s.cta2_href} /></div>}
         {f.media && <MediaField name="media_id" label="Picture or video" kind={s.key === "hero" ? "any" : s.key === "reviews" ? "video" : "image"} initial={s.media} canUpload={canUpload} hint={s.key === "hero" ? "Leave empty to use the built-in artwork. A wide, dark picture works best. Uploaded videos play silently." : s.key === "reviews" ? "A video of your real reviews. Plays without sound when a visitor presses play." : undefined} />}
+        {f.compare && <><p className="hint">Appears on the homepage only when both photos are added. Use two real photos of the same car, taken from the same place.</p><div className="grid gap-4 sm:grid-cols-2"><MediaField name="before_media_id" label="Before" initial={before ?? null} canUpload={canUpload} /><MediaField name="media_id" label="After" initial={s.media} canUpload={canUpload} /></div></>}
+        {f.spotlight && <SpotlightField initial={s.items} choices={choices ?? []} />}
         {f.items && (
           <div><p className="label">Items</p><input type="hidden" name="items" value={JSON.stringify(items)} />
             <ul className="space-y-2">{items.map((x, i) => (

@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { InstagramIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/modal";
 import { instagramDmUrl, instagramProfileUrl, telUrl, whatsappUrl, type ContactInfo, type ContactProduct } from "@/lib/contact";
-import { track } from "@/lib/track";
+import { emit, track } from "@/lib/track";
 import type { ContactChannel } from "@/lib/types";
 
 const Ctx = createContext<{ info: ContactInfo; siteUrl: string; open: (p?: ContactProduct | null) => void } | null>(null);
@@ -16,7 +16,7 @@ const useContact = () => {
 
 export function ContactProvider({ info, siteUrl, children }: { info: ContactInfo; siteUrl: string; children: ReactNode }) {
   const [state, setState] = useState<{ product: ContactProduct | null } | null>(null);
-  const open = useCallback((p?: ContactProduct | null) => setState({ product: p ?? null }), []);
+  const open = useCallback((p?: ContactProduct | null) => { setState({ product: p ?? null }); emit("enquire_open", { product: p?.slug, page: location.pathname }); }, []);
   const value = useMemo(() => ({ info, siteUrl, open }), [info, siteUrl, open]);
   const product = state?.product;
   return (

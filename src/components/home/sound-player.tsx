@@ -3,10 +3,12 @@ import { Play, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { VideoPlayer } from "@/components/site/video";
 import { fileUrl, thumbUrl } from "@/lib/media";
+import { emit } from "@/lib/track";
 import type { Media } from "@/lib/types";
 
 type Props = {
   media: Media; title: string;
+  /** Lets a waveform elsewhere on the page follow this video. */ clip?: string;
   /** Has sound worth hearing, so it can be turned on and off. */ sound?: boolean;
   /** Starts by itself, without sound, when it comes into view. Browsers do not allow sound before a tap. */ auto?: boolean;
   /** Size and position of the picture. */ className?: string;
@@ -14,7 +16,7 @@ type Props = {
 const players = () => [...document.querySelectorAll<HTMLVideoElement>("video[data-sound]")];
 
 /** A clip without a control bar: tap to play or pause. It stops when scrolled past, and only one plays at a time. Linked videos use their own player. */
-export function SoundPlayer({ media, title, sound, auto, className }: Props) {
+export function SoundPlayer({ media, title, clip, sound, auto, className }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(!sound);
@@ -45,12 +47,12 @@ export function SoundPlayer({ media, title, sound, auto, className }: Props) {
     v.play().catch(() => {});
   };
   const toggle = () => { const v = ref.current!; stopped.current = !v.paused; setIcon(true); if (v.paused) start(v); else v.pause(); };
-  const soundOn = () => { const v = ref.current!; v.muted = false; v.volume = 1; v.currentTime = 0; setAsked(true); setTip(true); start(v); };
+  const soundOn = () => { const v = ref.current!; v.muted = false; v.volume = 1; v.currentTime = 0; setAsked(true); setTip(true); start(v); emit("clip_sound", { title }); };
   const prompt = !!auto && playing && muted && !asked;
   const tall = !!media.width && !!media.height && media.height > media.width;   // filmed upright on a phone
   return (
     <div className="relative">
-      <video ref={ref} data-sound="" playsInline loop={auto} muted={!sound} preload="metadata" poster={thumbUrl(media, 960) ?? undefined} src={fileUrl(media.path!)} aria-label={title}
+      <video ref={ref} data-sound="" data-clip={clip} playsInline loop={auto} muted={!sound} preload="metadata" poster={thumbUrl(media, 960) ?? undefined} src={fileUrl(media.path!)} aria-label={title}
         className={`w-full bg-graphite object-cover ${className ?? (tall ? "aspect-4/5 sm:aspect-3/4" : "aspect-video")}`}
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onVolumeChange={(e) => setMuted(e.currentTarget.muted)} />
       <button type="button" onClick={prompt ? soundOn : toggle} aria-label={prompt ? `Turn sound on: ${title}` : `${playing ? "Pause" : "Play"}: ${title}`} className="group absolute inset-0 grid place-items-center">

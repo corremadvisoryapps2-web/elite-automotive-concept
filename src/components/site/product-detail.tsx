@@ -1,4 +1,4 @@
-import { Check, CircleAlert, ShieldCheck, Star } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, ShieldCheck, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { RichText } from "@/components/ui/rich-text";
 import { Stars } from "@/components/ui/stars";
@@ -12,7 +12,13 @@ import { ReviewForm } from "./review-form";
 import { ReviewItem } from "./review-list";
 import { VideoPlayer } from "./video";
 
-const Block = ({ title, children }: { title: string; children: ReactNode }) => <section className="border-t border-carbon py-8"><h2 className="mb-4 font-heading text-3xl font-bold">{title}</h2>{children}</section>;
+/** Folds away, so a long page stays easy to scan. The parts buyers check first start open. */
+const Block = ({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) => (
+  <details open={open} className="group border-t border-carbon">
+    <summary className="flex min-h-18 list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden"><h2 className="font-heading text-2xl font-bold uppercase group-hover:text-electric sm:text-3xl">{title}</h2><ChevronDown className="size-6 shrink-0 text-electric transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+    <div className="pb-8">{children}</div>
+  </details>
+);
 
 /** Shared by the public product page and the admin preview. Anything left empty in the admin panel is not shown. */
 export function ProductDetailView({ product: p, categoryName, settings, reviews, preview }: { product: ProductDetail; categoryName: string; settings: Pick<Settings, "shipping_info" | "cod_conditions">; reviews: { reviews: PublicReview[]; counts: number[] }; preview?: boolean }) {
@@ -27,7 +33,7 @@ export function ProductDetailView({ product: p, categoryName, settings, reviews,
   return (
     <div className="wrap pt-6 pb-28 lg:pb-20">
       <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
-        <div className="min-w-0"><ProductPhotos photos={photos} name={p.name} /></div>
+        <div className="min-w-0 lg:sticky lg:top-24 lg:self-start"><ProductPhotos photos={photos} name={p.name} /></div>
         <div className="min-w-0">
           {p.is_new_arrival && <div className="mb-3 flex gap-2 text-xs font-semibold"><span className="rounded-sm bg-electric px-2 py-1 text-midnight">New Arrival</span></div>}
           <h1 className="font-heading text-4xl leading-none font-bold sm:text-5xl">{p.name}</h1>
@@ -50,12 +56,12 @@ export function ProductDetailView({ product: p, categoryName, settings, reviews,
       </div>
 
       <div className="mt-12 max-w-4xl">
-        {p.description && <Block title="Description"><RichText text={p.description} /></Block>}
+        {p.description && <Block title="Description" open><RichText text={p.description} /></Block>}
         {p.product_specifications.length > 0 && (
-          <Block title="Technical specifications"><dl className="divide-y divide-carbon">{p.product_specifications.map((s) => <div key={s.id} className="grid gap-1 py-3 sm:grid-cols-[16rem_1fr] sm:gap-4"><dt>{s.label}</dt><dd className="break-words text-white">{s.value}</dd></div>)}</dl></Block>
+          <Block title="Technical specifications" open><dl className="divide-y divide-carbon">{p.product_specifications.map((s) => <div key={s.id} className="grid gap-1 py-3 sm:grid-cols-[16rem_1fr] sm:gap-4"><dt>{s.label}</dt><dd className="break-words text-white">{s.value}</dd></div>)}</dl></Block>
         )}
         {p.product_compatibility.length > 0 && (
-          <Block title="Compatible cars">
+          <Block title="Compatible cars" open>
             <table className="w-full text-left align-top">
               <thead><tr className="border-b border-carbon text-sm"><th className="py-2 pr-4 font-medium">Brand</th><th className="py-2 pr-4 font-medium">Model</th><th className="py-2 pr-4 font-medium">Years</th>{p.product_compatibility.some((c) => c.notes) && <th className="py-2 font-medium">Notes</th>}</tr></thead>
               <tbody className="divide-y divide-carbon text-white">{p.product_compatibility.map((c) => (
@@ -66,7 +72,7 @@ export function ProductDetailView({ product: p, categoryName, settings, reviews,
           </Block>
         )}
         {videos.length > 0 && (
-          <Block title="Videos"><div className="grid gap-6 sm:grid-cols-2">{videos.map(({ role, media }) => <figure key={media.id}><VideoPlayer media={media} title={media.title || `${p.name}: ${MEDIA_ROLE_LABEL[role]}`} /><figcaption className="mt-2 text-sm">{MEDIA_ROLE_LABEL[role]}{media.title && `: ${media.title}`}</figcaption></figure>)}</div></Block>
+          <Block title="Videos" open><div className="grid gap-6 sm:grid-cols-2">{videos.map(({ role, media }) => <figure key={media.id}><VideoPlayer media={media} title={media.title || `${p.name}: ${MEDIA_ROLE_LABEL[role]}`} /><figcaption className="mt-2 text-sm">{MEDIA_ROLE_LABEL[role]}{media.title && `: ${media.title}`}</figcaption></figure>)}</div></Block>
         )}
         {p.package_contents && <Block title="In the box"><RichText text={p.package_contents} /></Block>}
         {p.installation_info && <Block title="Installation"><RichText text={p.installation_info} /></Block>}

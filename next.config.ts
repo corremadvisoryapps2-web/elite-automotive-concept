@@ -7,12 +7,12 @@ const isDev = process.env.NODE_ENV !== "production";
 // Which other websites the browser is allowed to load things from.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseOrigin} https://i.ytimg.com https://www.googletagmanager.com https://*.google-analytics.com`,
   `media-src 'self' blob: ${supabaseOrigin}`,
   "font-src 'self'",
-  `connect-src 'self' ${supabaseOrigin} https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`,
+  `connect-src 'self' blob: ${supabaseOrigin} https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`,
   "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com https://www.google.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -42,6 +42,7 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/machine/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       { source: "/illustrations/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
     ];
   },

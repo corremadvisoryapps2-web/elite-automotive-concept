@@ -5,10 +5,11 @@ import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { JsonLd } from "@/components/site/json-ld";
 import { ProductGrid } from "@/components/site/product-card";
 import { ProductDetailView } from "@/components/site/product-detail";
-import { getCategories, getProduct, getProductReviews, getRelated, getSettings, type ProductDetail } from "@/lib/data";
+import { RecentlyViewed } from "@/components/site/recently-viewed";
+import { getBuild, getCategories, getProduct, getProductReviews, getRelated, getSettings, type ProductDetail } from "@/lib/data";
 import { SITE_URL } from "@/lib/env";
 import { plainText, truncate } from "@/lib/format";
-import { imageUrl } from "@/lib/media";
+import { imageUrl, thumbUrl } from "@/lib/media";
 import { pageMeta } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -28,15 +29,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const p = await getProduct((await params).slug);
   if (!p) notFound();
-  const [{ byId }, settings, reviews, related] = await Promise.all([getCategories(), getSettings(), getProductReviews(p.id), getRelated(p)]);
+  const [{ byId }, settings, reviews, related, build] = await Promise.all([getCategories(), getSettings(), getProductReviews(p.id), getRelated(p, 8), getBuild(p)]);
   const category = p.category_id ? byId.get(p.category_id) : undefined;
   const parent = category?.parent_id ? byId.get(category.parent_id) : undefined;
+  const similar = related.filter((r) => !build.some((b) => b.id === r.id)).slice(0, 4);
   const hasPrice = p.display_price !== null;
   return (
     <>
       <Breadcrumbs trail={[...[parent, category].filter((c) => !!c).map((c) => ({ name: c.name, href: `/category/${c.slug}` })), { name: p.name, href: `/products/${p.slug}` }]} />
       <ProductDetailView product={p} categoryName={category?.name ?? ""} settings={settings} reviews={reviews} />
-      {related.length > 0 && <section aria-labelledby="related" className="border-t border-carbon bg-graphite/50 pb-24 lg:pb-0"><div className="wrap py-14"><h2 id="related" className="mb-8 font-heading text-3xl font-bold">You may also like</h2><ProductGrid products={related} /></div></section>}
+      {build.length > 0 && <section aria-labelledby="build" className="paper"><div className="wrap py-14 lg:py-20"><h2 id="build" className="h-section">Complete Your Build.</h2><p className="mt-3 mb-8">More parts for the same car. Contact our team to confirm the fit.</p><ProductGrid products={build} /></div></section>}
+      {similar.length > 0 && <section aria-labelledby="related" className="border-t border-carbon bg-graphite/50"><div className="wrap py-14"><h2 id="related" className="mb-8 font-heading text-3xl font-bold">Similar products</h2><ProductGrid products={similar} /></div></section>}
+      <RecentlyViewed current={{ slug: p.slug, name: p.name, photo: thumbUrl(photosOf(p)[0], 300) }} />
       <ProductViewTracker id={p.id} />
       {/* Product data is published only when there is a real price or real approved reviews to back it up. */}
       {(hasPrice || p.rating_count > 0) && (

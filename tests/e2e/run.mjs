@@ -18,7 +18,7 @@ const PHOTO = "public/catalogue/" + fs.readdirSync("public/catalogue").find((f) 
 const PHOTO2 = "public/brand/logo.png";
 const VIDEO = process.env.TEST_VIDEO;
 const results = [];
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });   // software 3D, for the car explorer
 const problems = [];
 
 async function check(name, fn) {
@@ -120,10 +120,10 @@ const responsive = async () => {
     await save(); const p = await page({ viewport: { width: 320, height: 640 } }); await p.goto(BASE); const top = p.getByRole("banner").getByRole("link", { name: "Instagram" }); eq(await top.getAttribute("href"), "https://www.instagram.com/test.shop/"); const box = await top.boundingBox(); ok(box.x >= 0 && box.x + box.width <= 320 && box.y < 100); await p.getByRole("link", { name: "@test.shop", exact: true }).waitFor(); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await db.from("site_settings").update({ instagram_username: "" }).eq("id", 1); await save(); await p.goto(BASE); eq(await p.locator('header a[href*="instagram"], #instagram').count(), 0); await db.from("site_settings").update({ instagram_username: name }).eq("id", 1); await save();
   });
-  await check("The homepage has no car finder, and shows the address on a map with directions", async () => {
+  await check("The homepage shows the address on a map with directions", async () => {
     const { address } = (await db.from("site_settings").select("address").eq("id", 1).single()).data; await db.from("site_settings").update({ address: "1 Test Road,\nNew Delhi 110008" }).eq("id", 1); const o = await admin(owner);
     const save = async () => { await o.goto(`${BASE}/admin/homepage`); const d = o.locator("details").filter({ hasText: "Trust strip" }); await d.locator("summary").click(); await d.getByRole("button", { name: "Save" }).click(); await toast(o, "website is updated"); };
-    await save(); const p = await page(); await p.goto(BASE); eq(await p.locator("#finder").count(), 0); const m = p.locator("#location"); ok((await m.innerText()).includes("1 Test Road")); ok((await m.locator("iframe").getAttribute("src")).includes("1%20Test%20Road%2C%20New%20Delhi")); ok((await m.getByRole("link", { name: "Get Directions" }).getAttribute("href")).startsWith("https://www.google.com/maps/dir/"));
+    await save(); const p = await page(); await p.goto(BASE); const m = p.locator("#location"); ok((await m.innerText()).includes("1 Test Road")); ok((await m.locator("iframe").getAttribute("src")).includes("1%20Test%20Road%2C%20New%20Delhi")); ok((await m.getByRole("link", { name: "Get Directions" }).getAttribute("href")).startsWith("https://www.google.com/maps/dir/"));
     await db.from("site_settings").update({ address: "" }).eq("id", 1); await save(); await p.goto(BASE); eq(await p.locator("#location").count(), 0); await db.from("site_settings").update({ address }).eq("id", 1); await save();
   });
   await check("The free gift offer sits next to the valvetronic warranty", async () => {
@@ -224,7 +224,7 @@ const reviewFlow = async () => {
     await p.goto(`${BASE}/admin/reviews?status=approved`); await p.locator("article").filter({ hasText: title }).getByRole("button", { name: "Mark Verified Purchase" }).click(); await p.getByRole("button", { name: "Mark as Verified" }).click(); await toast(p, "verified purchase"); ok(/Verified Purchase/.test(await (await fetch(`${BASE}/products/${target.slug}`)).text()));
   });
   await check("Hiding and deleting a review removes it and its photo", async () => { const photo = await q.locator("img[src*='reviews/']").first().getAttribute("src"); const card = p.locator("article").filter({ hasText: title }); await p.reload(); await card.getByRole("button", { name: "Hide" }).click(); await toast(p, "hidden"); ok(!(await (await fetch(`${BASE}/products/${target.slug}`)).text()).includes(title)); ok(!(await fetch(new URL(photo, BASE))).ok, "photo still public"); await p.goto(`${BASE}/admin/reviews?status=hidden`); await card.getByRole("button", { name: "Delete" }).click(); await p.locator("dialog[open]").getByRole("button", { name: "Delete" }).click(); await toast(p, "deleted"); });
-  await check("Spam: instant and hidden-field submissions are dropped", async () => { const r = await page(); await r.goto(`${BASE}/products/${target.slug}`); await r.getByRole("button", { name: "Write a Review" }).click(); await r.getByText("5 stars").click({ force: true }); await r.locator("#r-name").fill("Bot"); await r.locator("#r-email").fill("bot@example.test"); await r.locator("#r-title").fill(`Spam ${tag}`); await r.locator("#r-body").fill("Buy cheap things now"); await r.locator("[name=consent]").check(); await r.locator("[name=website]").evaluate((e) => { e.value = "x"; }); await r.waitForTimeout(3100); await r.getByRole("button", { name: "Submit Review" }).click(); await r.getByText("received").waitFor(); eq((await db.from("reviews").select("id").eq("title", `Spam ${tag}`)).data.length, 0); });
+  await check("Spam: instant and hidden-field submissions are dropped", async () => { const r = await page(); await r.goto(`${BASE}/products/${target.slug}`); await r.getByRole("button", { name: "Write a Review" }).click(); await r.getByText("5 stars").click({ force: true }); await r.locator("#r-name").fill("Bot"); await r.locator("#r-email").fill("bot@example.test"); await r.locator("#r-title").fill(`Spam ${tag}`); await r.locator("#r-body").fill("Buy cheap things now"); await r.locator("[name=consent]").check(); await r.locator("[name=website]").evaluate((e) => { e.value = "x"; }); await r.waitForTimeout(3100); await r.getByRole("button", { name: "Submit Review" }).click(); await r.getByText("has been received").waitFor(); eq((await db.from("reviews").select("id").eq("title", `Spam ${tag}`)).data.length, 0); });
 };
 const catalogueFlow = async () => {
   const p = await admin(owner);
@@ -295,6 +295,55 @@ const contactFlow = async () => {
   await check("Clearing the contact details hides the options again", async () => { await p.goto(`${BASE}/admin/settings`); for (const l of ["WhatsApp number", "Calling number", "Instagram username"]) await p.getByLabel(l).fill(""); await p.getByRole("button", { name: "Save Settings" }).click(); await toast(p, "Settings saved"); const h = await (await fetch(`${BASE}/contact`)).text(); ok(!/wa\.me|href="tel:/.test(h)); });
 };
 
+/** The redesigned showroom: car finder, car explorer, spotlight, suggestions, related parts. */
+const showroom = async () => {
+  await check("Find Your Fit: brand, model, year and category lead to the matching products", async () => {
+    for (const width of [1280, 360]) {
+      const p = await page({ viewport: { width, height: 800 } }); await p.goto(BASE); const f = p.locator("#find-your-fit"); eq(await f.getByLabel("Car model").count(), 0);
+      await f.getByLabel("Car brand").selectOption({ label: "Maruti Suzuki" }); await f.getByLabel("Car model").selectOption({ index: 1 }); const model = await f.getByLabel("Car model").inputValue(); await f.getByLabel("Year").selectOption({ index: 1 }); await f.getByLabel("Product category").selectOption({ label: "Spoilers" });
+      await f.getByText("Contact our team to confirm compatibility with your vehicle.").waitFor(); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      await f.getByRole("button", { name: "Show Parts" }).click(); await p.waitForURL(/\/products\?/); const q = new URL(p.url()).searchParams; eq([q.get("brand"), q.get("model"), q.get("sub")].join(), `maruti-suzuki,${model},spoilers`); ok(/^20\d\d$/.test(q.get("year"))); await p.locator("article").first().waitFor();
+      await p.goto(BASE); await p.locator("#find-your-fit").getByLabel("Car brand").selectOption({ label: "Maruti Suzuki" }); await p.locator("#find-your-fit").getByLabel("Car brand").selectOption({ label: "Lamborghini" }); eq(await p.locator("#find-your-fit").getByLabel("Car model").inputValue(), ""); await p.locator("#find-your-fit").getByRole("button", { name: "Parts for any car" }).click(); await p.waitForURL(/fit=universal/);
+      await p.goto(BASE); await p.locator("#find-your-fit").getByRole("button", { name: "My car is not listed" }).click(); await p.locator("dialog[open]").waitFor();
+    }
+  });
+  await check("Explore the Machine works with pictures: every part opens real products, and enquiries name the product", async () => {
+    const p = await page({ viewport: { width: 1280, height: 900 } }); await p.goto(BASE); const m = p.locator("section").filter({ has: p.locator("#machine") }); const names = await m.getByRole("list", { name: "Parts of the car" }).getByRole("button").evaluateAll((l) => l.map((b) => b.firstChild.textContent)); ok(names.length >= 10); ok(!names.includes("Tyre stickers"), "a part without products is shown");
+    for (const name of names) { await m.getByRole("list", { name: "Parts of the car" }).getByRole("button", { name }).click(); await m.getByRole("heading", { level: 3, name }).waitFor(); ok(await m.locator("a[href^='/products/']").count() >= 1); const r = await fetch(BASE + await m.locator("a[href^='/category/']").getAttribute("href")); eq(r.status, 200); eq(await m.locator("[data-part][aria-pressed=true]").count(), 1); await m.getByRole("button", { name: "Close this part" }).click(); }
+    await m.getByRole("button", { name: "Rear", exact: true }).click(); await m.locator("[data-part=exhaust]").click(); const product = await m.locator("a[href^='/products/']").first().innerText(); await m.getByRole("button", { name: /^Enquire/ }).first().click(); ok((await p.locator("dialog[open]").innerText()).includes(product));
+    eq(await p.evaluate(() => performance.getEntriesByType("resource").filter((r) => /car\.glb/.test(r.name)).length), 0);   // the 3D file is not downloaded before it is asked for
+  });
+  await check("The 3D car loads on request, turns by dragging and changes colour", async () => {
+    const p = await page({ viewport: { width: 1024, height: 768 } }); await p.goto(BASE); const m = p.locator("section").filter({ has: p.locator("#machine") }); await m.getByRole("button", { name: "Turn it in 3D" }).click(); await m.getByText("Drag the car to turn it.").waitFor({ timeout: 30000 });
+    const spot = m.locator("[data-part=bonnet]"); await spot.scrollIntoViewIfNeeded(); const x = () => spot.evaluate((e) => parseFloat(e.style.left)); const from = await x(), box = await m.getByRole("group", { name: /3D car/ }).boundingBox();
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height * 0.8); await p.mouse.down(); await p.mouse.move(box.x + box.width / 2 + 90, box.y + box.height * 0.8, { steps: 4 }); await p.mouse.up(); await p.waitForFunction((a) => { const e = document.querySelector("[data-part=bonnet]"); return e.hidden || Math.abs(parseFloat(e.style.left) - a) > 3; }, from); await m.getByRole("button", { name: "Red paint" }).click(); eq(await m.getByRole("button", { name: "Red paint" }).getAttribute("aria-pressed"), "true");
+  });
+  await check("Without 3D support the car explorer says so and keeps working", async () => {
+    const p = await page(); await p.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await p.goto(BASE); const m = p.locator("section").filter({ has: p.locator("#machine") }); await m.getByRole("button", { name: "Turn it in 3D" }).click(); await m.getByText(/3D could not start/).waitFor(); await m.locator("[data-part=bonnet]").click(); await m.getByRole("heading", { level: 3, name: "Bonnets" }).waitFor(); problems.splice(0, problems.length, ...problems.filter((x) => !/WebGL/i.test(x)));
+  });
+  await check("Spotlight: changing product and detail changes the photo", async () => {
+    const p = await page({ viewport: { width: 1280, height: 900 } }); await p.goto(BASE); const s = p.locator("section").filter({ has: p.locator("#spotlight") }); const src = () => s.locator("img").getAttribute("src"); const front = await src(); await s.getByRole("list").getByRole("button", { name: "Rear diffuser" }).click(); ok(await src() !== front); await s.getByRole("button", { name: "Steering Wheel" }).click(); ok(/steering/i.test(await s.locator("h2").innerText())); await s.getByRole("button", { name: "Enquire" }).click(); ok(/steering wheel/i.test(await p.locator("dialog[open]").innerText()));
+  });
+  await check("Search suggests products while typing, forgives spelling and opens with the keyboard", async () => {
+    const p = await page({ viewport: { width: 390, height: 800 } }); await p.goto(`${BASE}/about`); await p.getByRole("button", { name: "Search products" }).click(); const box = p.getByRole("searchbox", { name: "Search products" }); await box.fill("exaust"); const list = p.getByRole("banner").locator("a[href^='/products/']"); await list.first().waitFor(); ok(await list.count() >= 3); await box.fill("zzzznothing"); await p.getByText(/Nothing found for/).waitFor(); await box.fill("spoil"); await p.getByRole("banner").getByRole("link", { name: "Spoilers" }).waitFor(); await box.press("Enter"); await p.waitForURL(/q=spoil/);
+    const r = await fetch(`${BASE}/api/search?q=${encodeURIComponent("' or 1=1 --<script>")}`); eq(r.status, 200); eq((await (await fetch(`${BASE}/api/search?q=a`)).json()).total, 0);
+  });
+  await check("Product pages offer more parts for the same car and remember what was viewed", async () => {
+    const p = await page(); await p.goto(`${BASE}/products/swift-double-monster-spoiler`); await p.getByRole("heading", { name: "Complete Your Build." }).waitFor(); eq(await p.locator("#seen").count(), 0); const s = p.locator("section").filter({ has: p.locator("#build") }); ok(/swift/i.test(await s.innerText()));
+    await p.goto(`${BASE}/products/lamborghini-urus-carbon-look-body-kit`); await p.getByRole("heading", { name: "Recently viewed" }).waitFor(); eq(await p.locator("section").filter({ has: p.locator("#seen") }).locator("a").getAttribute("href"), "/products/swift-double-monster-spoiler"); await p.getByRole("heading", { name: "Compatible cars" }).waitFor(); const fold = p.locator("details").filter({ has: p.getByRole("heading", { name: "Description" }) }); await fold.locator("summary").click(); eq(await fold.evaluate((d) => d.open), false);
+  });
+  await check("Before and after stays hidden until both photos are added; spotlight products are managed in the admin panel", async () => {
+    const o = await admin(owner), p = await page(); await p.goto(BASE); eq(await p.locator("#transform").count(), 0);
+    const { data: rows } = await db.from("page_sections").select("key, items, media_id").eq("page", "home").in("key", ["spotlight", "transform"]); const old = Object.fromEntries(rows.map((r) => [r.key, r])); const { data: photos } = await db.from("media").select("id").eq("kind", "image").limit(2);
+    const save = async (label) => { const d = o.locator("details").filter({ hasText: label }); await d.locator("summary").click(); await d.getByRole("button", { name: "Save" }).click(); await toast(o, "website is updated"); };
+    try {
+      await db.from("page_sections").update({ media_id: photos[0].id }).eq("page", "home").eq("key", "transform"); await o.goto(`${BASE}/admin/homepage`); await save("Before and after"); await p.goto(BASE); eq(await p.locator("#transform").count(), 0);
+      await db.from("page_sections").update({ items: [{ title: "Before", media_id: photos[1].id }] }).eq("page", "home").eq("key", "transform"); await o.goto(`${BASE}/admin/homepage`); await save("Before and after"); await p.goto(BASE); await p.getByRole("heading", { name: "From Stock to Statement." }).waitFor(); await p.getByRole("slider", { name: "Compare before and after" }).press("ArrowRight");
+      const d = o.locator("details").filter({ hasText: "Product spotlight" }); await d.locator("summary").click(); await d.getByLabel("Remove spotlight product 3").click(); await d.getByRole("button", { name: "Mark a detail on photo 1" }).first().click({ position: { x: 100, y: 100 } }); await d.getByLabel("Name of detail 7").fill("Test marker"); await d.getByRole("button", { name: "Save" }).click(); await toast(o, "website is updated"); const s = p.locator("section").filter({ has: p.locator("#spotlight") }), from = Date.now(); while (!(await p.goto(BASE), await s.getByRole("list").getByRole("button", { name: "Test marker" }).count())) { ok(Date.now() - from < 8000, "the new marker is not on the homepage"); await p.waitForTimeout(300); } eq(await s.getByRole("group", { name: "Spotlight products" }).getByRole("button").count(), 2);
+    } finally { for (const k of Object.keys(old)) await db.from("page_sections").update({ items: old[k].items, media_id: old[k].media_id }).eq("page", "home").eq("key", k); await o.goto(`${BASE}/admin/homepage`); await save("Trust strip"); }
+  });
+};
+
 /** Runs alone: other tests add and remove products, which moves the grid. */
 const browsing = async () => {
   await check("Show more adds products in place, and Back returns to the same spot", async () => {
@@ -321,7 +370,7 @@ const only = process.argv.slice(2);
 const run = (list) => Promise.all(Object.entries(list).filter(([k]) => !only.length || only.includes(k)).map(([, f]) => f().catch((e) => results.push([false, "group stopped", e.message]))));
 await run({ publicSite, responsive, access, productsFlow });
 await run({ mediaFlow, reviewFlow, catalogueFlow });
-await run({ browsing });
+await run({ browsing, showroom });
 await run({ homeFlow });
 await run({ contactFlow });
 await browser.close(); fs.rmSync(tmp, { recursive: true });

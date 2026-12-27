@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { Compare } from "@/components/home/compare";
+import { FindYourFit } from "@/components/home/find-your-fit";
+import { Spotlight, type SpotlightProduct } from "@/components/home/spotlight";
+import { ExploreMachine, type MachinePart } from "@/components/machine/explore";
+import { PARTS } from "@/components/machine/parts";
 import { EnquiryBar } from "@/components/home/enquiry-bar";
 import { GiftTag } from "@/components/home/gift-tag";
 import { GiftWrap } from "@/components/home/gift-wrap";
@@ -9,16 +14,16 @@ import { SilentVideo } from "@/components/home/silent-video";
 import { ExhaustClips } from "@/components/home/exhaust-clips";
 import { ContactBand } from "@/components/site/contact-band";
 import { ContactButton } from "@/components/site/contact";
-import { EmptyState, Photo, ProductCard, ProductGrid, StockBadge } from "@/components/site/product-card";
+import { EmptyState, Photo, ProductCard, ProductGrid } from "@/components/site/product-card";
 import { InstagramLink } from "@/components/site/instagram-link";
 import { LocationMap } from "@/components/site/location";
 import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
 import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCatalogue, getMenuCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getSettings } from "@/lib/data";
-import { fileUrl } from "@/lib/media";
-import type { Section } from "@/lib/types";
+import { getCatalogue, getMenuCategories, getFeatured, getExhaustClips, getLatestReviews, getMedia, getProduct, getVehicleOptions, getSections, getSettings } from "@/lib/data";
+import { fileUrl, thumbUrl } from "@/lib/media";
+import type { Media, Section } from "@/lib/types";
 import { pageMeta } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -37,18 +42,18 @@ const TILE = [
 /** The third of exactly three fills the row on its own. */
 const THIRD = { box: "order-3 col-span-2 lg:col-start-6 lg:col-end-13 lg:row-start-3 lg:mt-6", photo: "aspect-3/2 lg:aspect-21/9", sizes: "(min-width: 1024px) 60vw, 100vw" };
 const MORE = { box: "order-5 lg:col-span-4", photo: "aspect-4/5 lg:aspect-4/3", sizes: "(min-width: 1024px) 33vw, 50vw" };
-/** One sentence per line, so short headlines break where they are spoken. */
-const Lines = ({ text }: { text: string }) => text.split(/(?<=\.)\s+/).map((w) => <span key={w} className="block">{w} </span>);
+/** First-screen photos with a matching cut-out of the car, so the headline can pass behind it. */
+const CUTOUT: Record<string, string> = { "/catalogue/urus-hero": "/catalogue/urus-hero-front.webp" };
 const Arrow = () => <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden="true" />;
 
 /** Words and buttons of one slide on the first screen. The background is passed in. */
-function HeroText({ section: s, main, children }: { section: Section; main?: boolean; children: React.ReactNode }) {
-  const H = main ? "h1" : "h2";
+function HeroText({ section: s, main, layered, children }: { section: Section; main?: boolean; /** Puts the first line behind the car on wide screens. */ layered?: boolean; children: React.ReactNode }) {
+  const H = main ? "h1" : "h2", [first, ...others] = s.heading.split("\n");
   return (
     <>
       {children}
       <div className="mx-auto w-full max-w-[100rem] px-5 pt-40 pb-8 sm:px-8 lg:pb-12">
-        <H className="font-heading text-[clamp(2.4rem,13.4vw,7rem)] leading-[0.84] font-bold tracking-[-0.015em] whitespace-pre-line uppercase lg:text-[min(9.4vw,18svh)]">{s.heading}</H>
+        <H className="font-heading text-[clamp(2.4rem,13.4vw,7rem)] leading-[0.84] font-bold tracking-[-0.015em] whitespace-pre-line uppercase lg:text-[min(9.4vw,18svh)]">{layered && others.length ? <><span className="hero-behind lg:absolute lg:top-22 lg:left-(--edge) lg:-z-2 lg:text-[min(calc((56vw-var(--edge))/5.1),24svh)]">{first}</span>{"\n"}{others.join("\n")}</> : s.heading}</H>
         <div className="mt-6 flex flex-col gap-6 lg:mt-8 lg:flex-row lg:items-center lg:justify-between">
           <p className={`max-w-md whitespace-pre-line text-white ${main ? "leading-relaxed" : "text-xl font-medium lg:text-2xl"}`}>{s.body}</p>
           <div className="grid gap-3 sm:flex">
@@ -61,31 +66,56 @@ function HeroText({ section: s, main, children }: { section: Section; main?: boo
   );
 }
 
+/** Every part of the car that has published products, with the first three of them. */
+async function machineParts(): Promise<MachinePart[]> {
+  const all = await Promise.all(PARTS.map(async (part) => {
+    const ranges = await Promise.all(part.categories.map((category) => getCatalogue({ category })));
+    // One from each category in turn, so a part with several categories shows all of them.
+    const mixed = Array.from({ length: 3 }, (_, i) => ranges.map((x) => x.products[i])).flat().filter((p) => !!p).slice(0, 3);
+    return { ...part, href: `/category/${part.link ?? part.categories[0]}`, count: ranges.reduce((n, x) => n + x.total, 0), products: mixed.map((p) => ({ id: p.id, name: p.name, slug: p.slug, photo: thumbUrl(p.cover, 200), outOfStock: p.stock_status === "out_of_stock" })) };
+  }));
+  return all.filter((p) => p.count > 0);
+}
+
+/** The spotlight products set in the admin panel, or the first featured product. */
+async function spotlights(section: Section, fallback?: string): Promise<SpotlightProduct[]> {
+  const items = section.items.filter((i) => i.product);
+  const list = await Promise.all((items.length ? items : fallback ? [{ title: "", product: fallback, points: [] }] : []).map(async (i) => ({ item: i, p: await getProduct(i.product!) })));
+  return list.flatMap(({ item, p }) => {
+    const photos = p?.product_media.filter((m) => m.role === "photo" && m.media?.kind === "image").map((m) => m.media as Media) ?? [];
+    return p && photos.length ? [{ tab: item.title || p.name, id: p.id, name: p.name, slug: p.slug, text: p.short_description, stock: p.stock_status, photos, points: (item.points ?? []).filter((x) => x.photo <= photos.length) }] : [];
+  });
+}
+
 export default async function HomePage() {
-  const [s, tree, featured, clips, reviews, newest, settings] = await Promise.all([getSections("home"), getMenuCategories(), getFeatured(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getSettings()]);
+  const [s, tree, featured, clips, reviews, newest, latest, settings] = await Promise.all([getSections("home"), getMenuCategories(), getFeatured(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getCatalogue({}), getSettings()]);
+  const [vehicles, parts, spots, before] = await Promise.all([s.finder ? getVehicleOptions() : [], s.machine ? machineParts() : [], s.spotlight ? spotlights(s.spotlight, featured[0]?.slug) : [], s.transform?.media && s.transform.items[0]?.media_id ? getMedia(s.transform.items[0].media_id) : null]);
   const instagram = settings.instagram_username;
-  const products = featured.length ? featured : (await getCatalogue({})).products.slice(0, 8);
+  const products = featured.length ? featured : latest.products.slice(0, 8);
 
   // Each product appears once: the spotlight, then new arrivals, then the featured grid.
-  const spotlight = s.spotlight && featured[0] ? await getProduct(featured[0].slug) : null;
-  const spotPhoto = spotlight?.product_media.filter((m) => m.role === "photo" && m.media?.kind === "image").at(-1)?.media ?? null;
-  const arrivals = s.arrivals ? newest.products.filter((p) => p.id !== spotlight?.id).slice(0, 3) : [];
-  const rest = products.filter((p) => p.id !== spotlight?.id);
+  const shown = new Set(spots.map((p) => p.id));
+  // Products marked as new first, then the newest ones, one from each category.
+  const recent = new Set<string>();
+  const arrivals = s.arrivals ? [...newest.products, ...latest.products.filter((p) => p.cover && p.stock_status !== "out_of_stock" && !recent.has(p.categoryName) && recent.add(p.categoryName))].filter((p, i, l) => !shown.has(p.id) && !featured.some((f) => f.id === p.id && !p.is_new_arrival) && l.findIndex((x) => x.id === p.id) === i).slice(0, 3) : [];
+  const rest = products.filter((p) => !shown.has(p.id));
   const fresh = rest.filter((p) => !arrivals.some((a) => a.id === p.id));
-  const grid = (fresh.length >= 4 ? fresh : [...fresh, ...rest.filter((p) => !fresh.includes(p))]).slice(0, 8);
+  // Too few featured products: one from each other category fills the grid.
+  const kinds = new Set<string>(), more = fresh.length < 5 ? (await getCatalogue({ sort: "popular" })).products.filter((p) => p.cover && p.stock_status !== "out_of_stock" && ![...fresh, ...arrivals].some((x) => x.id === p.id) && !shown.has(p.id) && !kinds.has(p.categoryName) && kinds.add(p.categoryName)) : [];
+  const grid = [...fresh, ...more].slice(0, 5);
   const exhaust = tree.find((c) => c.slug === "exhaust-and-performance");
-  const exhausts = s.sound && exhaust ? (await getCatalogue({ category: exhaust.slug })).products.slice(0, 5) : [];
-  const soundPhoto = s.sound?.media ?? exhausts[0]?.cover ?? null;
   const reviewVideo = s.reviews?.media && s.reviews.media.kind !== "image" ? s.reviews.media : null;
   const hero = s.hero, gift = s.hero_gift, warranty = s.hero_warranty, [lead, ...others] = reviews;
+  const cutout = hero?.media?.kind === "image" ? CUTOUT[hero.media.path ?? ""] : undefined;
   const heroSlides: HeroSlide[] = [
     ...(hero ? [{ key: "hero", label: "Main banner", content: (
-      <HeroText section={hero} main>
+      <HeroText section={hero} main layered={!!cutout}>
         <div className="absolute inset-0 -z-10">
-          {hero.media?.kind === "image" && <MediaImage media={hero.media} priority alt={hero.media.alt} sizes="(min-width: 1024px) 100vw, 180vw" className="h-[62%] w-full object-cover object-[72%_50%] sm:h-full sm:object-[70%_50%]" />}
+          {hero.media?.kind === "image" && <MediaImage media={hero.media} priority alt={hero.media.alt} sizes="(min-width: 1024px) 100vw, 180vw" className="h-[62%] w-full object-cover object-[72%_50%] sm:h-full sm:object-[70%_50%] lg:object-[70%_8%]" />}
           {hero.media?.kind === "video" && <video autoPlay muted loop playsInline poster={hero.media.poster_path ? fileUrl(hero.media.poster_path) : undefined} src={fileUrl(hero.media.path!)} aria-hidden="true" className="size-full object-cover motion-reduce:hidden" />}
           <div className="scrim-hero absolute inset-0" />
         </div>
+        {cutout && <picture className="pointer-events-none absolute inset-0 -z-1 hidden lg:block"><source media="(min-width: 1024px)" srcSet={cutout} /><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" aria-hidden="true" className="size-full object-cover object-[70%_8%]" /></picture>}
       </HeroText>
     ) }] : []),
     ...(gift ? [{ key: "gift", label: "Free gift", content: <HeroText section={gift}><GiftWrap /></HeroText> }] : []),
@@ -108,6 +138,26 @@ export default async function HomePage() {
           <ul className="mx-auto grid max-w-[100rem] grid-cols-2 gap-x-6 gap-y-2 px-5 py-6 sm:flex sm:flex-wrap sm:justify-between sm:px-8">
             {s.trust.items.map((t) => <li key={t.title} className="font-heading text-lg leading-tight font-semibold tracking-wide text-white uppercase lg:text-xl">{t.title}</li>)}
           </ul>
+        </section>
+      )}
+
+      {s.finder && vehicles.length > 0 && (
+        <section id="find-your-fit" aria-labelledby="finder" className="paper scroll-mt-18 lg:scroll-mt-20">
+          <div className="mx-auto max-w-[100rem] px-5 py-14 sm:px-8 lg:py-24">
+            <h2 id="finder" className="mb-6 font-heading text-2xl font-semibold text-silver uppercase lg:mb-8 lg:text-3xl">{s.finder.heading}</h2>
+            <FindYourFit vehicles={vehicles} label={s.finder.cta_label || "Show Parts"} categories={tree.map((c) => ({ name: c.name, slug: c.slug, children: c.children.map((x) => ({ name: x.name, slug: x.slug })) }))} />
+            {s.finder.body && <p className="mt-6 max-w-xl leading-relaxed whitespace-pre-line">{s.finder.body}</p>}
+          </div>
+        </section>
+      )}
+
+      {s.machine && parts.length > 0 && (
+        <section aria-labelledby="machine" className="overflow-x-clip bg-[radial-gradient(60%_50%_at_38%_60%,#1b232b,transparent)] pt-16 pb-16 lg:pt-24 lg:pb-24">
+          <div className="mx-auto max-w-[100rem] px-5 sm:px-8">
+            <h2 id="machine" className="font-heading text-[clamp(3.25rem,9.6vw,10rem)] leading-[0.86] font-bold uppercase">{s.machine.heading}</h2>
+            {s.machine.body && <p className="mt-4 max-w-md text-lg leading-relaxed">{s.machine.body}</p>}
+          </div>
+          <div className="relative mx-auto max-w-[100rem]"><ExploreMachine parts={parts} /></div>
         </section>
       )}
 
@@ -165,55 +215,34 @@ export default async function HomePage() {
         </section>
       )}
 
-      {spotlight && (
-        <section aria-labelledby="spotlight" className="paper">
-          <div className="lg:grid lg:grid-cols-[1.25fr_1fr]">
-            <Photo media={spotPhoto} alt={spotPhoto?.alt ?? spotlight.name} sizes="(min-width: 1024px) 56vw, 100vw" className="aspect-square w-full object-cover lg:aspect-auto lg:h-[46rem]" />
-            <div className="flex flex-col justify-end px-5 py-12 sm:px-8 lg:px-14 lg:py-16">
-              <h2 id="spotlight" className="h-display lg:!text-[clamp(3.5rem,5.6vw,6rem)]">{spotlight.name}</h2>
-              <p className="mt-6 max-w-md text-lg leading-relaxed">{spotlight.short_description}</p>
-              <StockBadge status={spotlight.stock_status} className="mt-6" />
-              <div className="mt-8 grid gap-3 sm:flex">
-                <ContactButton product={{ id: spotlight.id, name: spotlight.name, slug: spotlight.slug, outOfStock: spotlight.stock_status === "out_of_stock" }} className="btn btn-primary min-h-14 px-8 text-base">Enquire</ContactButton>
-                <Link href={`/products/${spotlight.slug}`} className="btn btn-enquire min-h-14 px-8 text-base">View Details</Link>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      {spots.length > 0 && <section aria-labelledby="spotlight" className="paper"><Spotlight products={spots} /></section>}
 
       {s.featured && (
         <section aria-labelledby="featured" className="paper">
-          <div className={`wrap pb-20 lg:pb-32 ${spotlight ? "pt-10 lg:pt-20" : "pt-20 lg:pt-32"}`}>
+          <div className={`wrap pb-20 lg:pb-32 ${spots.length ? "pt-10 lg:pt-20" : "pt-20 lg:pt-32"}`}>
             <div className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between lg:mb-14">
               <div><h2 id="featured" className="h-section">{s.featured.heading}</h2>{s.featured.body && <p className="mt-4 max-w-xl leading-relaxed whitespace-pre-line">{s.featured.body}</p>}</div>
               {grid.length > 0 && <SmartLink href={s.featured.cta_href} label={s.featured.cta_label} className="inline-flex min-h-11 items-center self-start font-semibold text-white underline decoration-2 underline-offset-8 hover:text-electric sm:self-auto" />}
             </div>
-            {grid.length ? <ProductGrid products={grid} /> : <EmptyState title="Our catalogue is being prepared"><p>New products will appear here soon. Contact our team to ask about a specific accessory.</p><ContactButton /></EmptyState>}
+            {grid.length ? <ProductGrid products={grid} lead={grid.length === 5} /> : <EmptyState title="Our catalogue is being prepared"><p>New products will appear here soon. Contact our team to ask about a specific accessory.</p><ContactButton /></EmptyState>}
           </div>
         </section>
       )}
 
-      {s.sound && (exhausts.length > 0 || clips.length > 0) && (
-        <section aria-labelledby="sound" className="pt-20 lg:grid lg:grid-cols-[1.05fr_1fr] lg:pt-32">
-          <div className="flex flex-col px-5 sm:px-8 lg:py-16 lg:pr-16 lg:pl-[max(2rem,calc(50vw-38rem))]">
-            <h2 id="sound" className="h-display"><Lines text={s.sound.heading} /></h2>
-            {s.sound.body && <p className="mt-6 max-w-md leading-relaxed whitespace-pre-line">{s.sound.body}</p>}
-            <ul className="mt-10 mb-12 border-t border-carbon lg:mt-auto lg:mb-0 lg:pt-0">
-              {exhausts.map((p) => (
-                <li key={p.id} className="border-b border-carbon"><Link href={`/products/${p.slug}`} className="group flex min-h-16 items-center justify-between gap-4 py-3 font-heading text-xl leading-tight font-semibold text-white hover:text-electric">{p.name}<Arrow /></Link></li>
-              ))}
-            </ul>
-          </div>
-          <Photo media={soundPhoto} alt={soundPhoto?.alt ?? ""} sizes="(min-width: 1024px) 54vw, 100vw" className="aspect-square w-full object-cover lg:aspect-auto lg:h-[52rem]" />
+      {s.sound && clips.length > 0 && (
+        <section aria-labelledby="sound" className="py-20 lg:py-32">
+          <ExhaustClips clips={clips} link={exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline">See Exhaust Products</Link>}>
+            <h2 id="sound" className="h-display">{s.sound.heading}</h2>
+            {s.sound.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.sound.body}</p>}
+          </ExhaustClips>
         </section>
       )}
-      {s.sound && clips.length > 0 && (
-        <section aria-labelledby="clips" className="py-20 lg:py-32">
-          <ExhaustClips clips={clips} link={exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline">See Exhaust Products</Link>}>
-            <h2 id="clips" className="h-display">Hear It Before You Fit It.</h2>
-            <p className="mt-6 max-w-sm leading-relaxed">Real cars, real sound. Turn up your volume.</p>
-          </ExhaustClips>
+
+      {/* Stays off the page until the owner adds two real photos of the same car. */}
+      {s.transform?.media && before && (
+        <section aria-labelledby="transform" className="pb-20 lg:pb-32">
+          <div className="wrap mb-10"><h2 id="transform" className="h-display">{s.transform.heading}</h2>{s.transform.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.transform.body}</p>}</div>
+          <Compare before={before} after={s.transform.media} />
         </section>
       )}
 

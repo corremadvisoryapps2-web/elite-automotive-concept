@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { withLaunchContent } from "./launch-content";
 import { publicDb, publicDbLive } from "./supabase/public";
 import type { Category, Media, ProductCard, PublicReview, Section, SectionItem, Settings } from "./types";
 
@@ -15,8 +16,9 @@ export const getSettings = cache(async (): Promise<Settings> =>
 export const getSections = cache(async (page: "home" | "about" | "contact"): Promise<Record<string, Section>> => {
   const rows = must(await publicDb.from("page_sections").select("*, media(*)").eq("page", page).order("sort_order"));
   const sections = Object.fromEntries(rows.map((r) => [r.key, { ...r, items: r.items as SectionItem[] } as Section]));
-  return sections;
+  return page === "home" && process.env.VERCEL_ENV === "preview" ? withLaunchContent(sections) : sections;
 });
+export const getMedia = cache(async (id: string): Promise<Media | null> => must(await publicDb.from("media").select("*").eq("id", id).limit(1))[0] ?? null);
 
 export const getFaqs = cache(async () => must(await publicDb.from("faqs").select("id, question, answer").order("sort_order")));
 export const getPolicy = cache(async (slug: string) => must(await publicDb.from("policy_pages").select("*").eq("slug", slug).limit(1))[0] ?? null);
@@ -33,7 +35,7 @@ export const getCategories = cache(async () => {
 // ───────── Products ─────────
 const CARD = "id, name, slug, short_description, stock_status, is_universal, is_featured, is_new_arrival, display_price, rating_avg, rating_count, category_id, product_media(is_cover, sort_order, role, media(*))" as const;
 
-type CardRow = Omit<ProductCard, "categoryName" | "cover"> & {
+type CardRow = Omit<ProductCard, "categoryName" | "cover" | "second"> & {
   category_id: string | null;
   product_media: { is_cover: boolean; sort_order: number; role: string; media: Media | null }[];
 };
@@ -43,7 +45,10 @@ export const pickCover = (list: CardRow["product_media"]): Media | null => {
 };
 async function toCards(rows: CardRow[]): Promise<ProductCard[]> {
   const { byId } = await getCategories();
-  return rows.map(({ product_media, category_id, ...p }) => ({ ...p, categoryName: byId.get(category_id ?? "")?.name ?? "", cover: pickCover(product_media) }));
+  return rows.map(({ product_media, category_id, ...p }) => {
+    const cover = pickCover(product_media), second = pickCover(product_media.filter((m) => m.role === "photo" && m.media?.kind === "image" && m.media.id !== cover?.id));
+    return { ...p, categoryName: byId.get(category_id ?? "")?.name ?? "", cover, second };
+  });
 }
 
 export type CatalogueQuery = {
@@ -122,6 +127,16 @@ export async function getRelated(product: ProductDetail, limit = 4): Promise<Pro
   return [...found.values()].slice(0, limit);
 }
 
+/** Parts for the same car from other categories, for "Complete Your Build". Empty when the car is not known. */
+export async function getBuild(product: ProductDetail, limit = 4): Promise<ProductCard[]> {
+  const [car] = product.product_compatibility;
+  if (!car) return [];
+  const own = (await getCatalogue({ category: (await getCategories()).byId.get(product.category_id ?? "")?.slug, brand: car.car_brands.slug })).products.map((p) => p.id);
+  const same = (await getCatalogue({ brand: car.car_brands.slug, model: car.car_models?.slug, fit: "specific" })).products.filter((p) => p.id !== product.id);
+  const rest = same.filter((p) => !own.includes(p.id));
+  return [...rest, ...same.filter((p) => !rest.includes(p))].slice(0, limit);
+}
+
 /** The first `pages` pages together, for "show more". Each page is fetched, and cached, on its own. */
 export async function getCatalogueUpTo(query: CatalogueQuery, pages: number) {
   const parts = await Promise.all(Array.from({ length: pages }, (_, i) => getCatalogue({ ...query, page: i + 1 })));
@@ -178,21 +193,21 @@ export async function getLatestReviews(limit = 6): Promise<PublicReview[]> {
 }
 
 // ───────── Exhaust videos ─────────
-export type Clip = { id: string; title: string; media: Media; /** Worth listening to, not only watching. */ sound: boolean };
+export type Clip = { id: string; title: string; media: Media; /** Worth listening to, not only watching. */ sound: boolean; product: { id: string; name: string; slug: string } | null };
 /** The homepage's exhaust videos: its own first (kept in gallery_items), then the exhaust videos added to products. Sounds come before demonstrations. */
 export async function getExhaustClips(): Promise<Clip[]> {
   const [own, added, { tree }] = await Promise.all([
     publicDb.from("gallery_items").select("id, title, media:media!gallery_items_media_id_fkey(*), gallery_categories!inner(slug)").eq("gallery_categories.slug", "exhaust-sound").order("sort_order").order("created_at", { ascending: false }).limit(20).then(must),
-    publicDb.from("product_media").select("role, media(*), products(name, category_id)").neq("role", "photo").order("sort_order").limit(200).then(must),
+    publicDb.from("product_media").select("role, media(*), products(id, name, slug, category_id)").neq("role", "photo").order("sort_order").limit(200).then(must),
     getCategories(),
   ]);
   const range = tree.find((c) => c.slug === "exhaust-and-performance");
   const exhaustIds = new Set([range?.id, ...(range?.children.map((c) => c.id) ?? [])]);
   const isClip = (m: Media | null) => !!m && m.kind !== "image";
   return [
-    ...(own as unknown as { id: string; title: string; media: Media | null }[]).filter((i) => isClip(i.media)).map((i) => ({ id: i.id, title: i.title || i.media!.title, media: i.media!, sound: true })),
-    ...(added as unknown as { role: string; media: Media | null; products: { name: string; category_id: string } | null }[])
+    ...(own as unknown as { id: string; title: string; media: Media | null }[]).filter((i) => isClip(i.media)).map((i) => ({ id: i.id, title: i.title || i.media!.title, media: i.media!, sound: true, product: null })),
+    ...(added as unknown as { role: string; media: Media | null; products: { id: string; name: string; slug: string; category_id: string } | null }[])
       .filter((c) => c.products && isClip(c.media) && (c.role === "exhaust_sound" || exhaustIds.has(c.products.category_id)))
-      .map((c) => ({ id: c.media!.id, title: c.media!.title || c.products!.name, media: c.media!, sound: c.role === "exhaust_sound" })),
+      .map((c) => ({ id: c.media!.id, title: c.media!.title || c.products!.name, media: c.media!, sound: c.role === "exhaust_sound", product: { id: c.products!.id, name: c.products!.name, slug: c.products!.slug } })),
   ].filter((c, i, list) => list.findIndex((x) => x.media.id === c.media.id) === i).sort((a, b) => Number(b.sound) - Number(a.sound)).slice(0, 7);
 }
