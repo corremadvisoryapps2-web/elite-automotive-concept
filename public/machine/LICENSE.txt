@@ -1,0 +1,4 @@
+"Car Concept" by Khronos Group (based on a CC0 model by Unity Fan), CC BY 4.0.
+Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+Changes: logos, number plate and pedals removed, colours changed, fewer polygons, compressed.
+Applies to car.glb and the pictures in this folder.

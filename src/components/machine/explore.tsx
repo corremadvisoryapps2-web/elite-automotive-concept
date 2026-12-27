@@ -93,6 +93,7 @@ export function ExploreMachine({ parts }: { parts: MachinePart[] }) {
             </div>
           )}
           <p role="status" className="text-sm">{live ? "Drag the car to turn it." : mode === "failed" ? "3D could not start on this device. The pictures work the same way." : ""}</p>
+          <p className="w-full text-xs">Concept car for illustration. Adapted from <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">Car Concept</a> by Khronos Group, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">CC BY 4.0</a>.</p>
         </div>
       </div>
 
@@ -115,7 +116,7 @@ export function ExploreMachine({ parts }: { parts: MachinePart[] }) {
                 </li>
               ))}
             </ul>
-            <Link href={part.href} className="btn btn-primary mt-5 w-full">{part.count > part.products.length ? `See all ${part.count}` : "Explore this range"}<ArrowRight className="size-4" aria-hidden="true" /></Link>
+            <Link href={part.href} className="btn btn-primary mt-5 w-full">{part.categories.length === 1 && part.count > part.products.length ? `See all ${part.count}` : "Explore this range"}<ArrowRight className="size-4" aria-hidden="true" /></Link>
           </div>
         ) : (
           <ul className="flex flex-wrap gap-2 lg:block lg:border-t lg:border-carbon" aria-label="Parts of the car">

@@ -1,0 +1,143 @@
+# The Digital Automotive Showroom
+
+Redesign on the branch `feature/premium-automotive-experience`. Before and after pictures of the whole homepage are in `docs/showroom/`.
+
+## 1. Audit of the live website (27 December 2026)
+
+Method: every public page (about 140) opened at 360, 768 and 1366 px, axe-core on 360 and 1366, Lighthouse and a slowed-down phone profile, manual reading of every template. The basics were already sound: no sideways scroll, no broken pictures, no accessibility violations found by axe, Lighthouse 97 to 100. The problems were in the experience, not in the engineering.
+
+| # | Page | Evidence | Problem | Effect on the customer | Effect on the business | Severity | Resolution |
+|---|---|---|---|---|---|---|---|
+| 1 | Home | No way to start from a car | 104 products, and the only entry is by category | "Is there something for my car?" stays open | Visitors leave before asking | High | Find Your Fit, second on the page and in the menu |
+| 2 | Home | Category names only | Buyers who do not know terms such as diffuser or splitter cannot choose | Guessing | Fewer products seen | High | Explore the Machine |
+| 3 | Header | Search shows nothing until submitted | No feedback, no spelling help while typing | Extra page loads | Lost searches | High | Suggestions with photos from two letters |
+| 4 | Home | Headline printed over the photo | Flat first screen, like many templates | Weak first impression | Lower perceived value | Medium | Headline passes behind the car |
+| 5 | Home | Body kit shown as one photo | Nobody sees what the kit contains | Questions before enquiring | More work per enquiry | Medium | Spotlight with marked details |
+| 6 | Home | Two exhaust sections, one after the other | Repetition, long page | Scrolling fatigue | Fewer reach the contact section | Medium | One section with a waveform and Enquire |
+| 7 | Home | Videos without a link to the product | Interest leads nowhere | Has to search for it | Lost enquiry | Medium | Product link and Enquire under each video |
+| 8 | Product | All information open, one below the other | Long page on a phone | Hard to scan | Drop-off | Medium | Sections fold; the important ones start open |
+| 9 | Product | "You may also like" shows the same type of part | Someone with a spoiler is offered spoilers | No reason to continue | Smaller orders | Medium | Complete Your Build: other parts for the same car |
+| 10 | Cards | 57 products have more photos, cards show one | Must open each product | Slower choice | Fewer products seen | Low | Second photo on hover |
+| 11 | Menu | Text only | Nothing to look at | Reading instead of recognising | Lower use | Low | Category photos |
+| 12 | Product | No way back to earlier products | Repeats the search | Frustration | Lost comparison | Low | Recently viewed, kept on the visitor's device |
+| 13 | Admin | Spotlight could not be managed | Owner depends on a developer | None | Old content | Medium | Spotlight editor, before/after fields |
+
+## 2. Creative direction
+
+**Idea:** a showroom at night. The room is black, the car is lit, and white "plinths" carry the products. Dark and off-white sections alternate, so the eye rests.
+
+- **Colour:** #050505 room, #14181D and #252B32 surfaces, #ECEDED plinths, #00B4E6 only for actions and chosen things, #006B9E for the two invitation bands, #D32F35 for the gift offer and small marks.
+- **Type:** Barlow Condensed for headlines (up to 12% of the screen width), Inter for reading. Sentence case except in headlines.
+- **Material:** a carbon-fibre weave appears once, on the panel beside the car. Nowhere else.
+- **Layout:** left-aligned, off-centre, photos reach the edge of the screen.
+- **Motion:** the headline drifts slowly behind the car, slides fade, the 3D car turns. Everything stops for visitors who ask their device for less movement.
+- Tokens and utilities: `src/app/globals.css`. Components: `src/components/home`, `machine`, `site`.
+
+**Homepage order:** first screen (3 slides), trust strip, Find Your Fit, Explore the Machine, Instagram, gift and warranty, categories, spotlight, featured products, exhaust sound, before and after (hidden), new arrivals, reviews, contact, map.
+
+### Where the brief was not followed literally, and why
+- **Gallery:** stays removed, as the owner decided.
+- **Three slides changing every 4 seconds, no visible controls:** kept, as the owner asked.
+- **1,000+ orders, full COD:** newer facts are used (1,200+, partial COD).
+- **Tyre accessories on the car:** prepared, but hidden until such a product is published.
+- **Before and after:** built, and hidden until two real photos of the same car exist.
+- **360-degree product view:** not built. There are no suitable photos, and it must not be faked.
+- **No personal quotes:** the reviews section uses the real Google rating and video only.
+
+## 3. Interactive car
+- Starts as pictures made from the same 3D model, so it works without 3D support and costs little data. The 3D file (0.8 MB) and its viewer load only after "Turn it in 3D".
+- Front, side and rear views, 12 parts with published products, 4 paint colours, drag or arrow keys.
+- Every part lists real products with Enquire. A part without products disappears by itself.
+- Licence: "Car Concept" by Khronos Group, CC BY 4.0, changed. The credit under the car is required. No cost.
+- To change parts: `src/components/machine/parts.ts`.
+
+## 4. Test cases
+
+Automated in `tests/e2e/run.mjs`, with a real browser and a local copy of the database. No live data was written. "Pass" means passed in the last complete run.
+
+| ID | Module | Scenario | Expected | Result | Severity if broken |
+|---|---|---|---|---|---|
+| S-01 | Find Your Fit | Brand, model, year, category at 1280 and 360 px | Matching address and products | Pass | High |
+| S-02 | Find Your Fit | Change brand after choosing a model | Model is cleared | Pass | Medium |
+| S-03 | Find Your Fit | Any car / not listed | Universal parts / contact options | Pass | High |
+| S-04 | Car explorer | Open every part | Real products, working link | Pass | High |
+| S-05 | Car explorer | Enquire from a part | Popup names that product | Pass | High |
+| S-06 | Car explorer | Page load | 3D file is not downloaded | Pass | Medium |
+| S-07 | Car explorer | Start 3D, drag, change paint | Car turns, colour changes | Pass | Medium |
+| S-08 | Car explorer | Device without 3D | Clear message, pictures still work | Pass | High |
+| S-09 | Spotlight | Change detail and product | Photo, name and enquiry follow | Pass | Medium |
+| S-10 | Search | "exaust", nonsense, "spoil" + Enter | Suggestions, clear message, results | Pass | High |
+| S-11 | Search | Code typed as a search | Handled as text | Pass | High |
+| S-12 | Product | Complete Your Build, Recently viewed, folding | Right car, right history | Pass | Medium |
+| S-13 | Before/after | One photo only, then two | Hidden, then shown | Pass | High |
+| S-14 | Admin | Remove a spotlight product, add a marker | Website follows | Pass | High |
+| R-01 to R-49 | Everything built earlier | Regression: catalogue, contact, login, roles, uploads, reviews, videos, policies, phone sizes | Unchanged | Pass | High |
+
+**Defects found and fixed while testing**
+1. The "before" photo would have been invisible to visitors, because the database only allowed photos linked in the usual way. Fixed in the migration.
+2. "See all 13" steering wheels led to a page with a different number. The count now appears only when it matches.
+3. The car list touched the headline at 1024 px. Fixed.
+4. On very wide screens too much of "STOCK." disappeared behind the car. Fixed; checked at six window sizes.
+5. "Just Landed" could show a single product in a wide empty row. The newest products now fill it.
+6. An out-of-stock product could fill a featured place. Excluded.
+
+## 5. Simulated customers
+
+These are scripted journeys, not real people. They ran on the redesign with the real catalogue, read only.
+
+| Customer | Device | Journey | Taps until the message is ready | Outcome |
+|---|---|---|---|---|
+| Lamborghini Urus owner | Phone | Find Your Fit, brand, Enquire | 4 | Body kit is the first result; WhatsApp message names it |
+| Polo owner who wants sound | Phone | Hears the exhaust, opens the range, Enquire | 3 | Video starts silent, sound after a tap |
+| Swift owner who wants a steering wheel | Laptop | Car explorer, steering wheels | 2 to the range | Found defect 2 above |
+| Dealer | Desktop | Menu, dual-tip exhausts, Contact | 3 | 10 products on one page |
+| First-time buyer | Phone | Looks for proof | 0 | Orders, COD, Google rating, address and three policies found |
+| Keyboard only | Laptop | Search, product, Contact | Keys only | Works; focus returns to the button after the popup |
+
+From any product card, the WhatsApp message is two taps away.
+
+## 6. Accessibility and security
+- axe-core: 222 page visits at three widths, 0 violations. Also 0 with the car panel, the menu and the search open.
+- Markers on the car have names and a list with the same choices beside them. Sliders, videos and folding sections work with the keyboard.
+- Automatic checks find only part of all problems. A test with a screen-reader user is still worthwhile.
+- Security (read only): private tables refuse visitors, security headers present, 0 known vulnerabilities in the packages the website uses. The content policy now also allows WebAssembly, which the 3D file format needs.
+- **Open:** the Supabase secret key was shared in the past and should still be replaced.
+
+## 7. Speed
+@@PERF@@
+
+## 8. Analytics
+Steps towards an enquiry are sent to Google Analytics, only if an ID is set in Settings and the visitor agreed: `search`, `find_your_fit`, `machine_part`, `machine_3d`, `spotlight`, `clip_sound`, `enquire_open`, `contact_click`. No names, numbers or messages. The admin dashboard keeps counting visits, product views and contact clicks as before.
+
+## 9. Scorecard
+
+Own judgement, not a measurement. The missing points need real material, listed below.
+
+| Area | Before | After | What is still missing |
+|---|---|---|---|
+| First impression | 74 | 90 | A professional photo of a car fitted by the business |
+| Finding the right part | 62 | 88 | Compatible cars for more products (8 brands today) |
+| Product presentation | 66 | 80 | Better photos, more specifications |
+| Path to an enquiry | 78 | 90 | Business hours |
+| Trust | 74 | 78 | Written customer reviews, before/after photos |
+| Phone use | 82 | 89 | A test on real phones |
+| Accessibility | 90 | 92 | A test with real users |
+| Speed | 95 | 95 | |
+| Managing content | 78 | 87 | |
+| **Average** | **78** | **88** | |
+
+## 10. Going live
+1. Owner approves the preview.
+2. Run `supabase/migrations/20261227000005_showroom.sql` on the live database (adds one section, changes texts and order, one rule for photos; deletes nothing).
+3. Merge the branch into `main`. Vercel publishes it within about two minutes.
+4. Delete `src/lib/launch-content.ts` and its use in `src/lib/data.ts` (it feeds only previews).
+5. To go back: use "Instant Rollback" in Vercel. The older version works with the changed database, except that the button "Find Your Fit" then has no target.
+
+Previews read the live catalogue but have no secret key, so they cannot change anything. The admin panel and review form therefore do not work on a preview.
+
+## 11. Material that would help most
+1. Before and after photos of the same car, from the same place.
+2. Exhaust recordings with the name of the product.
+3. Photos of fitted products from Indian customers, with permission.
+4. Which cars each product fits.
+5. Business hours, and whether the valvetronic warranty covers the whole kit.
