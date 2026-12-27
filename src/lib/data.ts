@@ -72,10 +72,9 @@ export async function getFeatured(limit = 8): Promise<ProductCard[]> {
   return toCards(must(await publicDb.from("products").select(CARD).eq("is_featured", true).order("featured_order").order("published_at", { ascending: false }).limit(limit)) as CardRow[]);
 }
 
-/** Four exhausts covered by the valvetronic warranty, for the homepage. Every other one by name, so more than one brand and shape appears. */
-export async function getValvetronic(): Promise<ProductCard[]> {
-  const rows = must(await publicDb.from("products").select(CARD).ilike("name", "%valvetronic exhaust%").order("name").limit(8)) as CardRow[];
-  return toCards((rows.length < 8 ? rows : rows.filter((_, i) => i % 2)).slice(0, 4));
+/** Exhausts covered by the valvetronic warranty, for the homepage. */
+export async function getValvetronic(limit = 8): Promise<ProductCard[]> {
+  return toCards(must(await publicDb.from("products").select(CARD).ilike("name", "%valvetronic exhaust%").order("name").limit(limit)) as CardRow[]);
 }
 
 const DETAIL = `id, name, sku, slug, category_id, short_description, description, material, colour, finish, dimensions, package_contents,
