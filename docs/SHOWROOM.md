@@ -104,7 +104,17 @@ From any product card, the WhatsApp message is two taps away.
 - **Open:** the Supabase secret key was shared in the past and should still be replaced.
 
 ## 7. Speed
-@@PERF@@
+Lighthouse, phone profile, one run each, live website against the preview on Vercel. Lab figures, not visitors' real experience.
+
+| Page | | Performance | Accessibility | LCP (goal 2.5 s) | Blocking time | CLS (goal 0.1) | Size |
+|---|---|---|---|---|---|---|---|
+| Home | before | 99 | 100 | 1.6 s | 98 ms | 0 | 993 KB |
+| Home | after | 97 | 100 | 1.8 s | 172 ms | 0 | 869 KB |
+| Product | before | 97 | 100 | 2.5 s | 78 ms | 0 | 926 KB |
+| Product | after | 99 | 100 | 1.9 s | 74 ms | 0 | 1160 KB |
+
+The homepage does more and is slightly slower than before, well inside the goals. Slowest reaction to a tap in the car section (pictures): 40 ms on desktop size, 24 ms on phone size, without a slowed-down processor; the goal is 200 ms.
+On the preview, Lighthouse shows 92 for best practices and 61 for SEO. The causes exist only there: Vercel's comment toolbar is blocked by the content policy, and Vercel hides previews from Google. Measure both again after going live.
 
 ## 8. Analytics
 Steps towards an enquiry are sent to Google Analytics, only if an ID is set in Settings and the visitor agreed: `search`, `find_your_fit`, `machine_part`, `machine_3d`, `spotlight`, `clip_sound`, `enquire_open`, `contact_click`. No names, numbers or messages. The admin dashboard keeps counting visits, product views and contact clicks as before.
