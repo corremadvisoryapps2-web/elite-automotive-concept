@@ -6,12 +6,12 @@ import { JsonLd } from "./json-ld";
 export function Breadcrumbs({ trail }: { trail: { name: string; href: string }[] }) {
   const all = [{ name: "Home", href: "/" }, ...trail];
   return (
-    <nav aria-label="Breadcrumb" className="wrap pt-6">
-      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+    <nav aria-label="Breadcrumb" className="wrap pt-3 sm:pt-5">
+      <ol className="flex items-center gap-x-1.5 overflow-x-auto text-sm whitespace-nowrap [scrollbar-width:none] sm:flex-wrap">
         {all.map((c, i) => (
-          <li key={c.href} className="flex items-center gap-1.5">
+          <li key={c.href} className="flex shrink-0 items-center gap-1.5">
             {i > 0 && <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />}
-            {i === all.length - 1 ? <span aria-current="page" className="text-white">{c.name}</span> : <Link href={c.href} className="py-1 hover:text-electric">{c.name}</Link>}
+            {i === all.length - 1 ? <span aria-current="page" className="text-white">{c.name}</span> : <Link href={c.href} className="inline-flex min-h-11 items-center hover:text-electric sm:min-h-8">{c.name}</Link>}
           </li>
         ))}
       </ol>

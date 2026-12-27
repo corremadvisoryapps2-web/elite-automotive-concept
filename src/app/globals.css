@@ -41,14 +41,19 @@
   ::selection { background: var(--color-electric); color: #050505; }
 }
 
+/* A phone held sideways */
+@custom-variant flat (@media (max-height: 31rem) and (min-width: 35rem) and (max-width: 63.99rem));
+
 @utility wrap { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
 
 /* Section spacing and headings */
 @utility section { @apply py-16 sm:py-24; }
 @utility h-section { @apply font-heading text-5xl leading-[0.92] font-bold uppercase sm:text-6xl; }
 @utility h-page { @apply font-heading text-6xl leading-[0.9] font-bold uppercase sm:text-7xl; }
+/* One line that visitors swipe sideways on phones, up to the edge of the screen */
+@utility swipe { @apply -mx-5 flex snap-x gap-2 overflow-x-auto px-5 [scrollbar-width:none]; scroll-padding-inline: 1.25rem; & > * { @apply shrink-0 snap-start; } }
 /* Oversized homepage headline */
-@utility h-display { @apply font-heading font-bold uppercase; font-size: clamp(3.25rem, 7.4vw, 7rem); line-height: 0.88; letter-spacing: -0.01em; }
+@utility h-display { @apply font-heading font-bold uppercase; font-size: clamp(3rem, 7.4vw, 7rem); line-height: 0.88; letter-spacing: -0.01em; }
 
 /* Buttons */
 @utility btn {

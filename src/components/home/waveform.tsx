@@ -18,13 +18,13 @@ export function Waveform({ clip, title, peaks }: { clip: string; title: string; 
   const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   return (
     <div>
-      <div className="relative h-20 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-electric">
+      <div className="relative h-16 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-electric">
         <div aria-hidden="true" className="flex h-full items-center gap-[2px]">
           {peaks ? peaks.map((p, i) => <span key={i} className={`min-w-0 flex-1 ${i / peaks.length < done ? "bg-electric" : "bg-edge"}`} style={{ height: `${p}%` }} />) : <span className="h-1 w-full bg-edge"><span className="block h-full bg-electric" style={{ width: `${done * 100}%` }} /></span>}
         </div>
         <input type="range" min={0} max={length || 1} step={0.1} value={Math.min(t, length || 1)} onChange={(e) => { const v = video(); if (v) v.currentTime = Number(e.target.value); }} aria-label={`Position in ${title}`} aria-valuetext={`${time(t)} of ${time(length)}`} className="absolute inset-0 size-full cursor-pointer opacity-0" />
       </div>
-      <p className="mt-2 flex justify-between gap-4 text-sm"><span className="font-semibold text-white">{title}</span>{length > 0 && <span className="whitespace-nowrap tabular-nums">{time(t)} / {time(length)}</span>}</p>
+      <p className="mt-2 flex justify-between gap-4 text-sm"><span className="font-semibold text-white">{title}</span><span className={`whitespace-nowrap tabular-nums ${length ? "" : "invisible"}`}>{time(t)} / {time(length)}</span></p>
     </div>
   );
 }

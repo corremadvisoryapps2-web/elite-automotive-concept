@@ -12,21 +12,21 @@ export const POLICIES = [
 
 function Column({ title, links }: { title: string; links: readonly (readonly [string, string])[] }) {
   return (
-    <nav aria-label={title}>
+    <nav aria-label={title} className="max-lg:first-of-type:row-span-2">
       <h2 className="font-heading text-lg font-bold">{title}</h2>
-      <ul className="mt-2">{links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1.5 text-sm hover:text-electric">{label}</Link></li>)}</ul>
+      <ul className="mt-2">{links.map(([href, label]) => <li key={href}><Link href={href} className="flex min-h-10 items-center text-sm leading-snug hover:text-electric lg:min-h-8">{label}</Link></li>)}</ul>
     </nav>
   );
 }
 
 export function Footer({ settings: s, categories, logo }: { settings: Settings; categories: CategoryNode[]; logo: { src: string; width: number; height: number } }) {
   const social = s.social_links as { label: string; url: string }[];
-  const row = "flex min-h-9 items-center text-sm hover:text-electric";
+  const row = "flex min-h-11 lg:min-h-9 items-center text-sm hover:text-electric";
   return (
     <footer className="bg-midnight">
-      <div className="wrap grid gap-12 pt-16 pb-12 lg:grid-cols-[1fr_1.3fr] lg:pt-24">
-        <LogoImage logo={logo} name={s.company_name} className="h-24 max-w-full object-contain object-left lg:h-32" />
-        <div className="grid gap-8 sm:grid-cols-2">
+      <div className="wrap grid gap-8 pt-12 pb-8 lg:grid-cols-[1fr_1.3fr] lg:pt-24">
+        <LogoImage logo={logo} name={s.company_name} className="h-20 max-w-full object-contain object-left lg:h-32" />
+        <div className="grid gap-4 sm:grid-cols-2 sm:gap-8">
           <div>
             {s.phone_number && <a className="font-heading text-3xl leading-none font-bold text-white hover:text-electric" href={telUrl(s.phone_number)}>{formatPhone(s.phone_number)}</a>}
             {s.email && <a className={`${row} mt-2 break-all`} href={`mailto:${s.email}`}>{s.email}</a>}
@@ -40,7 +40,7 @@ export function Footer({ settings: s, categories, logo }: { settings: Settings; 
           </div>
         </div>
       </div>
-      <div className="wrap"><div className="grid grid-cols-2 gap-10 border-t border-carbon py-12 lg:grid-cols-4">
+      <div className="wrap"><div className="grid grid-cols-2 gap-x-6 gap-y-8 border-t border-carbon py-9 lg:gap-10 lg:py-12 lg:grid-cols-4">
         <p className="col-span-2 max-w-sm text-sm leading-relaxed lg:col-span-1">{s.footer_description}</p>
         <Column title="Explore" links={[["/", "Home"], ["/products", "All Products"], ["/new-arrivals", "New Arrivals"], ["/about", "About Us"], ["/contact", "Contact Us"], ["/faq", "FAQs"]]} />
         <Column title="Categories" links={categories.flatMap((c) => [[`/category/${c.slug}`, c.name] as const])} />

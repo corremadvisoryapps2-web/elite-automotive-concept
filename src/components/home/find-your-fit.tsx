@@ -44,10 +44,10 @@ export function FindYourFit({ vehicles, categories, label }: { vehicles: Vehicle
           {categories.map((c) => <optgroup key={c.slug} label={c.name}><option value={c.slug}>All {c.name}</option>{c.children.map((s) => <option key={s.slug} value={`${c.slug}/${s.slug}`}>{s.name}</option>)}</optgroup>)}
         </Pick>
       </div>
-      <div className="mt-8 flex flex-col gap-x-6 gap-y-3 sm:flex-row sm:flex-wrap sm:items-center lg:mt-10">
-        <button className="btn btn-primary min-h-14 px-8 text-base">{label}<ArrowRight className="size-5" aria-hidden="true" /></button>
-        <button type="button" onClick={() => { emit("find_your_fit", { universal: true }); router.push("/products?fit=universal"); }} className="btn btn-enquire min-h-14 px-8 text-base">Parts for any car</button>
-        <ContactButton className="min-h-11 text-left font-semibold text-white underline underline-offset-4 hover:text-electric">My car is not listed</ContactButton>
+      <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-2 sm:flex sm:flex-row sm:gap-x-6 sm:flex-wrap sm:items-center lg:mt-10">
+        <button className="btn btn-primary min-h-14 !px-2 text-sm whitespace-nowrap min-[23rem]:text-base sm:!px-8">{label}<ArrowRight className="size-5" aria-hidden="true" /></button>
+        <button type="button" onClick={() => { emit("find_your_fit", { universal: true }); router.push("/products?fit=universal"); }} className="btn btn-enquire min-h-14 !px-2 text-sm whitespace-nowrap min-[23rem]:text-base sm:!px-8">Parts for any car</button>
+        <ContactButton className="col-span-2 min-h-11 justify-self-start text-left font-semibold text-white underline underline-offset-4 hover:text-electric">My car is not listed</ContactButton>
       </div>
     </form>
   );

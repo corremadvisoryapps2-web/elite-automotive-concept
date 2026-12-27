@@ -26,10 +26,10 @@ export function Spotlight({ products }: { products: SpotlightProduct[] }) {
           </button>
         ))}
       </div>
-      <div className="flex flex-col px-5 py-10 sm:px-8 lg:px-14 lg:py-14">
+      <div className="flex flex-col px-5 pt-6 pb-10 sm:px-8 lg:px-14 lg:py-14">
         {products.length > 1 && (
-          <div role="group" aria-label="Spotlight products" className="-mx-1 mb-8 flex flex-wrap gap-x-6 lg:mb-auto">
-            {products.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => open(i)} className={`mx-1 min-h-11 border-b-[3px] font-heading text-xl font-semibold uppercase transition-colors ${i === at ? "border-racing text-white" : "border-transparent text-silver hover:text-white"}`}>{x.tab}</button>)}
+          <div role="group" aria-label="Spotlight products" className="swipe mb-7 !gap-x-6 sm:mx-0 sm:flex-wrap sm:px-0 lg:mb-auto">
+            {products.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => open(i)} className={`min-h-11 border-b-[3px] whitespace-nowrap font-heading text-xl font-semibold uppercase transition-colors ${i === at ? "border-racing text-white" : "border-transparent text-silver hover:text-white"}`}>{x.tab}</button>)}
           </div>
         )}
         <h2 id="spotlight" className="h-display lg:mt-10 lg:!text-[clamp(3rem,4.9vw,5.25rem)]">{p.name}</h2>
@@ -44,9 +44,9 @@ export function Spotlight({ products }: { products: SpotlightProduct[] }) {
           </ul>
         )}
         <StockBadge status={p.stock} className="mt-6" />
-        <div className="mt-6 grid gap-3 sm:flex">
-          <ContactButton product={{ id: p.id, name: p.name, slug: p.slug, outOfStock: p.stock === "out_of_stock" }} className="btn btn-primary min-h-14 px-8 text-base">Enquire</ContactButton>
-          <Link href={`/products/${p.slug}`} className="btn btn-enquire min-h-14 px-8 text-base">View Details</Link>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:flex">
+          <ContactButton product={{ id: p.id, name: p.name, slug: p.slug, outOfStock: p.stock === "out_of_stock" }} className="btn btn-primary min-h-14 !px-3 sm:!px-8 text-base">Enquire</ContactButton>
+          <Link href={`/products/${p.slug}`} className="btn btn-enquire min-h-14 !px-3 sm:!px-8 text-base">View Details</Link>
         </div>
       </div>
     </div>

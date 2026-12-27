@@ -52,7 +52,7 @@ export function ExploreMachine({ parts }: { parts: MachinePart[] }) {
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]">
-      <div className="-mt-8 min-w-0 sm:-mt-10 lg:-mt-20">
+      <div className="-mt-14 min-w-0 sm:-mt-10 lg:-mt-20">
         <div role="group" aria-label={live ? "3D car. Drag to turn it, or use the arrow keys." : "Car with parts to choose"} tabIndex={live ? 0 : undefined}
           className={`relative mx-auto aspect-square w-full select-none sm:aspect-video ${live ? "cursor-grab touch-pan-y active:cursor-grabbing" : ""}`}
           onKeyDown={(e) => { const d = { ArrowLeft: -20, ArrowRight: 20 }[e.key]; if (d && live && e.target === e.currentTarget) { e.preventDefault(); machine.current?.turn(-d, 0); } }}
@@ -81,23 +81,23 @@ export function ExploreMachine({ parts }: { parts: MachinePart[] }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 relative z-10 -mt-10 px-5 sm:mt-0 sm:px-8 lg:-mt-4">
+        <div className="relative z-10 -mt-14 flex flex-wrap items-center gap-x-2 gap-y-3 px-5 sm:mt-0 sm:gap-x-5 sm:px-8 lg:-mt-4">
           <div role="group" aria-label="Side of the car" className="flex border border-edge">
-            {ORDER.map((v) => <button key={v} type="button" aria-pressed={v === view} onClick={() => show(v)} className={`min-h-11 px-4 font-heading text-lg font-semibold uppercase transition-colors sm:px-6 ${v === view ? "bg-white text-midnight" : "text-white hover:text-electric"}`}>{VIEWS[v].label}</button>)}
+            {ORDER.map((v) => <button key={v} type="button" aria-pressed={v === view} onClick={() => show(v)} className={`min-h-11 px-3 font-heading text-lg font-semibold uppercase transition-colors sm:px-6 ${v === view ? "bg-white text-midnight" : "text-white hover:text-electric"}`}>{VIEWS[v].label}</button>)}
           </div>
-          {!live && <button type="button" onClick={start} disabled={mode === "loading"} className="btn btn-outline"><Move3d className="size-5" aria-hidden="true" />{mode === "loading" ? "Loading 3D car" : "Turn it in 3D"}</button>}
+          {!live && <button type="button" onClick={start} disabled={mode === "loading"} className="btn btn-outline !px-3 sm:!px-5"><Move3d className="size-5" aria-hidden="true" />{mode === "loading" ? "Loading 3D car" : "Turn it in 3D"}</button>}
           {live && (
             <div role="group" aria-label="Paint colour" className="flex items-center gap-1">
               {PAINTS.map((c) => <button key={c.key} type="button" aria-pressed={paint === c.key} aria-label={`${c.name} paint`} onClick={() => { setPaint(c.key); machine.current?.paint(c.colour); }} className="grid size-11 place-items-center"><span className={`block size-7 rounded-full border-2 ${paint === c.key ? "border-electric" : "border-edge"}`} style={{ background: c.colour }} /></button>)}
               <button type="button" onClick={() => machine.current?.view(view)} aria-label="Turn the car back" className="grid size-11 place-items-center text-silver hover:text-white"><RotateCcw className="size-5" aria-hidden="true" /></button>
             </div>
           )}
-          <p role="status" className="text-sm">{live ? "Drag the car to turn it." : mode === "failed" ? "3D could not start on this device. The pictures work the same way." : ""}</p>
+          <p role="status" className="text-sm empty:hidden">{live ? "Drag the car to turn it." : mode === "failed" ? "3D could not start on this device. The pictures work the same way." : ""}</p>
           <p className="w-full text-xs">Concept car for illustration. Adapted from <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">Car Concept</a> by Khronos Group, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">CC BY 4.0</a>.</p>
         </div>
       </div>
 
-      <div ref={panel} className="px-5 pt-8 sm:px-8 lg:pt-4 lg:pr-8 lg:pl-0" aria-live="polite">
+      <div ref={panel} className="px-5 pt-6 sm:px-8 lg:pt-4 lg:pr-8 lg:pl-0" aria-live="polite">
         {part ? (
           <div key={part.key} className="weave animate-[rise_.3s_ease-out] border-t-4 border-electric p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
@@ -110,7 +110,7 @@ export function ExploreMachine({ parts }: { parts: MachinePart[] }) {
                 <li key={p.id} className="flex items-center gap-3 py-3">
                   <Link href={`/products/${p.slug}`} className="group flex min-w-0 flex-1 items-center gap-3">
                     {p.photo ? <img src={p.photo} alt="" width={64} height={64} loading="lazy" className="size-16 shrink-0 object-cover" /> : <span className="size-16 shrink-0 bg-carbon" />}
-                    <span className="line-clamp-2 font-semibold text-white group-hover:text-electric">{p.name}</span>
+                    <span className="line-clamp-3 leading-snug font-semibold sm:line-clamp-2 text-white group-hover:text-electric">{p.name}</span>
                   </Link>
                   <ContactButton product={p} className="btn btn-outline shrink-0 !px-3">Enquire<span className="sr-only"> about {p.name}</span></ContactButton>
                 </li>
@@ -119,7 +119,7 @@ export function ExploreMachine({ parts }: { parts: MachinePart[] }) {
             <Link href={part.href} className="btn btn-primary mt-5 w-full">{part.categories.length === 1 && part.count > part.products.length ? `See all ${part.count}` : "Explore this range"}<ArrowRight className="size-4" aria-hidden="true" /></Link>
           </div>
         ) : (
-          <ul className="flex flex-wrap gap-2 lg:block lg:border-t lg:border-carbon" aria-label="Parts of the car">
+          <ul className="swipe sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 lg:block lg:border-t lg:border-carbon" aria-label="Parts of the car">
             {parts.map((p) => (
               <li key={p.key} className="lg:border-b lg:border-carbon">
                 <button type="button" onClick={() => pick(p)} className="flex min-h-11 items-center justify-between gap-4 border border-edge px-3.5 text-left text-sm font-medium text-white hover:text-electric lg:w-full lg:border-0 lg:px-0 lg:font-heading lg:text-xl lg:font-semibold">{p.name}<span className="hidden text-base font-normal text-silver lg:block">{p.count}</span></button>

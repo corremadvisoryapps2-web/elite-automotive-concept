@@ -88,7 +88,7 @@ export function Catalogue({ values: loaded, categories, vehicles, lockedCategory
           <p role="status" className="hidden flex-1 text-sm sm:block">{filtering ? "Updating…" : things(total)}</p>
           <div className="relative flex-1 sm:flex-none">
             <label htmlFor="sort" className="sr-only">Sort by</label>
-            <select id="sort" className="field appearance-none pr-10 text-sm sm:!w-48" value={values.sort ?? "newest"} onChange={(e) => apply({ sort: e.target.value })}>
+            <select id="sort" className="field appearance-none pr-10 lg:text-sm sm:!w-48" value={values.sort ?? "newest"} onChange={(e) => apply({ sort: e.target.value })}>
               {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
             <ChevronDown className="pointer-events-none absolute top-3.5 right-3 size-4 text-white" aria-hidden="true" />
@@ -177,7 +177,7 @@ function Fields({ values, apply, categories, vehicles, hideNew }: { values: Filt
   const select = (name: "brand" | "model" | "year", label: string, empty: string, options: [string, string][], reset: FilterValues = {}) => (
     <div className="relative">
       <label htmlFor={id + name} className="sr-only">{label}</label>
-      <select id={id + name} className="field appearance-none truncate pr-9 text-sm" value={values[name] ?? ""} onChange={(e) => apply({ ...reset, [name]: e.target.value })}>
+      <select id={id + name} className="field appearance-none truncate pr-9 lg:text-sm" value={values[name] ?? ""} onChange={(e) => apply({ ...reset, [name]: e.target.value })}>
         <option value="">{empty}</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
       <ChevronDown className="pointer-events-none absolute top-3.5 right-3 size-4 text-white" aria-hidden="true" />

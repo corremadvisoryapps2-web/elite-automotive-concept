@@ -34,13 +34,13 @@ export const metadata: Metadata = pageMeta({
 
 // Where each main category sits in the offset photo layout. Extra categories continue the last row.
 const TILE = [
-  { box: "order-1 col-span-2 -mx-5 sm:-mx-8 lg:mr-[min(-2rem,calc(38rem-50vw))] lg:ml-0 lg:col-start-6 lg:col-end-13 lg:row-span-2 lg:row-start-1", photo: "aspect-4/5 sm:aspect-3/2 lg:aspect-auto lg:h-full lg:min-h-[44rem]", sizes: "(min-width: 1024px) 62vw, 100vw" },
-  { box: "order-2 col-span-2 lg:col-start-1 lg:col-end-5 lg:row-span-2 lg:row-start-2", photo: "aspect-3/2 lg:aspect-4/5", sizes: "(min-width: 1024px) 33vw, 100vw" },
+  { box: "order-1 col-span-2 -mx-5 sm:-mx-8 lg:mr-[min(-2rem,calc(38rem-50vw))] lg:ml-0 lg:col-start-6 lg:col-end-13 lg:row-span-2 lg:row-start-1", photo: "aspect-square sm:aspect-3/2 lg:aspect-auto lg:h-full lg:min-h-[44rem]", sizes: "(min-width: 1024px) 62vw, 100vw" },
+  { box: "order-2 lg:col-start-1 lg:col-end-5 lg:row-span-2 lg:row-start-2", photo: "aspect-square sm:aspect-3/2 lg:aspect-4/5", sizes: "(min-width: 1024px) 33vw, 50vw" },
   { box: "order-3 lg:col-start-6 lg:col-end-10 lg:row-start-3 lg:mt-6", photo: "aspect-4/5 lg:aspect-4/3", sizes: "(min-width: 1024px) 33vw, 50vw" },
   { box: "order-4 lg:col-start-10 lg:col-end-13 lg:row-start-3 lg:mt-6", photo: "aspect-4/5 lg:aspect-square", sizes: "(min-width: 1024px) 25vw, 50vw" },
 ];
-/** The third of exactly three fills the row on its own. */
-const THIRD = { box: "order-3 col-span-2 lg:col-start-6 lg:col-end-13 lg:row-start-3 lg:mt-6", photo: "aspect-3/2 lg:aspect-21/9", sizes: "(min-width: 1024px) 60vw, 100vw" };
+/** The third of exactly three fills the rest of the row on wide screens. */
+const THIRD = { box: "order-3 lg:col-start-6 lg:col-end-13 lg:row-start-3 lg:mt-6", photo: "aspect-square sm:aspect-3/2 lg:aspect-21/9", sizes: "(min-width: 1024px) 60vw, 50vw" };
 const MORE = { box: "order-5 lg:col-span-4", photo: "aspect-4/5 lg:aspect-4/3", sizes: "(min-width: 1024px) 33vw, 50vw" };
 /** First-screen photos with a matching cut-out of the car, so the headline can pass behind it. */
 const CUTOUT: Record<string, string> = { "/catalogue/urus-hero": "/catalogue/urus-hero-front.webp" };
@@ -52,13 +52,13 @@ function HeroText({ section: s, main, layered, children }: { section: Section; m
   return (
     <>
       {children}
-      <div className="mx-auto w-full max-w-[100rem] px-5 pt-40 pb-8 sm:px-8 lg:pb-12">
-        <H className="font-heading text-[clamp(2.4rem,13.4vw,7rem)] leading-[0.84] font-bold tracking-[-0.015em] whitespace-pre-line uppercase lg:text-[min(9.4vw,18svh)]">{layered && others.length ? <><span className="hero-behind lg:absolute lg:top-22 lg:left-(--edge) lg:-z-2 lg:text-[min(calc((56vw-var(--edge))/5.1),24svh)]">{first}</span>{"\n"}{others.join("\n")}</> : s.heading}</H>
-        <div className="mt-6 flex flex-col gap-6 lg:mt-8 lg:flex-row lg:items-center lg:justify-between">
+      <div className="mx-auto w-full max-w-[100rem] px-5 pt-40 pb-8 sm:px-8 flat:pt-22 flat:pb-5 lg:pb-12">
+        <H className="font-heading text-[clamp(2.4rem,13.4vw,7rem)] leading-[0.84] font-bold tracking-[-0.015em] whitespace-pre-line uppercase flat:text-[20svh] lg:text-[min(9.4vw,18svh)]">{layered && others.length ? <><span className="hero-behind lg:absolute lg:top-22 lg:left-(--edge) lg:-z-2 lg:text-[min(calc((56vw-var(--edge))/5.1),24svh)]">{first}</span>{"\n"}{others.join("\n")}</> : s.heading}</H>
+        <div className="mt-6 flex flex-col gap-6 flat:mt-4 flat:flex-row flat:items-center flat:justify-between lg:mt-8 lg:flex-row lg:items-center lg:justify-between">
           <p className={`max-w-md whitespace-pre-line text-white ${main ? "leading-relaxed" : "text-xl font-medium lg:text-2xl"}`}>{s.body}</p>
           <div className="grid gap-3 sm:flex">
-            <SmartLink href={s.cta_href} label={s.cta_label} className="btn btn-primary min-h-14 px-8 text-base" />
-            <SmartLink href={s.cta2_href} label={s.cta2_label} className="btn btn-enquire min-h-14 bg-midnight/40 px-8 text-base" />
+            <SmartLink href={s.cta_href} label={s.cta_label} className="btn btn-primary min-h-14 px-8 text-base flat:min-h-11 flat:px-5 flat:whitespace-nowrap" />
+            <SmartLink href={s.cta2_href} label={s.cta2_label} className="btn btn-enquire min-h-14 bg-midnight/40 px-8 text-base flat:min-h-11 flat:px-5 flat:whitespace-nowrap" />
           </div>
         </div>
       </div>
@@ -143,7 +143,7 @@ export default async function HomePage() {
 
       {s.finder && vehicles.length > 0 && (
         <section id="find-your-fit" aria-labelledby="finder" className="paper scroll-mt-18 lg:scroll-mt-20">
-          <div className="mx-auto max-w-[100rem] px-5 py-14 sm:px-8 lg:py-24">
+          <div className="mx-auto max-w-[100rem] px-5 py-12 sm:px-8 lg:py-24">
             <h2 id="finder" className="mb-6 font-heading text-2xl font-semibold text-silver uppercase lg:mb-8 lg:text-3xl">{s.finder.heading}</h2>
             <FindYourFit vehicles={vehicles} label={s.finder.cta_label || "Show Parts"} categories={tree.map((c) => ({ name: c.name, slug: c.slug, children: c.children.map((x) => ({ name: x.name, slug: x.slug })) }))} />
             {s.finder.body && <p className="mt-6 max-w-xl leading-relaxed whitespace-pre-line">{s.finder.body}</p>}
@@ -152,7 +152,7 @@ export default async function HomePage() {
       )}
 
       {s.machine && parts.length > 0 && (
-        <section aria-labelledby="machine" className="overflow-x-clip bg-[radial-gradient(60%_50%_at_38%_60%,#1b232b,transparent)] pt-16 pb-16 lg:pt-24 lg:pb-24">
+        <section aria-labelledby="machine" className="overflow-x-clip bg-[radial-gradient(60%_50%_at_38%_60%,#1b232b,transparent)] pt-12 pb-12 lg:pt-24 lg:pb-24">
           <div className="mx-auto max-w-[100rem] px-5 sm:px-8">
             <h2 id="machine" className="font-heading text-[clamp(3.25rem,9.6vw,10rem)] leading-[0.86] font-bold uppercase">{s.machine.heading}</h2>
             {s.machine.body && <p className="mt-4 max-w-md text-lg leading-relaxed">{s.machine.body}</p>}
@@ -191,7 +191,7 @@ export default async function HomePage() {
       )}
 
       {s.collection && tree.length > 0 && (
-        <section aria-labelledby="collection" className="overflow-x-clip"><div className="wrap pt-20 pb-20 lg:pt-32 lg:pb-32">
+        <section aria-labelledby="collection" className="overflow-x-clip"><div className="wrap pt-14 pb-14 lg:pt-32 lg:pb-32">
           <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-0">
             <div className="col-span-2 lg:col-start-1 lg:col-end-6 lg:row-start-1 lg:pb-24">
               <h2 id="collection" className="h-display">{s.collection.heading}</h2>
@@ -206,7 +206,7 @@ export default async function HomePage() {
                     <h3 className={`flex items-end justify-between gap-3 font-heading leading-[0.95] font-bold uppercase ${big ? "text-5xl lg:text-7xl" : "text-2xl sm:text-3xl"}`}>
                       <Link href={`/category/${c.slug}`} className="after:absolute after:inset-0">{c.name}</Link><Arrow />
                     </h3>
-                    {c.children.length > 0 && <p className={`mt-2 text-sm leading-relaxed ${big ? "text-white" : ""}`}>{c.children.slice(0, 4).map((x) => x.name).join(", ")}</p>}
+                    {c.children.length > 0 && <p className={`mt-2 text-sm leading-relaxed ${big ? "text-white" : "hidden sm:block"}`}>{c.children.slice(0, 4).map((x) => x.name).join(", ")}</p>}
                   </div>
                 </article>
               );
@@ -219,8 +219,8 @@ export default async function HomePage() {
 
       {s.featured && (
         <section aria-labelledby="featured" className="paper">
-          <div className={`wrap pb-20 lg:pb-32 ${spots.length ? "pt-10 lg:pt-20" : "pt-20 lg:pt-32"}`}>
-            <div className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between lg:mb-14">
+          <div className={`wrap pb-14 lg:pb-32 ${spots.length ? "pt-6 lg:pt-20" : "pt-14 lg:pt-32"}`}>
+            <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between lg:mb-14">
               <div><h2 id="featured" className="h-section">{s.featured.heading}</h2>{s.featured.body && <p className="mt-4 max-w-xl leading-relaxed whitespace-pre-line">{s.featured.body}</p>}</div>
               {grid.length > 0 && <SmartLink href={s.featured.cta_href} label={s.featured.cta_label} className="inline-flex min-h-11 items-center self-start font-semibold text-white underline decoration-2 underline-offset-8 hover:text-electric sm:self-auto" />}
             </div>
@@ -230,7 +230,7 @@ export default async function HomePage() {
       )}
 
       {s.sound && clips.length > 0 && (
-        <section aria-labelledby="sound" className="py-20 lg:py-32">
+        <section aria-labelledby="sound" className="py-14 lg:py-32">
           <ExhaustClips clips={clips} link={exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline">See Exhaust Products</Link>}>
             <h2 id="sound" className="h-display">{s.sound.heading}</h2>
             {s.sound.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.sound.body}</p>}
@@ -240,7 +240,7 @@ export default async function HomePage() {
 
       {/* Stays off the page until the owner adds two real photos of the same car. */}
       {s.transform?.media && before && (
-        <section aria-labelledby="transform" className="pb-20 lg:pb-32">
+        <section aria-labelledby="transform" className="pb-14 lg:pb-32">
           <div className="wrap mb-10"><h2 id="transform" className="h-display">{s.transform.heading}</h2>{s.transform.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.transform.body}</p>}</div>
           <Compare before={before} after={s.transform.media} />
         </section>
@@ -248,30 +248,30 @@ export default async function HomePage() {
 
       {s.arrivals && arrivals.length > 0 && (
         <section aria-labelledby="arrivals" className="paper">
-          <div className="wrap py-20 lg:grid lg:grid-cols-4 lg:gap-x-6 lg:py-32">
-            <div className="mb-10 flex flex-col items-start justify-between gap-6 lg:mb-0">
+          <div className="wrap py-14 lg:grid lg:grid-cols-4 lg:gap-x-6 lg:py-32">
+            <div className="mb-7 flex flex-col items-start justify-between gap-3 lg:mb-0">
               <h2 id="arrivals" className="h-display lg:!text-[clamp(3.5rem,5.2vw,5rem)]">{s.arrivals.heading}</h2>
               <SmartLink href={s.arrivals.cta_href} label={s.arrivals.cta_label} className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-2 underline-offset-8 hover:text-electric" />
             </div>
             <ul className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:col-span-3 lg:items-start">
-              {arrivals.map((p, i) => <li key={p.id} className={`w-[72vw] shrink-0 snap-center sm:w-auto ${["", "lg:pt-24", "lg:pt-48"][i]}`}><ProductCard product={p} /></li>)}
+              {arrivals.map((p, i) => <li key={p.id} className={`w-[62vw] max-w-72 shrink-0 snap-center sm:max-w-none sm:w-auto ${["", "lg:pt-24", "lg:pt-48"][i]}`}><ProductCard product={p} /></li>)}
             </ul>
           </div>
         </section>
       )}
 
       {s.reviews && (lead || s.reviews.items.length > 0 || reviewVideo) && (
-        <section aria-labelledby="reviews" className="wrap py-20 lg:py-32">
-          <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+        <section aria-labelledby="reviews" className="wrap py-14 lg:py-32">
+          <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
             <div><h2 id="reviews" className="h-display">{s.reviews.heading}</h2>{s.reviews.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.reviews.body}</p>}</div>
             <div className="min-w-0">
               {s.reviews.items.length > 0 && (
                 <div className={lead ? "mb-14" : ""}>
-                  {s.reviews.items.map((x) => <p key={x.title} className="flex flex-wrap items-end gap-x-6 gap-y-3"><span className="font-heading text-[clamp(7rem,15vw,13rem)] leading-[0.76] font-bold text-white">{x.title}</span><span className="max-w-52 text-lg leading-snug">{x.text}</span></p>)}
-                  <SmartLink href={s.reviews.cta_href} label={s.reviews.cta_label} className="btn btn-enquire mt-10 min-h-14 px-8 text-base" />
+                  {s.reviews.items.map((x) => <p key={x.title} className="flex flex-wrap items-end gap-x-5 gap-y-3"><span className="font-heading text-[clamp(6rem,15vw,13rem)] leading-[0.76] font-bold text-white">{x.title}</span><span className="max-w-44 text-lg leading-snug sm:max-w-52">{x.text}</span></p>)}
+                  <SmartLink href={s.reviews.cta_href} label={s.reviews.cta_label} className="btn btn-enquire mt-7 min-h-14 w-full px-8 text-base sm:w-auto lg:mt-10" />
                 </div>
               )}
-              {reviewVideo && <div className={`mt-12 ${lead ? "mb-14" : ""}`}><SilentVideo media={reviewVideo} title={reviewVideo.title || "Customer reviews"} /></div>}
+              {reviewVideo && <div className={`mt-8 lg:mt-12 ${lead ? "mb-14" : ""}`}><SilentVideo media={reviewVideo} title={reviewVideo.title || "Customer reviews"} /></div>}
               {lead ? <><ReviewItem review={lead} lead /><div className="mt-10">{others.map((r) => <ReviewItem key={r.id} review={r} />)}</div></>
                 : null}
             </div>
