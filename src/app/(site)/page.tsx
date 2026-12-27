@@ -13,7 +13,7 @@ import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
 import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCatalogue, getCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getSettings } from "@/lib/data";
+import { getCatalogue, getCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getSettings, getValvetronic } from "@/lib/data";
 import { fileUrl } from "@/lib/media";
 import { pageMeta } from "@/lib/seo";
 
@@ -49,6 +49,7 @@ export default async function HomePage() {
   const grid = (fresh.length >= 4 ? fresh : [...fresh, ...rest.filter((p) => !fresh.includes(p))]).slice(0, 8);
   const exhaust = tree.find((c) => c.slug === "exhaust-and-performance");
   const exhausts = s.sound && exhaust ? (await getCatalogue({ category: exhaust.slug })).products.slice(0, 5) : [];
+  const valvetronic = s.valvetronic ? await getValvetronic() : [];
   const soundPhoto = s.sound?.media ?? exhausts[0]?.cover ?? null;
   const reviewVideo = s.reviews?.media && s.reviews.media.kind !== "image" ? s.reviews.media : null;
   const hero = s.hero, [lead, ...others] = reviews;
@@ -93,6 +94,32 @@ export default async function HomePage() {
             </div>
             <InstagramLink className="btn min-h-14 shrink-0 bg-[#fff] px-8 text-base text-midnight hover:bg-midnight hover:text-[#fff]">Open Instagram<ArrowRight className="size-5" aria-hidden="true" /></InstagramLink>
           </div>
+        </section>
+      )}
+
+      {s.valvetronic && (
+        <section aria-labelledby="valvetronic" className="paper">
+          <div className="lg:grid lg:grid-cols-[1.15fr_1fr]">
+            <Photo media={s.valvetronic.media ?? valvetronic[0]?.cover ?? null} alt={s.valvetronic.media?.alt || "Valvetronic exhaust"} sizes="(min-width: 1024px) 54vw, 100vw" className="aspect-square w-full object-cover sm:aspect-[4/3] lg:aspect-auto lg:h-[42rem]" />
+            <div className="flex flex-col justify-center px-5 py-12 sm:px-8 lg:px-14">
+              <h2 id="valvetronic" className="h-display lg:!text-[clamp(3.5rem,5.6vw,6rem)]">{s.valvetronic.heading}</h2>
+              {s.valvetronic.body && <p className="mt-6 max-w-md text-lg leading-relaxed whitespace-pre-line">{s.valvetronic.body}</p>}
+              <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
+                <SmartLink href={s.valvetronic.cta_href} label={s.valvetronic.cta_label} className="btn btn-primary min-h-14 px-8 text-base" />
+                <ContactButton className="btn btn-enquire min-h-14 px-8 text-base">Enquire</ContactButton>
+              </div>
+            </div>
+          </div>
+          {valvetronic.length > 0 && (
+            <ul className="mx-auto grid max-w-[100rem] grid-cols-2 gap-x-4 gap-y-8 px-5 pt-4 pb-16 sm:px-8 lg:grid-cols-4 lg:gap-x-6 lg:pt-8 lg:pb-24">
+              {valvetronic.map((p) => (
+                <li key={p.id}><Link href={`/products/${p.slug}`} className="group block">
+                  <span className="block aspect-square overflow-hidden"><Photo media={p.cover} alt={p.cover?.alt || p.name} sizes="(min-width: 1024px) 24vw, 46vw" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /></span>
+                  <span className="mt-3 block font-heading text-xl leading-tight font-semibold text-white group-hover:text-electric">{p.name}</span>
+                </Link></li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

@@ -1,4 +1,4 @@
-import { Check, CircleAlert, Star } from "lucide-react";
+import { Check, CircleAlert, ShieldCheck, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { RichText } from "@/components/ui/rich-text";
 import { Stars } from "@/components/ui/stars";
@@ -40,6 +40,7 @@ export function ProductDetailView({ product: p, categoryName, settings, reviews,
           <ContactButton product={contact} className="btn btn-primary min-h-14 w-full text-lg">{cta}</ContactButton>
           <ul className="mt-6 space-y-2">
             <li className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-electric" aria-hidden="true" />{p.is_universal ? "Universal fit. Confirm compatibility with our team before ordering." : p.product_compatibility.length ? "Vehicle-specific. Check the compatible cars below." : "Share your car's details with our team to confirm the fit before ordering."}</li>
+            {p.warranty_info && <li className="flex gap-2.5"><ShieldCheck className="mt-1 size-4 shrink-0 text-electric" aria-hidden="true" />{p.warranty_info.split(/\n|(?<=\.)\s/)[0]}</li>}
             {p.cod_available && <li className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-electric" aria-hidden="true" /><span>Partial COD available for retail customers.{settings.cod_conditions && <span className="block text-sm whitespace-pre-line">{settings.cod_conditions}</span>}</span></li>}
           </ul>
           <dl className="mt-6 divide-y divide-carbon border-t border-carbon">

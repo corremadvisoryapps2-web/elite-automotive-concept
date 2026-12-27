@@ -124,6 +124,9 @@ const responsive = async () => {
     await save(); const p = await page(); await p.goto(BASE); eq(await p.locator("#finder").count(), 0); const m = p.locator("#location"); ok((await m.innerText()).includes("1 Test Road")); ok((await m.locator("iframe").getAttribute("src")).includes("1%20Test%20Road%2C%20New%20Delhi")); ok((await m.getByRole("link", { name: "Get Directions" }).getAttribute("href")).startsWith("https://www.google.com/maps/dir/"));
     await db.from("site_settings").update({ address: "" }).eq("id", 1); await save(); await p.goto(BASE); eq(await p.locator("#location").count(), 0); await db.from("site_settings").update({ address }).eq("id", 1); await save();
   });
+  await check("The valvetronic warranty is on the homepage, with photos, and on the product page", async () => {
+    const p = await page({ viewport: { width: 390, height: 844 } }); await p.goto(BASE); const s = p.locator("section").filter({ has: p.locator("#valvetronic") }); ok(/1 year warranty/i.test(await s.innerText())); ok(await s.locator("img").count() >= 5); await s.locator("ul a").first().click(); await p.waitForURL(/valvetronic/); await p.getByRole("heading", { name: "Warranty", exact: true }).waitFor();
+  });
   await check("The gallery is gone and its old address leads to the products", async () => { const r = await fetch(`${BASE}/gallery`, { redirect: "manual" }); eq(r.status, 308); ok(r.headers.get("location").endsWith("/products")); ok(!/gallery/i.test((await (await fetch(BASE)).text()).replace(/gallery_items/g, ""))); const p = await admin(owner); eq(await p.getByRole("link", { name: "Gallery" }).count(), 0); eq((await p.goto(`${BASE}/admin/gallery`)).status(), 404); await p.goto(`${BASE}/admin/users`); eq(await p.getByText(/gallery/i).count(), 0); });
 };
 const access = async () => {
