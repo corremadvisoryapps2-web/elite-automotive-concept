@@ -131,8 +131,10 @@ const responsive = async () => {
   await check("The homepage shows the address on a map with directions", async () => {
     const { address } = (await db.from("site_settings").select("address").eq("id", 1).single()).data; await db.from("site_settings").update({ address: "1 Test Road,\nNew Delhi 110008" }).eq("id", 1); const o = await admin(owner);
     const save = async () => { await o.goto(`${BASE}/admin/homepage`); const d = o.locator("details").filter({ hasText: "Trust strip" }); await d.locator("summary").click(); await d.getByRole("button", { name: "Save" }).click(); await toast(o, "website is updated"); };
-    await save(); const p = await page(); await p.goto(BASE); const m = p.locator("#location"); ok((await m.innerText()).includes("1 Test Road")); ok((await m.locator("iframe").getAttribute("src")).includes("1%20Test%20Road%2C%20New%20Delhi")); ok((await m.getByRole("link", { name: "Get Directions" }).getAttribute("href")).startsWith("https://www.google.com/maps/dir/"));
-    await db.from("site_settings").update({ address: "" }).eq("id", 1); await save(); await p.goto(BASE); eq(await p.locator("#location").count(), 0); await db.from("site_settings").update({ address }).eq("id", 1); await save();
+    await save(); const p = await page(), m = p.locator("#location");
+    const settle = async (done) => { for (const from = Date.now(); ;) { await p.goto(BASE); if (await done() || Date.now() - from > 8000) return; await p.waitForTimeout(300); } };   // other tests save at the same time
+    await settle(async () => await m.count() > 0 && (await m.innerText()).includes("1 Test Road")); ok((await m.innerText()).includes("1 Test Road")); ok((await m.locator("iframe").getAttribute("src")).includes("1%20Test%20Road%2C%20New%20Delhi")); ok((await m.getByRole("link", { name: "Get Directions" }).getAttribute("href")).startsWith("https://www.google.com/maps/dir/"));
+    await db.from("site_settings").update({ address: "" }).eq("id", 1); await save(); await settle(async () => await m.count() === 0); eq(await m.count(), 0); await db.from("site_settings").update({ address }).eq("id", 1); await save();
   });
   await check("The free gift offer sits next to the valvetronic warranty", async () => {
     for (const width of [1280, 320]) {
@@ -317,6 +319,13 @@ const contactFlow = async () => {
 
 /** The redesigned showroom: car finder, car explorer, spotlight, suggestions, related parts. */
 const showroom = async () => {
+  await check("Find Your Fit sits right below the valvetronic warranty, and the menu link lands on it", async () => {
+    for (const width of [390, 1366]) {
+      const p = await page({ viewport: { width, height: 844 } }); await p.goto(`${BASE}/#find-your-fit`); await p.waitForTimeout(500);
+      const [gap, top, bar] = await p.evaluate(() => { const y = (s) => document.querySelector(s).getBoundingClientRect(); return [y("#find-your-fit").top - y("[aria-labelledby=valvetronic]").bottom, y("#find-your-fit").top, y("header").bottom]; });
+      ok(Math.abs(gap) < 2, `gap of ${gap}px`); ok(Math.abs(top - bar) < 6, `starts at ${top}, header ends at ${bar}`);
+    }
+  });
   await check("Find Your Fit: brand, model, year and category lead to the matching products", async () => {
     for (const width of [1280, 360]) {
       const p = await page({ viewport: { width, height: 800 } }); await p.goto(BASE); const f = p.locator("#find-your-fit"); eq(await f.getByLabel("Car model").count(), 0);

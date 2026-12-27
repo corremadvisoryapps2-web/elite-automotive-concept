@@ -33,7 +33,7 @@ Method: every public page (about 140) opened at 360, 768 and 1366 px, axe-core o
 - **Motion:** the headline drifts slowly behind the car, slides fade, the 3D car turns. Everything stops for visitors who ask their device for less movement.
 - Tokens and utilities: `src/app/globals.css`. Components: `src/components/home`, `machine`, `site`.
 
-**Homepage order:** first screen (3 slides), trust strip, Find Your Fit, Explore the Machine, Instagram, gift and warranty, categories, spotlight, featured products, exhaust sound, before and after (hidden), new arrivals, reviews, contact, map.
+**Homepage order:** first screen (3 slides), trust strip, Explore the Machine, Instagram, gift and warranty, Find Your Fit, categories, spotlight, featured products, exhaust sound, before and after (hidden), new arrivals, reviews, contact, map.
 
 ### Where the brief was not followed literally, and why
 - **Gallery:** stays removed, as the owner decided.

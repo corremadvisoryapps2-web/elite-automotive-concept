@@ -141,16 +141,6 @@ export default async function HomePage() {
         </section>
       )}
 
-      {s.finder && vehicles.length > 0 && (
-        <section id="find-your-fit" aria-labelledby="finder" className="paper scroll-mt-18 lg:scroll-mt-20">
-          <div className="mx-auto max-w-[100rem] px-5 py-12 sm:px-8 lg:py-24">
-            <h2 id="finder" className="mb-6 font-heading text-2xl font-semibold text-silver uppercase lg:mb-8 lg:text-3xl">{s.finder.heading}</h2>
-            <FindYourFit vehicles={vehicles} label={s.finder.cta_label || "Show Parts"} categories={tree.map((c) => ({ name: c.name, slug: c.slug, children: c.children.map((x) => ({ name: x.name, slug: x.slug })) }))} />
-            {s.finder.body && <p className="mt-6 max-w-xl leading-relaxed whitespace-pre-line">{s.finder.body}</p>}
-          </div>
-        </section>
-      )}
-
       {s.machine && parts.length > 0 && (
         <section aria-labelledby="machine" className="overflow-x-clip bg-[radial-gradient(60%_50%_at_38%_60%,#1b232b,transparent)] pt-12 pb-12 lg:pt-24 lg:pb-24">
           <div className="mx-auto max-w-[100rem] px-5 sm:px-8">
@@ -186,6 +176,16 @@ export default async function HomePage() {
                 <ContactButton className="btn btn-enquire min-h-14 px-8 text-base">Enquire</ContactButton>
               </div>
             </div>
+          </div>
+        </section>
+      )}
+
+      {s.finder && vehicles.length > 0 && (
+        <section id="find-your-fit" aria-labelledby="finder" className="paper border-t border-carbon -scroll-mt-6 lg:-scroll-mt-4">
+          <div className="mx-auto max-w-[100rem] px-5 py-12 sm:px-8 lg:py-24">
+            <h2 id="finder" className="mb-6 font-heading text-2xl font-semibold text-silver uppercase lg:mb-8 lg:text-3xl">{s.finder.heading}</h2>
+            <FindYourFit vehicles={vehicles} label={s.finder.cta_label || "Show Parts"} categories={tree.map((c) => ({ name: c.name, slug: c.slug, children: c.children.map((x) => ({ name: x.name, slug: x.slug })) }))} />
+            {s.finder.body && <p className="mt-6 max-w-xl leading-relaxed whitespace-pre-line">{s.finder.body}</p>}
           </div>
         </section>
       )}
