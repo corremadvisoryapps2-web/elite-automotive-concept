@@ -2425,3 +2425,8 @@ insert into public.page_sections (page, key, label, heading, body, cta_label, ct
   ('home', 'hero_warranty', 'First screen, slide 3: warranty', E'1 year warranty\non valvetronic', 'On every valvetronic exhaust we sell.', 'See Valvetronic Exhausts', '/products?q=valvetronic', 'Contact Us', '#contact',
     (select id from public.media where id = '00000000-0000-4000-a000-000000200163'), 4)
 on conflict (page, key) do nothing;
+
+-- >>> 20261227000003_gift_all_orders.sql
+-- The free gift is for business and retail customers alike.
+update public.page_sections set body = 'On all orders above ₹10,000.'
+where page = 'home' and key = 'hero_gift' and body = 'On orders above ₹10,000.';

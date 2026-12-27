@@ -127,13 +127,13 @@ const responsive = async () => {
   await check("The free gift offer sits next to the valvetronic warranty", async () => {
     for (const width of [1280, 320]) {
       const p = await page({ viewport: { width, height: 800 } }); await p.goto(BASE); const s = p.locator("section").filter({ has: p.locator("#valvetronic") });
-      await s.getByRole("heading", { name: /free gift worth\s*₹500/i }).waitFor(); await s.getByText("On orders above ₹10,000.").waitFor(); await s.getByRole("heading", { name: /1 year warranty/i }).waitFor(); eq(await s.locator("img").count(), 0);
+      await s.getByRole("heading", { name: /free gift worth\s*₹500/i }).waitFor(); await s.getByText("On all orders above ₹10,000.").waitFor(); await s.getByRole("heading", { name: /1 year warranty/i }).waitFor(); eq(await s.locator("img").count(), 0);
       eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); await s.getByRole("link", { name: "See Valvetronic Exhausts" }).click(); await p.waitForURL(/q=valvetronic/);
     }
   });
   await check("The first screen moves through three slides every 4 seconds, by itself and by swiping", async () => {
     const p = await page({ viewport: { width: 390, height: 844 }, hasTouch: true }); await p.goto(BASE); const from = Date.now(), c = p.getByRole("region", { name: "Highlights" }), slide = (n) => p.waitForFunction((k) => [...document.querySelectorAll("section[aria-label=Highlights] > [role=group]")].findIndex((e) => !e.inert) === k - 1, n, { timeout: 12000 });
-    await slide(1); await slide(2); ok(Date.now() - from > 2500, "changed too early"); await p.waitForTimeout(900); await c.getByRole("heading", { name: /free gift\s*worth ₹500/i }).waitFor(); await c.getByText("On orders above ₹10,000.").waitFor(); eq(await c.getByRole("heading").count(), 1);
+    await slide(1); await slide(2); ok(Date.now() - from > 2500, "changed too early"); await p.waitForTimeout(900); await c.getByRole("heading", { name: /free gift\s*worth ₹500/i }).waitFor(); await c.getByText("On all orders above ₹10,000.").waitFor(); eq(await c.getByRole("heading").count(), 1);
     await slide(3); await slide(1); const swipe = (a, b) => c.evaluate((el, [a, b]) => { const t = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 }); el.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [t(a)], changedTouches: [t(a)] })); el.dispatchEvent(new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [t(b)] })); }, [a, b]);
     await swipe(300, 100); await slide(2); await swipe(100, 300); await slide(1);
     const button = c.getByRole("button", { name: "Pause slides" }); ok((await button.locator("..").boundingBox()).width < 3, "the pause button is visible"); await button.focus(); await p.keyboard.press("Enter"); await p.waitForTimeout(4700); await slide(1); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
