@@ -137,11 +137,9 @@ Own judgement, not a measurement. The missing points need real material, listed 
 | **Average** | **78** | **88** | |
 
 ## 10. Going live
-1. Owner approves the preview.
-2. Run `supabase/migrations/20261227000005_showroom.sql` on the live database (adds one section, changes texts and order, one rule for photos; deletes nothing).
-3. Merge the branch into `main`. Vercel publishes it within about two minutes.
-4. Delete `src/lib/launch-content.ts` and its use in `src/lib/data.ts` (it feeds only previews).
-5. To go back: use "Instant Rollback" in Vercel. The older version works with the changed database, except that the button "Find Your Fit" then has no target.
+Approved by the owner on 27 December 2026. The live database received `supabase/migrations/20261227000005_showroom.sql` and the branch was merged into `main`.
+
+To go back: use "Instant Rollback" in Vercel, then run `docs/showroom/undo.sql` on the live database. It restores the homepage texts, links and order from before the redesign.
 
 Previews read the live catalogue but have no secret key, so they cannot change anything. The admin panel and review form therefore do not work on a preview.
 

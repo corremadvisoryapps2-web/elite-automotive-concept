@@ -1,6 +1,5 @@
 import "server-only";
 import { cache } from "react";
-import { withLaunchContent } from "./launch-content";
 import { publicDb, publicDbLive } from "./supabase/public";
 import type { Category, Media, ProductCard, PublicReview, Section, SectionItem, Settings } from "./types";
 
@@ -16,7 +15,7 @@ export const getSettings = cache(async (): Promise<Settings> =>
 export const getSections = cache(async (page: "home" | "about" | "contact"): Promise<Record<string, Section>> => {
   const rows = must(await publicDb.from("page_sections").select("*, media(*)").eq("page", page).order("sort_order"));
   const sections = Object.fromEntries(rows.map((r) => [r.key, { ...r, items: r.items as SectionItem[] } as Section]));
-  return page === "home" && process.env.VERCEL_ENV === "preview" ? withLaunchContent(sections) : sections;
+  return sections;
 });
 export const getMedia = cache(async (id: string): Promise<Media | null> => must(await publicDb.from("media").select("*").eq("id", id).limit(1))[0] ?? null);
 
