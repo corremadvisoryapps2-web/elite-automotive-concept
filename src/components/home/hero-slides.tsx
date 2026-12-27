@@ -2,10 +2,10 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-const SECONDS = 7;
+const SECONDS = 4;
 export type HeroSlide = { key: string; label: string; content: ReactNode };
 
-/** The first screen. Moves to the next slide every 7 seconds; visitors can swipe, choose a slide or pause. */
+/** The first screen. Moves to the next slide every 4 seconds; visitors can swipe, choose a slide or pause. */
 export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
   const root = useRef<HTMLElement>(null), touch = useRef<{ x: number; y: number } | null>(null);
   const [at, setAt] = useState(0);

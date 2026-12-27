@@ -1,9 +1,10 @@
 "use client";
 import { ChevronDown, Menu, Search, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { InstagramIcon } from "@/components/ui/icons";
+import { usePath } from "@/lib/use-path";
 import { ContactButton } from "./contact";
 import { InstagramLink } from "./instagram-link";
 
@@ -16,7 +17,7 @@ export function LogoImage({ logo, name, className }: { logo: Logo; name: string;
 }
 
 export function Header({ categories, logo, name }: { categories: NavCategory[]; logo: Logo; name: string }) {
-  const path = usePathname();
+  const path = usePath();
   const router = useRouter();
   const [menu, setMenu] = useState(false);
   const [mega, setMega] = useState(false);
