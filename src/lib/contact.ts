@@ -19,3 +19,6 @@ export const mapEmbedUrl = (p: Place) => `https://www.google.com/maps?q=${placeQ
 export const mapUrl = (p: Place) => `https://www.google.com/maps/search/?api=1&query=${placeQuery(p)}`;
 /** Directions start from wherever the customer is. */
 export const directionsUrl = (p: Place) => `https://www.google.com/maps/dir/?api=1&destination=${placeQuery(p)}`;
+
+/** +918587900349 is easier to read and check as +91 85879 00349. */
+export const formatPhone = (n: string) => n.replace(/^\+91(\d{5})(\d{5})$/, "+91 $1 $2");

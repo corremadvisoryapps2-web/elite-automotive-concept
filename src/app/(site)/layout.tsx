@@ -6,7 +6,7 @@ import { Footer } from "@/components/site/footer";
 import { Header } from "@/components/site/header";
 import { JsonLd } from "@/components/site/json-ld";
 import { logoOf } from "@/components/site/logo-data";
-import { getCategories, getSections, getSettings } from "@/lib/data";
+import { getMenuCategories, getSections, getSettings } from "@/lib/data";
 import { SITE_URL } from "@/lib/env";
 import { instagramProfileUrl } from "@/lib/contact";
 
@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [settings, { tree }, sections] = await Promise.all([getSettings(), getCategories(), getSections("home")]);
+  const [settings, tree, sections] = await Promise.all([getSettings(), getMenuCategories(), getSections("home")]);
   const logo = logoOf(settings);
   const nav = tree.map((c) => ({ name: c.name, slug: c.slug, children: c.children.map((s) => ({ name: s.name, slug: s.slug })) }));
   const announcement = sections.announcement?.body.split("|").map((s) => s.trim()).filter(Boolean) ?? [];

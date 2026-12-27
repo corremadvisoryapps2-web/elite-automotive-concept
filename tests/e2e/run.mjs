@@ -61,7 +61,7 @@ const publicSite = async () => {
   const p = await page();
   await check("Homepage loads with hero, categories and featured products", async () => {
     await p.goto(BASE); ok(/BEYOND STOCK/i.test(await p.locator("h1").innerText()));
-    for (const c of ["Exterior Styling", "Exhaust and Performance", "Interior Accessories", "Universal Accessories"]) await p.getByRole("heading", { name: c }).first().waitFor();
+    for (const c of ["Exterior Styling", "Exhaust and Performance", "Interior Accessories"]) await p.getByRole("heading", { name: c }).first().waitFor();
     ok(await p.locator("a[href^='/products/']").count() >= 8);
   });
   await check("Colours and fonts follow the brand", async () => {
@@ -70,7 +70,9 @@ const publicSite = async () => {
   });
   await check("Search finds products by name, SKU and car", async () => {
     for (const [q, name] of [["m style steering", "BMW M Style"], ["EAC-01005", "Front Splitter"], ["urus", "Lamborghini Urus"]]) { await p.goto(`${BASE}/products`); await p.locator("#filter-q").fill(q); await p.getByRole("button", { name: "Search", exact: true }).click(); await p.waitForURL(/q=/); await p.getByRole("heading", { name: new RegExp(name) }).first().waitFor(); }
+    for (const [q, name] of [["akrapovic", /Akrapovič/], ["Silencer", /exhaust/i], ["bodykit", /body kit/i], ["stering", /steering/i], ["exaust", /exhaust/i]]) { await p.goto(`${BASE}/products?q=${q}`); await p.getByRole("heading", { level: 2, name }).first().waitFor(); }
     await p.goto(`${BASE}/products?q=zzzznothing`); eq(await p.locator("article").count(), 0);
+    await p.goto(BASE); eq(await p.getByRole("contentinfo").getByRole("link", { name: "Universal Accessories" }).count(), 0); eq(await p.getByRole("contentinfo").getByRole("link", { name: "Interior Accessories" }).count(), 1);
   });
   await check("Category, subcategory, brand, stock and sort filters work", async () => {
     await p.goto(`${BASE}/products`); const side = p.getByRole("complementary", { name: "Filters" }); await side.getByRole("button", { name: /^Exhaust and Performance/ }).click(); await p.waitForURL(/category=/);

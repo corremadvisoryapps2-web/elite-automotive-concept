@@ -136,6 +136,13 @@ export const getCategoryCounts = cache(async () => {
   return counts;
 });
 
+/** The categories to show in menus: ones without a published product wait until they get their first. */
+export const getMenuCategories = cache(async () => {
+  const [{ tree }, counts] = await Promise.all([getCategories(), getCategoryCounts()]);
+  if (!counts) return tree;
+  return tree.map((c) => ({ ...c, children: c.children.filter((s) => counts.has(s.id)) })).filter((c) => c.children.length || counts.has(c.id));
+});
+
 export const getVehicleOptions = cache(async () => {
   const rows = must(await publicDb.rpc("vehicle_options"));
   const brands = new Map<string, { name: string; slug: string; models: Map<string, { name: string; slug: string }>; from: number; to: number }>();

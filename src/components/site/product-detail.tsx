@@ -56,12 +56,12 @@ export function ProductDetailView({ product: p, categoryName, settings, reviews,
         )}
         {p.product_compatibility.length > 0 && (
           <Block title="Compatible cars">
-            <div className="overflow-x-auto"><table className="w-full min-w-100 text-left">
+            <table className="w-full text-left align-top">
               <thead><tr className="border-b border-carbon text-sm"><th className="py-2 pr-4 font-medium">Brand</th><th className="py-2 pr-4 font-medium">Model</th><th className="py-2 pr-4 font-medium">Years</th>{p.product_compatibility.some((c) => c.notes) && <th className="py-2 font-medium">Notes</th>}</tr></thead>
               <tbody className="divide-y divide-carbon text-white">{p.product_compatibility.map((c) => (
                 <tr key={c.id}><td className="py-3 pr-4">{c.car_brands.name}</td><td className="py-3 pr-4">{c.car_models?.name ?? "All models"}</td>
                   <td className="py-3 pr-4">{formatYears(c.year_from ?? c.car_models?.year_from ?? null, c.year_to ?? c.car_models?.year_to ?? null) || "Confirm with our team"}</td>{p.product_compatibility.some((x) => x.notes) && <td className="py-3">{c.notes}</td>}</tr>))}</tbody>
-            </table></div>
+            </table>
             <p className="mt-4 text-sm">Variants can differ. Share your car&apos;s brand, model, variant and year with our team to confirm the fit.</p>
           </Block>
         )}

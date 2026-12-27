@@ -16,7 +16,7 @@ import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
 import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCatalogue, getCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getSettings } from "@/lib/data";
+import { getCatalogue, getMenuCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getSettings } from "@/lib/data";
 import { fileUrl } from "@/lib/media";
 import type { Section } from "@/lib/types";
 import { pageMeta } from "@/lib/seo";
@@ -34,6 +34,8 @@ const TILE = [
   { box: "order-3 lg:col-start-6 lg:col-end-10 lg:row-start-3 lg:mt-6", photo: "aspect-4/5 lg:aspect-4/3", sizes: "(min-width: 1024px) 33vw, 50vw" },
   { box: "order-4 lg:col-start-10 lg:col-end-13 lg:row-start-3 lg:mt-6", photo: "aspect-4/5 lg:aspect-square", sizes: "(min-width: 1024px) 25vw, 50vw" },
 ];
+/** The third of exactly three fills the row on its own. */
+const THIRD = { box: "order-3 col-span-2 lg:col-start-6 lg:col-end-13 lg:row-start-3 lg:mt-6", photo: "aspect-3/2 lg:aspect-21/9", sizes: "(min-width: 1024px) 60vw, 100vw" };
 const MORE = { box: "order-5 lg:col-span-4", photo: "aspect-4/5 lg:aspect-4/3", sizes: "(min-width: 1024px) 33vw, 50vw" };
 /** One sentence per line, so short headlines break where they are spoken. */
 const Lines = ({ text }: { text: string }) => text.split(/(?<=\.)\s+/).map((w) => <span key={w} className="block">{w} </span>);
@@ -60,7 +62,7 @@ function HeroText({ section: s, main, children }: { section: Section; main?: boo
 }
 
 export default async function HomePage() {
-  const [s, { tree }, featured, clips, reviews, newest, settings] = await Promise.all([getSections("home"), getCategories(), getFeatured(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getSettings()]);
+  const [s, tree, featured, clips, reviews, newest, settings] = await Promise.all([getSections("home"), getMenuCategories(), getFeatured(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getSettings()]);
   const instagram = settings.instagram_username;
   const products = featured.length ? featured : (await getCatalogue({})).products.slice(0, 8);
 
@@ -146,7 +148,7 @@ export default async function HomePage() {
               {s.collection.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.collection.body}</p>}
             </div>
             {tree.map((c, i) => {
-              const t = TILE[i] ?? MORE, big = i === 0;
+              const t = (tree.length === 3 && i === 2 ? THIRD : TILE[i]) ?? MORE, big = i === 0;
               return (
                 <article key={c.id} className={`group relative flex flex-col ${t.box}`}>
                   <div className={`overflow-hidden bg-graphite ${t.photo}`}><Photo media={c.media} alt="" sizes={t.sizes} className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" /></div>

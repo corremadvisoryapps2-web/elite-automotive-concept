@@ -4,18 +4,18 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { CatalogueView, type SearchParams } from "@/components/site/catalogue-view";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCategories } from "@/lib/data";
+import { getCategories, getMenuCategories } from "@/lib/data";
 import { imageUrl } from "@/lib/media";
 import { pageMeta } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: SearchParams };
 
 async function load(slug: string) {
-  const { bySlug, byId, tree } = await getCategories();
+  const [{ bySlug, byId }, menu] = await Promise.all([getCategories(), getMenuCategories()]);
   const category = bySlug.get(slug);
   if (!category) notFound();
   const parent = category.parent_id ? byId.get(category.parent_id) : undefined;
-  return { category, parent, siblings: tree.find((t) => t.id === (parent ?? category).id)?.children ?? [] };
+  return { category, parent, siblings: menu.find((t) => t.id === (parent ?? category).id)?.children ?? [] };
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {

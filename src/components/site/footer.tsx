@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { instagramProfileUrl, mapUrl, telUrl, whatsappUrl } from "@/lib/contact";
+import { formatPhone, instagramProfileUrl, mapUrl, telUrl, whatsappUrl } from "@/lib/contact";
 import type { CategoryNode } from "@/lib/data";
 import { SITE_URL } from "@/lib/env";
 import type { Settings } from "@/lib/types";
@@ -28,7 +28,7 @@ export function Footer({ settings: s, categories, logo }: { settings: Settings; 
         <LogoImage logo={logo} name={s.company_name} className="h-24 max-w-full object-contain object-left lg:h-32" />
         <div className="grid gap-8 sm:grid-cols-2">
           <div>
-            {s.phone_number && <a className="font-heading text-3xl leading-none font-bold text-white hover:text-electric" href={telUrl(s.phone_number)}>{s.phone_number.replace(/^\+91(\d{5})(\d{5})$/, "+91 $1 $2")}</a>}
+            {s.phone_number && <a className="font-heading text-3xl leading-none font-bold text-white hover:text-electric" href={telUrl(s.phone_number)}>{formatPhone(s.phone_number)}</a>}
             {s.email && <a className={`${row} mt-2 break-all`} href={`mailto:${s.email}`}>{s.email}</a>}
             {s.whatsapp_number && <a className={row} href={whatsappUrl(s.whatsapp_number, SITE_URL)} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
             {s.instagram_username && <a className={row} href={instagramProfileUrl(s.instagram_username)} target="_blank" rel="noopener noreferrer">Instagram @{s.instagram_username}</a>}
