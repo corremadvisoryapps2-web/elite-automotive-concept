@@ -18,7 +18,7 @@ export type Section = Omit<Row<"page_sections">, "items"> & { items: SectionItem
 export type ProductCard = {
   id: string; name: string; slug: string; short_description: string; stock_status: StockStatus;
   is_universal: boolean; is_featured: boolean; is_new_arrival: boolean;
-  display_price: number | null; rating_avg: number; rating_count: number;
+  /** Empty while the price is hidden. */ display_price: number | null; display_sale_price: number | null; rating_avg: number; rating_count: number;
   categoryName: string; cover: Media | null; /** Second photo, shown when a mouse is over the card. */ second: Media | null;
 };
 

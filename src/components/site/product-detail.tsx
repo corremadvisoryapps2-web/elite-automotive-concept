@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { RichText } from "@/components/ui/rich-text";
 import { Stars } from "@/components/ui/stars";
 import type { ProductDetail } from "@/lib/data";
-import { formatPrice, formatYears } from "@/lib/format";
+import { formatYears } from "@/lib/format";
 import { MEDIA_ROLE_LABEL, type PublicReview, type Settings } from "@/lib/types";
 import { ContactButton } from "./contact";
-import { StockBadge } from "./product-card";
+import { DiscountTag, Price, StockBadge } from "./product-card";
 import { ProductPhotos } from "./product-photos";
 import { ReviewForm } from "./review-form";
 import { ReviewItem } from "./review-list";
@@ -25,6 +25,7 @@ export function ProductDetailView({ product: p, categoryName, settings, reviews,
   const photos = p.product_media.filter((m) => m.role === "photo" && m.media?.kind === "image").map((m) => m.media);
   const videos = p.product_media.filter((m) => m.media && m.media.kind !== "image");
   const out = p.stock_status === "out_of_stock";
+  const sale = p.display_sale_price === null ? null : Number(p.display_sale_price);
   const contact = { id: p.id, name: p.name, slug: p.slug, outOfStock: out };
   const cta = out ? "Enquire About Restock" : "Contact Us";
   const facts = ([["SKU", p.sku], ["Category", categoryName], ["Material", p.material], ["Colour", p.colour], ["Finish", p.finish], ["Dimensions", p.dimensions]] as const).filter(([, v]) => v);
@@ -40,7 +41,7 @@ export function ProductDetailView({ product: p, categoryName, settings, reviews,
           {total > 0 && <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-sm hover:text-electric"><Stars rating={Number(p.rating_avg)} />{Number(p.rating_avg).toFixed(1)} from {total} {total === 1 ? "review" : "reviews"}</a>}
           <p className="mt-4 text-lg leading-relaxed">{p.short_description}</p>
           <div className="my-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-y border-carbon py-4">
-            <p className="font-heading text-2xl font-bold text-white">{p.display_price !== null ? formatPrice(Number(p.display_price)) : "Contact Us for Pricing"}</p>
+            {p.display_price !== null ? <p className="flex flex-wrap items-center gap-x-3 gap-y-2"><Price large price={Number(p.display_price)} sale={sale} /><DiscountTag price={Number(p.display_price)} sale={sale} /></p> : <p className="font-heading text-2xl font-bold text-white">Contact Us for Pricing</p>}
             <StockBadge status={p.stock_status} className="text-base" />
           </div>
           <ContactButton product={contact} className="btn btn-primary min-h-14 w-full text-lg">{cta}</ContactButton>

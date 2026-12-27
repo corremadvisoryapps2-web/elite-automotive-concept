@@ -144,7 +144,7 @@ To go back: use "Instant Rollback" in Vercel, then run `docs/showroom/undo.sql` 
 Previews read the live catalogue but have no secret key, so they cannot change anything. The admin panel and review form therefore do not work on a preview.
 
 ### Phone pass (after going live)
-Homepage on a 390 px phone about 20% shorter. Parts of the car and spotlight products are rows to swipe; the two smaller categories, and most pairs of buttons, sit side by side. Product photos change by swiping. Form fields use 16 px text, so iPhones do not zoom in. Footer links are taller. A phone held sideways shows the headline and buttons on the first screen (`flat:` in `globals.css`). Checked in a phone-sized browser at 320 to 844 px, not on real phones.
+Homepage on a 390 px phone about 16% shorter on the live site. Parts of the car and spotlight products are rows to swipe; the two smaller categories, and most pairs of buttons, sit side by side. Product photos change by swiping. Form fields use 16 px text, so iPhones do not zoom in. Footer links are taller. A phone held sideways shows the headline and buttons on the first screen (`flat:` in `globals.css`). Checked in a phone-sized browser at 320 to 844 px, not on real phones.
 
 ## 11. Material that would help most
 1. Before and after photos of the same car, from the same place.

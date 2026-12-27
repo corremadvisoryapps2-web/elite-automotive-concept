@@ -48,7 +48,7 @@ export default async function ProductPage({ params }: Props) {
           "@context": "https://schema.org", "@type": "Product", name: p.name, sku: p.sku, description: truncate(p.short_description || plainText(p.description), 500), image: photosOf(p).slice(0, 5).map((m) => absolute(imageUrl(m, 1600))), url: `${SITE_URL}/products/${p.slug}`,
           ...(p.material ? { material: p.material } : {}), ...(p.colour ? { color: p.colour } : {}),
           ...(p.rating_count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: Number(p.rating_avg), reviewCount: p.rating_count } } : {}),
-          ...(hasPrice ? { offers: { "@type": "Offer", price: Number(p.display_price), priceCurrency: "INR", url: `${SITE_URL}/products/${p.slug}`, availability: `https://schema.org/${{ in_stock: "InStock", limited_stock: "LimitedAvailability", out_of_stock: "OutOfStock" }[p.stock_status]}` } } : {}),
+          ...(hasPrice ? { offers: { "@type": "Offer", price: Number(p.display_sale_price ?? p.display_price), priceCurrency: "INR", url: `${SITE_URL}/products/${p.slug}`, availability: `https://schema.org/${{ in_stock: "InStock", limited_stock: "LimitedAvailability", out_of_stock: "OutOfStock" }[p.stock_status]}` } } : {}),
         }} />
       )}
     </>

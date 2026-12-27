@@ -15,7 +15,9 @@ Sign in at `your-website/admin/login`. It works on a phone too. Changes appear o
 - **Archive** puts it away but keeps it.
 - **Delete** removes it and its reviews for good.
 
-**Price:** customers see "Contact Us for Pricing" until you enter a price and tick **Show price on website**.
+**Price (optional):** on the Products list, press **Add price** under a product. Enter the actual price. For a discount, also enter either the discounted price or the discount %; the other is worked out for you. Customers see the discounted price, the actual price crossed out and a "% OFF" tag. Leave the price empty, or untick **Show price on website**, and customers see "Contact Us for Pricing". **Remove Price** takes it off again.
+
+**Universal fit:** press **Universal Fit** under a product that fits all cars. It then appears whichever car a customer chooses. To find products that still need a choice, set the filter to **Fit not chosen yet**.
 
 **Vehicle compatibility:** customers filter by these entries, so add only cars you have confirmed. Tick **Universal product** for items that fit a range of vehicles.
 

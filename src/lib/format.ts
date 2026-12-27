@@ -7,6 +7,10 @@ export const formatDateTime = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 export const formatPrice = (n: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
+/** Whole percent off, rounded down so it never promises more than the customer gets. */
+export const percentOff = (price: number, sale: number) => (price > 0 && sale > 0 && sale < price ? Math.floor(((price - sale) * 100) / price + 1e-9) : 0);
+/** The price after a percentage off, in whole rupees. */
+export const priceAfter = (price: number, percent: number) => Math.floor(price * (1 - percent / 100) + 1e-9);
 export const formatBytes = (n: number) => (n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
 /** "2018 to 2022", "2018 onwards", "up to 2022", or "" when no years were entered. */

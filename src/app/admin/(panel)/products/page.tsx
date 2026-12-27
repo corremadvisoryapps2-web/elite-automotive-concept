@@ -20,10 +20,16 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const page = Math.max(1, Math.trunc(Number(f.page)) || 1);
   const categories = await adminCategories(db);
   const [column, ascending] = SORTS[(f.sort ?? "newest") as keyof typeof SORTS] ?? SORTS.newest;
-  let query = db.from("products").select("id, name, sku, status, stock_status, is_featured, is_new_arrival, categories(name), product_media(is_cover, sort_order, role, media(*)), product_stats(views, clicks)", { count: "exact" }).order(column, { ascending }).order("id").range((page - 1) * SIZE, page * SIZE - 1);
+  let query = db.from("products").select("id, name, sku, status, stock_status, is_featured, is_new_arrival, is_universal, price, sale_price, show_price, categories(name), product_compatibility(id), product_media(is_cover, sort_order, role, media(*)), product_stats(views, clicks)", { count: "exact" }).order(column, { ascending }).order("id").range((page - 1) * SIZE, page * SIZE - 1);
   for (const w of (f.q ?? "").toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6)) query = query.like("search_doc", `%${w.replace(/[%_\\]/g, "\\$&")}%`);
   if (f.status === "draft" || f.status === "published" || f.status === "archived") query = query.eq("status", f.status);
   if (f.stock === "in_stock" || f.stock === "limited_stock" || f.stock === "out_of_stock") query = query.eq("stock_status", f.stock);
+  if (f.fit === "universal") query = query.eq("is_universal", true);
+  if (f.fit === "cars") query = query.eq("is_universal", false).not("product_compatibility", "is", null);
+  if (f.fit === "none") query = query.eq("is_universal", false).is("product_compatibility", null);
+  if (f.price === "yes") query = query.not("price", "is", null);
+  if (f.price === "sale") query = query.not("sale_price", "is", null);
+  if (f.price === "no") query = query.is("price", null);
   const cat = categories.flatMap((c) => [{ id: c.id, ids: [c.id, ...c.children.map((s) => s.id)] }, ...c.children.map((s) => ({ id: s.id, ids: [s.id] }))]).find((c) => c.id === f.category);
   if (cat) query = query.in("category_id", cat.ids);
   const { data, count, error } = await query;
@@ -36,6 +42,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         <input type="search" name="q" defaultValue={f.q} placeholder="Name, SKU or car" aria-label="Search products" className="field col-span-2 sm:!w-60" />
         {select("status", "Status", [["", "Any status"], ["published", "Published"], ["draft", "Draft"], ["archived", "Archived"]])}
         {select("stock", "Stock", [["", "Any stock"], ["in_stock", "In Stock"], ["limited_stock", "Limited Stock"], ["out_of_stock", "Out of Stock"]])}
+        {select("fit", "Fit", [["", "Any fit"], ["universal", "Universal fit"], ["cars", "Chosen cars"], ["none", "Fit not chosen yet"]])}
+        {select("price", "Price", [["", "Any price"], ["yes", "With a price"], ["sale", "With a discount"], ["no", "Without a price"]])}
         {select("category", "Category", [["", "All categories"], ...categories.flatMap((c): [string, string][] => [[c.id, c.name], ...c.children.map((s): [string, string] => [s.id, `– ${s.name}`])])])}
         {select("sort", "Sort by", [["newest", "Newest first"], ["updated", "Recently changed"], ["name", "Name A–Z"], ["name_desc", "Name Z–A"], ["sku", "SKU"]])}
         <button className="btn btn-outline">Apply</button><Link href="/admin/products" className="btn btn-quiet">Clear</Link>

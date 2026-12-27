@@ -18,3 +18,11 @@ it("treats Vercel's name for the homepage as the homepage", () => {
   expect(cleanPath("/index")).toBe("/");
   expect(cleanPath("/products")).toBe("/products");
 });
+
+describe("discounts", () => {
+  it("never promises more than the customer gets", async () => {
+    const { percentOff, priceAfter } = await import("../../src/lib/format");
+    expect([percentOff(10000, 8500), percentOff(999, 700), percentOff(100, 99.5), percentOff(100, 100), percentOff(100, 120), percentOff(0, 0)]).toEqual([15, 29, 0, 0, 0, 0]);
+    for (const price of [499, 999, 1010, 12345, 99999]) for (let pc = 1; pc < 95; pc++) expect(percentOff(price, priceAfter(price, pc))).toBeGreaterThanOrEqual(pc);
+  });
+});

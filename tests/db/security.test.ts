@@ -24,7 +24,7 @@ const blocked = (r: { data: unknown; error: unknown }) => expect(!!r.error || !r
 beforeAll(async () => {
   product = (await service.from("products").select("id").eq("status", "published").limit(1).single()).data!;
   draft = (await service.from("products").insert({ name: `Secret ${tag}`, sku: `T-${tag}`.toUpperCase(), slug: `secret-${tag}`, price: 123, short_description: "x" }).select("id").single()).data!;
-  await service.from("products").update({ price: 98765, show_price: false }).eq("id", product.id);
+  await service.from("products").update({ price: 98765, sale_price: 87654, show_price: false }).eq("id", product.id);
   review = (await service.from("reviews").insert({ product_id: product.id, customer_name: "Tester", rating: 5, title: "Hidden", body: "Waiting for approval" }).select("id").single()).data!;
   await service.from("contact_clicks").insert({ product_id: product.id, channel: "phone", page_path: "/", visitor_hash: tag }).throwOnError();
   await service.from("review_private").insert({ review_id: review.id, email: "private@example.test" });
@@ -34,7 +34,7 @@ afterAll(async () => {
   await service.from("contact_clicks").delete().eq("visitor_hash", tag);
   await service.from("reviews").delete().eq("id", review.id);
   await service.from("products").delete().eq("id", draft.id);
-  await service.from("products").update({ price: null }).eq("id", product.id);
+  await service.from("products").update({ price: null, sale_price: null }).eq("id", product.id);
   for (const id of ids) await service.auth.admin.deleteUser(id);
 });
 
@@ -47,7 +47,9 @@ for (const [who, c] of [["a visitor", anon], ["a signed-in person who is not an 
     });
     it("cannot read hidden prices", async () => {
       const { data } = await c.from("products").select("*").eq("id", product.id);
-      expect(JSON.stringify(data ?? "")).not.toContain("98765");
+      expect(JSON.stringify(data ?? "")).not.toMatch(/98765|87654/);
+      expect(JSON.stringify((await c.from("products").select("display_price, display_sale_price").eq("id", product.id)).data)).not.toMatch(/98765|87654/);
+      expect(JSON.stringify((await c.from("products").select("sale_price").eq("id", product.id)).data ?? "")).not.toContain("87654");
       const direct = await c.from("products").select("price").eq("id", product.id);
       expect(JSON.stringify(direct.data ?? "")).not.toContain("98765");
     });

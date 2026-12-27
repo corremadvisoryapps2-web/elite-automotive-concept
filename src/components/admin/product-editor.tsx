@@ -8,6 +8,7 @@ import { slugify } from "@/lib/format";
 import { MEDIA_ROLE_LABEL, STOCK_LABEL, type Media, type MediaRole } from "@/lib/types";
 import { MediaPicker, Thumb } from "./media";
 import { Panel } from "./parts";
+import { PriceFields } from "./price-fields";
 import { Check, MoveButtons, moved, useAction } from "./ui";
 
 export type EditorProduct = Omit<ProductInput, "media" | "id"> & { id: string; media: { media: Media; role: MediaRole; is_cover: boolean }[] };
@@ -45,7 +46,7 @@ export function ProductEditor({ initial, categories, brands, canUpload }: { init
     });
   };
 
-  const input = (k: "name" | "sku" | "slug" | "material" | "colour" | "finish" | "dimensions" | "seo_title" | "price", label: string, hint?: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+  const input = (k: "name" | "sku" | "slug" | "material" | "colour" | "finish" | "dimensions" | "seo_title", label: string, hint?: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div><label className="label" htmlFor={`p-${k}`}>{label}</label><input id={`p-${k}`} className="field" value={String(p[k] ?? "")} aria-describedby={hint ? `p-${k}-h` : undefined} onChange={(e) => set(k, e.target.value)} {...extra} />{hint && <p id={`p-${k}-h`} className="hint">{hint}</p>}</div>
   );
   const area = (k: "short_description" | "description" | "package_contents" | "installation_info" | "road_use_note" | "warranty_info" | "shipping_info" | "seo_description", label: string, rows: number, hint?: string, max?: number) => (
@@ -111,8 +112,7 @@ export function ProductEditor({ initial, categories, brands, canUpload }: { init
             </div>
           </Panel>
 
-          <Panel title="Vehicle compatibility" text="Customers filter by these entries, so only add cars you have confirmed.">
-            <Check label="Universal product" hint="Fits a range of vehicles. It appears in results for every car." checked={p.is_universal} onChange={(v) => set("is_universal", v)} />
+          <Panel title="Compatible cars" text={p.is_universal ? "This product is universal, so it already appears for every car. You can still list cars you have confirmed." : "Customers filter by these entries, so only add cars you have confirmed. Fits all cars? Tick “Universal fit” in the Fit box."}>
             <ul className="mt-3 space-y-2">{p.compatibility.map((c, i) => { const change = (x: Partial<typeof c>) => set("compatibility", p.compatibility.map((y, j) => (j === i ? { ...y, ...x } : y))); return row(
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_5.5rem_5.5rem_1fr_auto]">
                 <select aria-label="Car brand" className="field" value={c.brand_id} onChange={(e) => change({ brand_id: e.target.value, model_id: "" })}>{brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
@@ -129,7 +129,8 @@ export function ProductEditor({ initial, categories, brands, canUpload }: { init
         <div className="space-y-6 lg:sticky lg:top-6">
           <Panel title="Availability"><fieldset className="space-y-1"><legend className="sr-only">Stock status</legend>{(["in_stock", "limited_stock", "out_of_stock"] as const).map((s) => <label key={s} className="flex min-h-10 items-center gap-3 text-white"><input type="radio" name="stock" className="size-5 accent-electric" checked={p.stock_status === s} onChange={() => set("stock_status", s)} />{STOCK_LABEL[s]}</label>)}</fieldset>
             <div className="mt-3 border-t border-carbon pt-3"><Check label="COD available" checked={p.cod_available} onChange={(v) => set("cod_available", v)} /><Check label="Featured on homepage" checked={p.is_featured} onChange={(v) => set("is_featured", v)} /><Check label="New arrival" checked={p.is_new_arrival} onChange={(v) => set("is_new_arrival", v)} /></div></Panel>
-          <Panel title="Price"><div className="space-y-3">{input("price", "Price in rupees (optional)", undefined, { inputMode: "decimal" })}<Check label="Show price on website" hint="When off, customers see “Contact Us for Pricing”." checked={p.show_price} onChange={(v) => set("show_price", v)} /></div></Panel>
+          <Panel title="Fit"><Check label="Universal fit" hint="Fits all cars. It appears whichever car a customer chooses." checked={p.is_universal} onChange={(v) => set("is_universal", v)} /></Panel>
+          <Panel title="Price" text="Optional. Without a price, customers see “Contact Us for Pricing”."><PriceFields value={{ price: String(p.price), sale_price: String(p.sale_price), show_price: p.show_price }} onChange={(v) => { setDirty(true); setP((x) => ({ ...x, ...v })); }} /></Panel>
           <Panel title="Identifiers"><div className="space-y-4">{input("sku", "SKU", "Created automatically. You can change it.", { maxLength: 40 })}{input("slug", "Web address", `/products/${p.slug || "…"}`, { onChange: (e) => { setSlugEdited(true); set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-")); }, maxLength: 160 })}</div></Panel>
         </div>
       </div>

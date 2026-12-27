@@ -32,7 +32,7 @@ export const getCategories = cache(async () => {
 });
 
 // ───────── Products ─────────
-const CARD = "id, name, slug, short_description, stock_status, is_universal, is_featured, is_new_arrival, display_price, rating_avg, rating_count, category_id, product_media(is_cover, sort_order, role, media(*))" as const;
+const CARD = "id, name, slug, short_description, stock_status, is_universal, is_featured, is_new_arrival, display_price, display_sale_price, rating_avg, rating_count, category_id, product_media(is_cover, sort_order, role, media(*))" as const;
 
 type CardRow = Omit<ProductCard, "categoryName" | "cover" | "second"> & {
   category_id: string | null;
@@ -78,7 +78,7 @@ export async function getFeatured(limit = 8): Promise<ProductCard[]> {
 
 const DETAIL = `id, name, sku, slug, category_id, short_description, description, material, colour, finish, dimensions, package_contents,
   installation_info, road_use_note, warranty_info, shipping_info, stock_status, status, is_universal, cod_available, is_featured, is_new_arrival,
-  display_price, seo_title, seo_description, rating_avg, rating_count, updated_at,
+  display_price, display_sale_price, seo_title, seo_description, rating_avg, rating_count, updated_at,
   product_specifications(id, label, value, sort_order),
   product_compatibility(id, year_from, year_to, notes, car_brands(name, slug), car_models(name, slug, year_from, year_to)),
   product_media(role, sort_order, is_cover, media(*))` as const;
@@ -100,7 +100,7 @@ export type ProductDetail = {
   id: string; name: string; sku: string; slug: string; category_id: string | null; short_description: string; description: string;
   material: string; colour: string; finish: string; dimensions: string; package_contents: string; installation_info: string;
   road_use_note: string; warranty_info: string; shipping_info: string; stock_status: ProductCard["stock_status"]; status: string;
-  is_universal: boolean; cod_available: boolean; is_featured: boolean; is_new_arrival: boolean; display_price: number | null;
+  is_universal: boolean; cod_available: boolean; is_featured: boolean; is_new_arrival: boolean; display_price: number | null; display_sale_price: number | null;
   seo_title: string; seo_description: string; rating_avg: number; rating_count: number; updated_at: string;
   product_specifications: { id: string; label: string; value: string }[];
   product_compatibility: { id: string; year_from: number | null; year_to: number | null; notes: string; car_brands: { name: string; slug: string }; car_models: { name: string; slug: string; year_from: number | null; year_to: number | null } | null }[];

@@ -4,6 +4,12 @@ import { ActionError, authorise } from "../auth";
 import { check, refreshSite, run, slug, text, uuid } from "./helpers";
 
 const year = z.union([z.literal(""), z.coerce.number().int().min(1950, "Years must be between 1950 and 2100.").max(2100, "Years must be between 1950 and 2100.")]);
+const amount = z.union([z.literal(""), z.coerce.number({ error: "Enter the price as a number." }).min(1, "The price must be at least ₹1.").max(99999999, "The price is too high.")]);
+const checkPrice = (p: { price: number | ""; sale_price: number | ""; show_price: boolean }) => {
+  if (p.sale_price !== "" && p.price === "") throw new ActionError("Enter the actual price as well as the discounted price.");
+  if (p.sale_price !== "" && p.price !== "" && p.sale_price >= p.price) throw new ActionError("The discounted price must be lower than the actual price.");
+  if (p.show_price && p.price === "") throw new ActionError("Enter a price, or switch off “Show price on website”.");
+};
 const productSchema = z.object({
   id: z.union([z.literal(""), uuid]),
   name: z.string().trim().min(1, "Enter a product name.").max(160, "The product name is too long."),
@@ -16,7 +22,7 @@ const productSchema = z.object({
   warranty_info: text(2000, "Warranty"), shipping_info: text(2000, "Shipping"),
   stock_status: z.enum(["in_stock", "limited_stock", "out_of_stock"]), status: z.enum(["draft", "published", "archived"]),
   is_universal: z.boolean(), cod_available: z.boolean(), is_featured: z.boolean(), is_new_arrival: z.boolean(), show_price: z.boolean(),
-  price: z.union([z.literal(""), z.coerce.number({ error: "Enter the price as a number." }).min(0).max(99999999)]),
+  price: amount, sale_price: amount,
   seo_title: text(120, "SEO title"), seo_description: text(320, "SEO description"),
   specifications: z.array(z.object({ label: z.string().trim().min(1, "Every specification needs a name.").max(80), value: z.string().trim().min(1, "Every specification needs a value.").max(500) })).max(60),
   compatibility: z.array(z.object({ brand_id: uuid, model_id: z.union([z.literal(""), uuid]), year_from: year, year_to: year, notes: text(200, "Compatibility note") })
@@ -33,7 +39,7 @@ export async function saveProduct(input: ProductInput) {
       if (!p.category_id) throw new ActionError("Choose a category before publishing.");
       if (!p.short_description) throw new ActionError("Add a short description before publishing.");
     }
-    if (p.show_price && p.price === "") throw new ActionError("Enter a price, or switch off “Show price on website”.");
+    checkPrice(p);
     const { data } = check(await db.rpc("save_product", { p }));
     refreshSite();
     const message = { draft: "Draft saved. It is not visible to customers.", published: "Saved. The product is live on your website.", archived: "Saved. The product is archived and hidden from customers." }[p.status];
@@ -61,13 +67,28 @@ export async function setProductStatus(id: string, status: "draft" | "published"
   });
 }
 
-export async function setProductFlag(id: string, name: "is_featured" | "is_new_arrival", value: boolean) {
+export async function setProductFlag(id: string, name: "is_featured" | "is_new_arrival" | "is_universal", value: boolean) {
   return run(async () => {
     const { db } = await authorise("products");
-    const change = z.enum(["is_featured", "is_new_arrival"]).parse(name) === "is_featured" ? { is_featured: value === true } : { is_new_arrival: value === true };
+    const on = value === true, change = { is_featured: { is_featured: on }, is_new_arrival: { is_new_arrival: on }, is_universal: { is_universal: on } }[z.enum(["is_featured", "is_new_arrival", "is_universal"]).parse(name)];
     check(await db.from("products").update(change).eq("id", uuid.parse(id)));
     refreshSite();
-    return { message: value ? "Added." : "Removed." };
+    if (name === "is_universal") return { message: on ? "Universal fit is on. This product now appears for every car." : "Universal fit is off." };
+    return { message: on ? "Added." : "Removed." };
+  });
+}
+
+export type PriceInput = { price: string | number; sale_price: string | number; show_price: boolean };
+/** Changes only the price, from the product list. */
+export async function setPrice(id: string, input: PriceInput) {
+  return run(async () => {
+    const { db } = await authorise("products");
+    const p = z.object({ price: amount, sale_price: amount, show_price: z.boolean() }).parse(input);
+    checkPrice(p);
+    const { data } = check(await db.from("products").update({ price: p.price === "" ? null : p.price, sale_price: p.sale_price === "" ? null : p.sale_price, show_price: p.show_price }).eq("id", uuid.parse(id)).select("id"));
+    if (!data?.length) throw new ActionError("This product no longer exists.");
+    refreshSite();
+    return { message: p.price === "" ? "Price removed. Customers see “Contact Us for Pricing”." : p.show_price ? "Price saved. It is live on your website." : "Price saved. It is hidden from customers." };
   });
 }
 
