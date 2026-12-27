@@ -131,6 +131,11 @@ const responsive = async () => {
     await c.locator("ul").evaluate((u) => u.scrollTo({ left: 0, behavior: "instant" })); await c.getByText(`1 / ${n}`).waitFor(); await c.getByRole("button", { name: "Previous photo" }).click(); await c.getByText(`${n} / ${n}`).waitFor();
     await c.locator("p a").click(); await p.waitForURL(/valvetronic/); await p.getByRole("heading", { name: "Warranty", exact: true }).waitFor();
   });
+  await check("The first screen moves through three slides every 7 seconds, and can be paused", async () => {
+    const p = await page({ viewport: { width: 390, height: 844 } }); await p.goto(BASE); const c = p.getByRole("region", { name: "Highlights" }), now = () => c.locator("button[aria-current=true]").getAttribute("aria-label"); ok((await now()).startsWith("Show slide 1")); const from = Date.now();
+    await p.waitForFunction(() => document.querySelector("section[aria-label=Highlights] button[aria-current=true]").getAttribute("aria-label").startsWith("Show slide 2"), null, { timeout: 12000 }); ok(Date.now() - from > 5000, "changed too early"); await c.getByRole("heading", { name: /free gift\s*worth ₹500/i }).waitFor(); await c.getByText("On orders above ₹10,000.").waitFor(); await p.waitForTimeout(900); eq(await c.getByRole("heading").count(), 1);
+    await c.getByRole("button", { name: /Show slide 3/ }).click(); await c.getByRole("heading", { name: /1 year warranty/i }).waitFor(); await c.getByRole("button", { name: "Pause slides" }).click(); await p.waitForTimeout(7600); ok((await now()).startsWith("Show slide 3"), "moved while paused"); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  });
   await check("The gallery is gone and its old address leads to the products", async () => { const r = await fetch(`${BASE}/gallery`, { redirect: "manual" }); eq(r.status, 308); ok(r.headers.get("location").endsWith("/products")); ok(!/gallery/i.test((await (await fetch(BASE)).text()).replace(/gallery_items/g, ""))); const p = await admin(owner); eq(await p.getByRole("link", { name: "Gallery" }).count(), 0); eq((await p.goto(`${BASE}/admin/gallery`)).status(), 404); await p.goto(`${BASE}/admin/users`); eq(await p.getByText(/gallery/i).count(), 0); });
 };
 const access = async () => {
@@ -169,7 +174,8 @@ const productsFlow = async () => {
   });
   await check("Edits, stock changes and price setting reach the website and survive a refresh and sign-out", async () => {
     await p.goto(url); await p.getByLabel("Product name").fill(`${name} Pro`); await p.getByLabel("Out of Stock").check(); await p.getByLabel(/Price in rupees/).fill("12500"); await p.getByRole("button", { name: "Save Changes" }).click(); await toast(p, /saved|updated/i);
-    let h = await (await fetch(`${BASE}/products/${slug}`)).text(); ok(h.includes(`${name} Pro`) && h.includes("Out of Stock") && !h.includes("12,500") && !h.includes("12500"), "hidden price or old data shown");
+    const load = async () => (await fetch(`${BASE}/products/${slug}`)).text(); let h = await load(); for (const from = Date.now(); !h.includes(`${name} Pro`) && Date.now() - from < 5000; h = await load()) await new Promise((r) => setTimeout(r, 200));   // other tests save at the same time
+    ok(h.includes(`${name} Pro`) && h.includes("Out of Stock"), "old data still shown after 5 seconds"); ok(!h.includes("12,500") && !h.includes("12500"), "hidden price shown");
     await p.reload(); eq(await p.getByLabel("Product name").inputValue(), `${name} Pro`); await p.getByLabel(/Show price/).check(); await p.getByRole("button", { name: "Save Changes" }).click(); await toast(p, /saved|updated/i); h = await (await fetch(`${BASE}/products/${slug}`)).text(); ok(h.includes("12,500"));
     await p.goto(`${BASE}/admin/products?q=${tag}`); await p.getByLabel(/Stock status of/).selectOption("limited_stock"); await toast(p, /stock/i); ok((await (await fetch(`${BASE}/products/${slug}`)).text()).includes("Limited Stock"));
     await p.getByRole("button", { name: "Sign out" }).click(); await p.waitForURL("**/admin/login"); await signIn(p, owner); await p.waitForURL(`${BASE}/admin`); await p.goto(url); eq(await p.getByLabel("Product name").inputValue(), `${name} Pro`);

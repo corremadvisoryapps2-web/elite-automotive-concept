@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { EnquiryBar } from "@/components/home/enquiry-bar";
+import { GiftWrap } from "@/components/home/gift-wrap";
+import { HeroSlides, type HeroSlide } from "@/components/home/hero-slides";
 import { PhotoSlider, type Slide } from "@/components/home/photo-slider";
 import { SilentVideo } from "@/components/home/silent-video";
 import { ExhaustClips } from "@/components/home/exhaust-clips";
@@ -16,6 +18,7 @@ import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
 import { getCatalogue, getCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getSettings, getValvetronic } from "@/lib/data";
 import { fileUrl } from "@/lib/media";
+import type { Section } from "@/lib/types";
 import { pageMeta } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -35,6 +38,26 @@ const MORE = { box: "order-5 lg:col-span-4", photo: "aspect-4/5 lg:aspect-4/3", 
 /** One sentence per line, so short headlines break where they are spoken. */
 const Lines = ({ text }: { text: string }) => text.split(/(?<=\.)\s+/).map((w) => <span key={w} className="block">{w} </span>);
 const Arrow = () => <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden="true" />;
+
+/** Words and buttons of one slide on the first screen. The background is passed in. */
+function HeroText({ section: s, main, children }: { section: Section; main?: boolean; children: React.ReactNode }) {
+  const H = main ? "h1" : "h2";
+  return (
+    <>
+      {children}
+      <div className="mx-auto w-full max-w-[100rem] px-5 pt-40 pb-16 sm:px-8 lg:pb-20">
+        <H className="font-heading text-[clamp(2.4rem,13.4vw,7rem)] leading-[0.84] font-bold tracking-[-0.015em] whitespace-pre-line uppercase lg:text-[min(9.4vw,18svh)]">{s.heading}</H>
+        <div className="mt-6 flex flex-col gap-6 lg:mt-8 lg:flex-row lg:items-center lg:justify-between">
+          <p className={`max-w-md whitespace-pre-line text-white ${main ? "leading-relaxed" : "text-xl font-medium lg:text-2xl"}`}>{s.body}</p>
+          <div className="grid gap-3 sm:flex">
+            <SmartLink href={s.cta_href} label={s.cta_label} className="btn btn-primary min-h-14 px-8 text-base" />
+            <SmartLink href={s.cta2_href} label={s.cta2_label} className="btn btn-enquire min-h-14 bg-midnight/40 px-8 text-base" />
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
 
 export default async function HomePage() {
   const [s, { tree }, featured, clips, reviews, newest, settings] = await Promise.all([getSections("home"), getCategories(), getFeatured(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getSettings()]);
@@ -57,29 +80,31 @@ export default async function HomePage() {
   ];
   const soundPhoto = s.sound?.media ?? exhausts[0]?.cover ?? null;
   const reviewVideo = s.reviews?.media && s.reviews.media.kind !== "image" ? s.reviews.media : null;
-  const hero = s.hero, [lead, ...others] = reviews;
+  const hero = s.hero, gift = s.hero_gift, warranty = s.hero_warranty, [lead, ...others] = reviews;
+  const heroSlides: HeroSlide[] = [
+    ...(hero ? [{ key: "hero", label: "Main banner", content: (
+      <HeroText section={hero} main>
+        <div className="absolute inset-0 -z-10">
+          {hero.media?.kind === "image" && <MediaImage media={hero.media} priority alt={hero.media.alt} sizes="(min-width: 1024px) 100vw, 180vw" className="h-[62%] w-full object-cover object-[72%_50%] sm:h-full sm:object-[70%_50%]" />}
+          {hero.media?.kind === "video" && <video autoPlay muted loop playsInline poster={hero.media.poster_path ? fileUrl(hero.media.poster_path) : undefined} src={fileUrl(hero.media.path!)} aria-hidden="true" className="size-full object-cover motion-reduce:hidden" />}
+          <div className="scrim-hero absolute inset-0" />
+        </div>
+      </HeroText>
+    ) }] : []),
+    ...(gift ? [{ key: "gift", label: "Free gift", content: <HeroText section={gift}><GiftWrap /></HeroText> }] : []),
+    ...(warranty ? [{ key: "warranty", label: "Warranty", content: (
+      <HeroText section={warranty}>
+        <div className="absolute inset-0 -z-10">
+          {warranty.media && <div className="absolute inset-x-0 top-0 h-[62%] lg:left-auto lg:h-full lg:w-[58%]"><Photo media={warranty.media} alt={warranty.media.alt} sizes="(min-width: 1024px) 58vw, 100vw" className="size-full object-cover object-[50%_55%] lg:object-[50%_70%]" /><div className="absolute inset-0 bg-[linear-gradient(0deg,#050505,#050505b3_22%,transparent_55%),linear-gradient(180deg,#050505d9,transparent_8rem)] lg:bg-[linear-gradient(90deg,#050505,transparent_55%),linear-gradient(180deg,#050505b3,transparent_8rem)]" /></div>}
+          <div className="scrim-hero absolute inset-0" />
+        </div>
+      </HeroText>
+    ) }] : []),
+  ];
 
   return (
     <>
-      {hero && (
-        <section aria-labelledby="hero" className="relative isolate -mt-18 flex min-h-[calc(100svh-5rem)] flex-col justify-end overflow-hidden lg:-mt-20 lg:min-h-[calc(100svh-4.5rem)]">
-          <div className="absolute inset-0 -z-10">
-            {hero.media?.kind === "image" && <MediaImage media={hero.media} priority alt={hero.media.alt} sizes="(min-width: 1024px) 100vw, 180vw" className="h-[62%] w-full object-cover object-[72%_50%] sm:h-full sm:object-[70%_50%]" />}
-            {hero.media?.kind === "video" && <video autoPlay muted loop playsInline poster={hero.media.poster_path ? fileUrl(hero.media.poster_path) : undefined} src={fileUrl(hero.media.path!)} aria-hidden="true" className="size-full object-cover motion-reduce:hidden" />}
-            <div className="scrim-hero absolute inset-0" />
-          </div>
-          <div className="mx-auto w-full max-w-[100rem] px-5 pt-40 pb-8 sm:px-8 lg:pb-12">
-            <h1 id="hero" className="font-heading text-[clamp(2.4rem,13.4vw,7rem)] leading-[0.84] font-bold tracking-[-0.015em] whitespace-pre-line uppercase lg:text-[min(9.4vw,18svh)]">{hero.heading}</h1>
-            <div className="mt-6 flex flex-col gap-6 lg:mt-8 lg:flex-row lg:items-center lg:justify-between">
-              <p className="max-w-md leading-relaxed whitespace-pre-line text-white">{hero.body}</p>
-              <div className="grid gap-3 sm:flex">
-                <SmartLink href={hero.cta_href} label={hero.cta_label} className="btn btn-primary min-h-14 px-8 text-base" />
-                <SmartLink href={hero.cta2_href} label={hero.cta2_label} className="btn btn-enquire min-h-14 bg-midnight/40 px-8 text-base" />
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      {heroSlides.length > 0 && <HeroSlides slides={heroSlides} />}
 
       {s.trust && s.trust.items.length > 0 && (
         <section aria-label="Why customers trust us" className="border-y border-carbon">
