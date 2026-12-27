@@ -1,11 +1,10 @@
 "use client";
-import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const SECONDS = 4;
 export type HeroSlide = { key: string; label: string; content: ReactNode };
 
-/** The first screen. Moves to the next slide every 4 seconds; visitors can swipe, choose a slide or pause. */
+/** The first screen. Moves to the next slide every 4 seconds; visitors can also swipe. */
 export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
   const root = useRef<HTMLElement>(null), touch = useRef<{ x: number; y: number } | null>(null);
   const [at, setAt] = useState(0);
@@ -46,15 +45,10 @@ export function HeroSlides({ slides }: { slides: HeroSlide[] }) {
         </div>
       ))}
       {many && (
-        <div className="absolute inset-x-0 bottom-0 z-20 mx-auto flex w-full max-w-[100rem] items-center gap-2 px-5 pb-2 sm:px-8 lg:pb-3">
-          {slides.map((s, i) => (
-            <button key={s.key} type="button" onClick={() => go(i)} aria-label={`Show slide ${i + 1}: ${s.label}`} aria-current={i === at} className="group flex h-11 flex-1 items-center sm:max-w-28">
-              <span className="block h-1 w-full overflow-hidden bg-[#ffffff59] group-hover:bg-[#ffffff99]">
-                {i === at && <span key={`${at}-${running}`} className={`block h-full bg-[#fff] ${running ? "origin-left animate-[slide-progress_linear_both]" : ""}`} style={running ? { animationDuration: `${SECONDS}s` } : undefined} />}
-              </span>
-            </button>
-          ))}
-          <button type="button" onClick={() => setPlaying(!playing)} aria-label={playing ? "Pause slides" : "Play slides"} className="ml-1 grid size-11 shrink-0 place-items-center text-[#fff] hover:text-electric">{playing ? <Pause className="size-5 fill-current" aria-hidden="true" /> : <Play className="size-5 fill-current" aria-hidden="true" />}</button>
+        // Not visible on the page. Appears only for people who move through it with a keyboard or a screen reader.
+        <div className="sr-only z-20 focus-within:not-sr-only focus-within:absolute focus-within:right-5 focus-within:bottom-2 focus-within:flex focus-within:gap-2">
+          <button type="button" onClick={() => setPlaying(!playing)} className="btn btn-primary">{playing ? "Pause slides" : "Play slides"}</button>
+          <button type="button" onClick={() => go(at + 1)} className="btn btn-primary">Next slide</button>
         </div>
       )}
     </section>

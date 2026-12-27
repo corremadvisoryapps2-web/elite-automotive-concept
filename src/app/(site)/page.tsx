@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { EnquiryBar } from "@/components/home/enquiry-bar";
+import { GiftTag } from "@/components/home/gift-tag";
 import { GiftWrap } from "@/components/home/gift-wrap";
 import { HeroSlides, type HeroSlide } from "@/components/home/hero-slides";
-import { PhotoSlider, type Slide } from "@/components/home/photo-slider";
 import { SilentVideo } from "@/components/home/silent-video";
 import { ExhaustClips } from "@/components/home/exhaust-clips";
 import { ContactBand } from "@/components/site/contact-band";
@@ -16,7 +16,7 @@ import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
 import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCatalogue, getCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getSettings, getValvetronic } from "@/lib/data";
+import { getCatalogue, getCategories, getFeatured, getExhaustClips, getLatestReviews, getProduct, getSections, getSettings } from "@/lib/data";
 import { fileUrl } from "@/lib/media";
 import type { Section } from "@/lib/types";
 import { pageMeta } from "@/lib/seo";
@@ -45,7 +45,7 @@ function HeroText({ section: s, main, children }: { section: Section; main?: boo
   return (
     <>
       {children}
-      <div className="mx-auto w-full max-w-[100rem] px-5 pt-40 pb-16 sm:px-8 lg:pb-20">
+      <div className="mx-auto w-full max-w-[100rem] px-5 pt-40 pb-8 sm:px-8 lg:pb-12">
         <H className="font-heading text-[clamp(2.4rem,13.4vw,7rem)] leading-[0.84] font-bold tracking-[-0.015em] whitespace-pre-line uppercase lg:text-[min(9.4vw,18svh)]">{s.heading}</H>
         <div className="mt-6 flex flex-col gap-6 lg:mt-8 lg:flex-row lg:items-center lg:justify-between">
           <p className={`max-w-md whitespace-pre-line text-white ${main ? "leading-relaxed" : "text-xl font-medium lg:text-2xl"}`}>{s.body}</p>
@@ -73,11 +73,6 @@ export default async function HomePage() {
   const grid = (fresh.length >= 4 ? fresh : [...fresh, ...rest.filter((p) => !fresh.includes(p))]).slice(0, 8);
   const exhaust = tree.find((c) => c.slug === "exhaust-and-performance");
   const exhausts = s.sound && exhaust ? (await getCatalogue({ category: exhaust.slug })).products.slice(0, 5) : [];
-  const valvetronic = s.valvetronic ? await getValvetronic() : [];
-  const valveSlides: Slide[] = [
-    ...(s.valvetronic?.media ? [{ id: "main", media: s.valvetronic.media }] : []),
-    ...valvetronic.flatMap((p) => (p.cover ? [{ id: p.id, media: p.cover, name: p.name, href: `/products/${p.slug}` }] : [])),
-  ];
   const soundPhoto = s.sound?.media ?? exhausts[0]?.cover ?? null;
   const reviewVideo = s.reviews?.media && s.reviews.media.kind !== "image" ? s.reviews.media : null;
   const hero = s.hero, gift = s.hero_gift, warranty = s.hero_warranty, [lead, ...others] = reviews;
@@ -127,10 +122,10 @@ export default async function HomePage() {
         </section>
       )}
 
-      {s.valvetronic && valveSlides.length > 0 && (
+      {s.valvetronic && (
         <section aria-labelledby="valvetronic" className="paper">
-          <div className="lg:grid lg:grid-cols-[1.15fr_1fr]">
-            <PhotoSlider label="Valvetronic exhausts" slides={valveSlides} className="aspect-square w-full sm:aspect-[4/3] lg:aspect-auto lg:h-[clamp(38rem,42vw,50rem)]" />
+          <div className={gift ? "lg:grid lg:grid-cols-[1.15fr_1fr]" : "wrap !px-0"}>
+            {gift && <GiftTag heading={gift.heading} body={gift.body} />}
             <div className="flex flex-col justify-center px-5 py-12 sm:px-8 lg:px-14">
               <h2 id="valvetronic" className="h-display lg:!text-[clamp(3.5rem,5.6vw,6rem)]">{s.valvetronic.heading}</h2>
               {s.valvetronic.body && <p className="mt-6 max-w-md text-lg leading-relaxed whitespace-pre-line">{s.valvetronic.body}</p>}
