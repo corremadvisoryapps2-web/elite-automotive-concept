@@ -192,7 +192,7 @@ export default async function HomePage() {
                 {otherCats.map((c) => (
                   <li key={c.id} className="group relative flex flex-col lg:min-h-0 lg:min-w-0">
                     <div className="aspect-4/5 overflow-hidden bg-graphite sm:aspect-3/2 lg:aspect-auto lg:min-h-0 lg:flex-1"><Photo media={c.media} alt="" sizes="(min-width: 1024px) 25vw, 50vw" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" /></div>
-                    <h3 className="flex items-end justify-between gap-3 pt-4 font-heading text-2xl leading-[0.95] font-bold uppercase sm:text-3xl lg:text-2xl xl:text-3xl"><Link href={`/category/${c.slug}`} className="after:absolute after:inset-0">{c.name}</Link><Arrow /></h3>
+                    <h3 className="flex items-end justify-between gap-3 pt-4 font-heading text-2xl leading-[0.95] font-bold uppercase sm:text-3xl lg:min-h-[calc(1.9em+1rem)] lg:items-start lg:text-2xl xl:text-3xl"><Link href={`/category/${c.slug}`} className="after:absolute after:inset-0">{c.name}</Link><Arrow /></h3>
                   </li>
                 ))}
               </ul>

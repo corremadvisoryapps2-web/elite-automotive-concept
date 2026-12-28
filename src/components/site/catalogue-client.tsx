@@ -12,7 +12,7 @@ type Props = {
   values: FilterValues; categories: Cat[]; vehicles: VehicleOption[]; lockedCategory?: string; hideNew?: boolean;
   total: number; shown: number; step: number; page: number; children: ReactNode;
 };
-const SORTS = [["newest", "Newest"], ["popular", "Most Popular"], ["rating", "Highest Rated"], ["name_asc", "Name A–Z"], ["name_desc", "Name Z–A"]] as const;
+const SORTS = [["recommended", "Our Picks"], ["newest", "Newest"], ["popular", "Most Popular"], ["rating", "Highest Rated"], ["name_asc", "Name A–Z"], ["name_desc", "Name Z–A"]] as const;
 const things = (n: number) => `${n} ${n === 1 ? "product" : "products"}`;
 
 /** Filters, sorting and "show more" around the product grid. The page address always matches what is on screen, so results can be shared and the Back button works. */
@@ -27,8 +27,9 @@ export function Catalogue({ values: loaded, categories, vehicles, lockedCategory
   const before = useRef<number | null>(null);   // how many products were on screen when "show more" was pressed
 
   const toResults = (behavior: ScrollBehavior) => results.current?.scrollIntoView({ block: "start", behavior });
+  const usual = hideNew ? "newest" : "recommended";
   const href = (v: FilterValues, n = 1) => {
-    const q = new URLSearchParams(Object.entries(v).filter((e): e is [string, string] => !!e[1] && !(e[0] === "sort" && e[1] === "newest")));
+    const q = new URLSearchParams(Object.entries(v).filter((e): e is [string, string] => !!e[1] && !(e[0] === "sort" && e[1] === usual)));
     if (n > 1) q.set("page", String(n));
     return `${path}${q.size ? `?${q}` : ""}`;
   };
@@ -88,7 +89,7 @@ export function Catalogue({ values: loaded, categories, vehicles, lockedCategory
           <p role="status" className="hidden flex-1 text-sm sm:block">{filtering ? "Updating…" : things(total)}</p>
           <div className="relative flex-1 sm:flex-none">
             <label htmlFor="sort" className="sr-only">Sort by</label>
-            <select id="sort" className="field appearance-none pr-10 lg:text-sm sm:!w-48" value={values.sort ?? "newest"} onChange={(e) => apply({ sort: e.target.value })}>
+            <select id="sort" className="field appearance-none pr-10 lg:text-sm sm:!w-48" value={values.sort ?? usual} onChange={(e) => apply({ sort: e.target.value })}>
               {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
             <ChevronDown className="pointer-events-none absolute top-3.5 right-3 size-4 text-white" aria-hidden="true" />

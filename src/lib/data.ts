@@ -53,7 +53,7 @@ async function toCards(rows: CardRow[]): Promise<ProductCard[]> {
 export type CatalogueQuery = {
   q?: string; category?: string; brand?: string; model?: string; year?: number;
   fit?: "universal" | "specific"; stock?: "in" | "out"; isNew?: boolean;
-  sort?: "newest" | "popular" | "rating" | "name_asc" | "name_desc"; page?: number;
+  /** Recommended follows the order of the categories in the admin panel. */ sort?: "recommended" | "newest" | "popular" | "rating" | "name_asc" | "name_desc"; page?: number;
 };
 export const PAGE_SIZE = 24;   // divides evenly into rows of two, three and four
 

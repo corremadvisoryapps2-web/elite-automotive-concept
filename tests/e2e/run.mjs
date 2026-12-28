@@ -78,6 +78,8 @@ const publicSite = async () => {
     await p.goto(`${BASE}/products`); const side = p.getByRole("complementary", { name: "Filters" }); await side.getByRole("button", { name: /^Exhaust and Performance/ }).click(); await p.waitForURL(/category=/);
     await side.getByRole("button", { name: /^Air Filters/ }).click(); await p.waitForURL(/sub=air-filters/); await p.getByText("8 products").first().waitFor();
     await p.goto(`${BASE}/products?fit=specific&brand=lamborghini`); await p.getByText("1 product").first().waitFor();
+    await p.goto(`${BASE}/products`); const top = await p.locator("article h2").allInnerTexts(); const lead = (await db.from("products").select("name, categories!inner(slug)").eq("categories.slug", "valvetronic-exhaust-systems").eq("status", "published")).data.map((x) => x.name); ok(/valvetronic/i.test(top[0]) && lead.length > 5 && top.slice(0, lead.length).every((x) => lead.some((n) => n.toLowerCase() === x.toLowerCase())), `valvetronic exhausts are not first: ${top.slice(0, 8)}`); eq(await p.getByLabel("Sort by").inputValue(), "recommended");
+    await p.getByLabel("Sort by").selectOption("newest"); await p.waitForURL(/sort=newest/); await p.goto(`${BASE}/new-arrivals`); eq(await p.getByLabel("Sort by").inputValue(), "newest");
     await p.goto(`${BASE}/products?sort=name_asc`); const names = await p.locator("article h2, article h3").allInnerTexts(); ok(names.length > 5); eq(names.join(), [...names].sort((a, b) => a.localeCompare(b)).join());
   });
   await check("Product page shows photo, stock, details and opens the photo viewer", async () => {

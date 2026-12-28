@@ -7,7 +7,7 @@ import { EmptyState, ProductGrid } from "./product-card";
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 type Props = { path: string; searchParams: SearchParams; category?: string; onlyNew?: boolean };
-const SORTS = ["newest", "popular", "rating", "name_asc", "name_desc"] as const;
+const SORTS = ["recommended", "newest", "popular", "rating", "name_asc", "name_desc"] as const;
 const KEYS = ["q", "category", "sub", "brand", "model", "year", "fit", "stock", "new", "sort"] as const;
 
 /** The skeleton only appears on the first visit. Later changes keep the current products on screen until the new ones are ready. */
@@ -23,7 +23,7 @@ async function Results({ path, searchParams, category, onlyNew }: Props) {
     year: /^\d{4}$/.test(values.year ?? "") ? Number(values.year) : undefined,
     fit: values.fit === "universal" || values.fit === "specific" ? values.fit : undefined,
     stock: values.stock === "in" || values.stock === "out" ? values.stock : undefined,
-    isNew: onlyNew || values.new === "1", sort: SORTS.find((s) => s === values.sort),
+    isNew: onlyNew || values.new === "1", sort: SORTS.find((s) => s === values.sort) ?? (onlyNew ? "newest" : "recommended"),
   };
   const [{ tree }, vehicles, counts, { products, total }] = await Promise.all([getCategories(), getVehicleOptions(), getCategoryCounts(), getCatalogueUpTo(query, wanted)]);
   const filtered = KEYS.some((k) => k !== "sort" && values[k]);
