@@ -48,6 +48,8 @@ It answers that you are now a Super Admin. Other staff are added later inside th
 | `NEXT_PUBLIC_SITE_URL` | Your website address, such as `https://www.your-name.in`, with no slash at the end |
 | `VISITOR_HASH_SECRET` | Type 40 or more random letters and numbers |
 
+Optional, for "See It on Your Car": `GEMINI_API_KEY`, from Google AI Studio > API keys, with billing set up there. **Private.** Leave it out to pay through Vercel AI Gateway instead.
+
 4. Press **Deploy**. After a few minutes Vercel shows a temporary address ending in `.vercel.app`.
 5. In Vercel open **Settings > Functions** and set the region to **Mumbai (bom1)**, then redeploy.
 

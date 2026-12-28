@@ -48,10 +48,10 @@ Method: every public page (about 140) opened at 360, 768 and 1366 px, axe-core o
 Replaced the interactive 3D car on 28 December 2026.
 
 - The visitor picks a part and a product, adds a photo of that side of the car (front, back, left, right or interior) and gets a before and after picture. Without a photo it uses our sample car.
-- Pictures are made by an AI service (Google Gemini image, through Vercel AI Gateway). The website signs in by itself on Vercel, so there is no key. Cost: about US$0.07 per picture, from the AI Gateway credits.
+- Pictures are made by Google's Gemini image AI, about US$0.067 each. There are two ways to pay. With `GEMINI_API_KEY` set in Vercel, the website goes straight to Google and uses the prepaid balance in Google AI Studio (UPI possible). Without it, the website uses Vercel AI Gateway, which needs a card but no key.
 - **Limits:** 8 pictures a day per device, 40 a day for the whole website. Change the second one with the setting `TRY_ON_DAILY_LIMIT` in Vercel. Pictures of the sample car are made once and kept, so repeats are free.
 - **Exhausts:** the finished car is cut out (a second picture) and drives on a road drawn in the browser. It only plays real recordings: the product's own "Exhaust sound" video, or the homepage's Polo recording for valvetronic systems. Other exhausts say that there is no recording yet.
-- **Privacy:** visitors must agree before a photo is sent. Photos and previews of customers are not stored. Only AI providers that agree not to keep them are allowed.
+- **Privacy:** visitors must agree before a photo is sent. Photos and previews of customers are not stored. Through Vercel, only AI providers that agree not to keep them are allowed.
 - Which photo a part needs, and where it goes: `src/lib/try-on.ts`. The server part: `src/app/api/try-on/route.ts`.
 - Sample car: "Car Concept" by Khronos Group, CC BY 4.0, changed. The credit is required. The model and the page that makes the pictures are in `brand-source/sample-car`.
 
