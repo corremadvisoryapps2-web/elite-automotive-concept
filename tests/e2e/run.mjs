@@ -340,6 +340,14 @@ const showroom = async () => {
     await p.goto(BASE); await brand.selectOption({ label: "Universal fit items" }); await f.getByLabel("Product category").selectOption({ label: "Splitters" }); await show(); await p.waitForURL(/fit=universal.*sub=splitters/); await p.locator("article").getByText("Universal fit").first().waitFor();
     await p.goto(`${BASE}/products?brand=volkswagen`); await p.getByText("Parts made for your car come first").waitFor();
   });
+  await check("Find Your Fit opens a neat list that stays on the screen and works with the keyboard", async () => {
+    const p = await page({ viewport: { width: 1366, height: 650 } }); await p.goto(`${BASE}/#find-your-fit`); const brand = p.locator("#find-your-fit").getByLabel("Car brand"); await p.waitForTimeout(600);
+    const [black, blue] = await p.locator("#find-your-fit form").evaluate((f) => { const s = f.querySelector("select").parentElement; return [s.previousElementSibling, s].map((e) => e.getBoundingClientRect().top); }); ok(Math.abs(black - blue) < 14, `the words are not on one line: ${black} and ${blue}`);
+    await brand.click(); const size = await brand.evaluate((s) => { const o = s.options[2], r = o.getBoundingClientRect(); return { font: parseFloat(getComputedStyle(o).fontSize), height: r.height, right: r.right, columns: new Set([...s.options].slice(2, 14).map((x) => Math.round(x.getBoundingClientRect().left))).size }; });
+    ok(size.font <= 16 && size.height <= 48, `letters ${size.font}, row ${size.height}`); eq(size.columns, 3); ok(size.right <= 1366);
+    await p.keyboard.type("Hyu"); await p.keyboard.press("Enter"); eq(await brand.inputValue(), "hyundai"); await p.locator("#find-your-fit").getByLabel("Car model").waitFor();
+    const phone = await page({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await phone.goto(BASE); ok(await phone.locator("#find-your-fit").getByLabel("Car brand").evaluate((s) => getComputedStyle(s).appearance !== "base-select" && parseFloat(getComputedStyle(s.options[1]).fontSize) === 16));
+  });
   await check("Find Your Fit sits right below the valvetronic warranty, and the menu link lands on it", async () => {
     for (const width of [390, 1366]) {
       const p = await page({ viewport: { width, height: 844 } }); await p.goto(`${BASE}/#find-your-fit`); await p.waitForTimeout(500);

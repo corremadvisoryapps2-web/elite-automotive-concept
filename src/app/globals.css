@@ -132,3 +132,22 @@ html:has(dialog[open]) { overflow: hidden; }
     @keyframes drift { to { transform: translateY(9vh); } }
   }
 }
+
+/* The big words of Find Your Fit are select boxes. Their lists use normal text, not the size of the words. */
+.pick { appearance: none; }
+.pick :is(option, optgroup) { background: #fff; color: #050505; font: 500 1rem/1.5 var(--font-sans); text-transform: none; }
+.pick optgroup { font-weight: 700; }
+/* With a mouse, browsers that can style the list show a neat panel with the names side by side. Phones keep their own list. */
+@supports (appearance: base-select) {
+  @media (min-width: 64rem) and (pointer: fine) {
+    .pick, .pick::picker(select) { appearance: base-select; }
+    .pick { overflow: clip; }   /* "hidden" would lift the words off the line */
+    .pick::picker-icon { display: none; }
+    .pick::picker(select) { width: 40rem; max-width: calc(100vw - 3rem); max-height: min(30rem, 100% - 1.5rem); font: 500 .9375rem/1.3 var(--font-sans); text-transform: none; overflow-y: auto; margin-top: .75rem; padding: .75rem; border: 1px solid var(--color-carbon); border-top: 3px solid var(--color-electric); border-radius: 4px; background: #fff; box-shadow: 0 1.5rem 3rem rgb(5 5 5 / .22); scrollbar-width: thin; letter-spacing: normal; }
+    .pick option { display: inline-flex; align-items: center; width: calc(100% / 3); min-height: 2.25rem; padding: .25rem .75rem; border-radius: 3px; font-size: .9375rem; line-height: 1.3; white-space: normal; cursor: pointer; }
+    .pick option::checkmark { display: none; }
+    .pick option:is(:hover, :focus-visible) { background: #e3eef4; color: var(--color-electric); outline: none; }
+    .pick option:checked { background: var(--color-electric); color: #fff; }
+    .pick optgroup { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--color-carbon); font-size: .8125rem; color: var(--color-silver); }
+  }
+}

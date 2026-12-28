@@ -15,7 +15,7 @@ function Pick({ label, empty, value, onChange, disabled, children }: { label: st
   return (
     <span className="relative block border-b-[3px] border-electric has-disabled:border-edge lg:inline-block lg:align-baseline">
       <select aria-label={label} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}
-        className="w-full cursor-pointer appearance-none truncate bg-transparent pr-9 font-heading font-bold text-electric uppercase [field-sizing:content] disabled:cursor-default disabled:text-silver lg:max-w-[34rem]">
+        className="pick w-full cursor-pointer truncate bg-transparent pr-9 font-heading font-bold text-electric uppercase [field-sizing:content] disabled:cursor-default disabled:text-silver lg:max-w-[34rem]">
         <option value="">{empty}</option>{children}
       </select>
       <ChevronDown className="pointer-events-none absolute top-1/2 right-0 size-7 -translate-y-1/2 text-electric" aria-hidden="true" />
