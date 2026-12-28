@@ -9,7 +9,7 @@ import { logoOf } from "@/components/site/logo-data";
 import { getMenuCategories, getSections, getSettings } from "@/lib/data";
 import { thumbUrl } from "@/lib/media";
 import { SITE_URL } from "@/lib/env";
-import { instagramProfileUrl } from "@/lib/contact";
+import { businessData } from "@/lib/structured";
 
 export const revalidate = 3600;
 
@@ -23,7 +23,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const logo = logoOf(settings);
   const nav = tree.map((c) => ({ name: c.name, slug: c.slug, photo: thumbUrl(c.media, 480), children: c.children.map((s) => ({ name: s.name, slug: s.slug })) }));
   const announcement = sections.announcement?.body.split("|").map((s) => s.trim()).filter(Boolean) ?? [];
-  const sameAs = [...(settings.instagram_username ? [instagramProfileUrl(settings.instagram_username)] : []), ...(settings.social_links as { url: string }[]).map((l) => l.url)];
   return (
     <ContactProvider siteUrl={SITE_URL} info={{ whatsapp: settings.whatsapp_number, instagram: settings.instagram_username, phone: settings.phone_number }}>
       <a href="#main" className="btn btn-primary fixed top-2 left-2 z-50 -translate-y-20 focus:translate-y-0">Skip to content</a>
@@ -33,10 +32,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Footer settings={settings} categories={tree} logo={logo} />
       <VisitTracker />
       {settings.ga4_id && <GoogleAnalytics id={settings.ga4_id} />}
-      <JsonLd data={{
-        "@context": "https://schema.org", "@type": "Organization", name: settings.company_name, url: SITE_URL, logo: `${SITE_URL}/brand/logo.png`, description: settings.footer_description,
-        ...(sameAs.length ? { sameAs } : {}), ...(settings.email ? { email: settings.email } : {}), ...(settings.phone_number ? { telephone: settings.phone_number } : {}), ...(settings.address ? { address: settings.address } : {}),
-      }} />
+      <JsonLd data={businessData(settings)} />
     </ContactProvider>
   );
 }

@@ -64,6 +64,14 @@ const publicSite = async () => {
     for (const c of ["Exterior Styling", "Exhaust and Performance", "Interior Accessories"]) await p.getByRole("heading", { name: c }).first().waitFor();
     ok(await p.locator("a[href^='/products/']").count() >= 8);
   });
+  await check("Guides, car pages and wholesale page are complete, and search engines get their data", async () => {
+    const get = async (u) => { const r = await fetch(BASE + u); eq(r.status, 200); return r.text(); };
+    const [map, guide, car, whole, llms, prod] = await Promise.all(["/sitemap.xml", "/guides/valvetronic-exhaust-price-in-india", "/cars/volkswagen-polo", "/wholesale", "/llms.txt", `/products/${first.slug}`].map(get));
+    for (const u of ["/guides/what-is-a-valvetronic-exhaust", "/cars/volkswagen-polo", "/wholesale"]) ok(map.includes(`${u}</loc>`), `${u} is missing from the sitemap`);
+    for (const [h, type] of [[guide, "Article"], [guide, "FAQPage"], [car, "FAQPage"], [whole, "AutoPartsStore"], [prod, "FAQPage"]]) ok(h.includes(`"${type}"`), `${type} is missing`);
+    ok(llms.includes("/guides/") && llms.includes("/cars/")); ok(/Our current prices/.test(guide));
+    eq((await fetch(`${BASE}/guides/nope`)).status, 404); eq((await fetch(`${BASE}/cars/nope`)).status, 404);
+  });
   await check("Colours and fonts follow the brand", async () => {
     const css = await p.evaluate(() => { const s = (e) => getComputedStyle(document.querySelector(e)); return { bg: s("body").backgroundColor, h1: s("h1").fontFamily, h2: s("h2").fontFamily, body: s("body").fontFamily, btn: s(".btn-primary").backgroundColor, btnText: s(".btn-primary").color }; });
     eq(css.bg, "rgb(5, 5, 5)"); eq(css.btn, "rgb(0, 180, 230)"); eq(css.btnText, "rgb(5, 5, 5)"); ok(/barlow/i.test(css.h1)); ok(/barlow/i.test(css.h2)); ok(/inter/i.test(css.body));

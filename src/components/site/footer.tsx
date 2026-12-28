@@ -42,7 +42,7 @@ export function Footer({ settings: s, categories, logo }: { settings: Settings; 
       </div>
       <div className="wrap"><div className="grid grid-cols-2 gap-x-6 gap-y-8 border-t border-carbon py-9 lg:gap-10 lg:py-12 lg:grid-cols-4">
         <p className="col-span-2 max-w-sm text-sm leading-relaxed lg:col-span-1">{s.footer_description}</p>
-        <Column title="Explore" links={[["/", "Home"], ["/products", "All Products"], ["/new-arrivals", "New Arrivals"], ["/about", "About Us"], ["/contact", "Contact Us"], ["/faq", "FAQs"]]} />
+        <Column title="Explore" links={[["/", "Home"], ["/products", "All Products"], ["/new-arrivals", "New Arrivals"], ["/cars", "Shop by Car"], ["/guides", "Buying Guides"], ["/wholesale", "Wholesale"], ["/about", "About Us"], ["/contact", "Contact Us"], ["/faq", "FAQs"]]} />
         <Column title="Categories" links={categories.flatMap((c) => [[`/category/${c.slug}`, c.name] as const])} />
         <Column title="Policies" links={POLICIES} />
       </div></div>

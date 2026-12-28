@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { CatalogueView, type SearchParams } from "@/components/site/catalogue-view";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCategories, getMenuCategories } from "@/lib/data";
+import { getCategories, getCategoryCounts, getMenuCategories } from "@/lib/data";
 import { imageUrl } from "@/lib/media";
 import { pageMeta } from "@/lib/seo";
+import { CATEGORY_HELP } from "@/content/categories";
+import { HelpSection } from "@/components/site/questions";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: SearchParams };
 
@@ -19,10 +21,11 @@ async function load(slug: string) {
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const { category: c } = await load((await params).slug);
+  const { category: c } = await load((await params).slug), help = CATEGORY_HELP[c.slug], counts = await getCategoryCounts();
+  const empty = !!counts && !counts.has(c.id) && !(await getMenuCategories()).some((m) => m.id === c.id);
   return pageMeta({
-    title: c.seo_title || `${c.name} India`, description: c.seo_description || c.description || `${c.name} from Elite Automotive Concepts, delivered across India.`, path: `/category/${c.slug}`,
-    noindex: Object.keys(await searchParams).length > 0, image: c.media?.kind === "image" ? { url: imageUrl(c.media, 960), alt: c.media.alt || c.name } : null,
+    title: c.seo_title || help?.title || `${c.name} in India`, description: c.seo_description || help?.description || c.description || `${c.name} from Elite Automotive Concepts, delivered across India.`, path: `/category/${c.slug}`,
+    noindex: empty || Object.keys(await searchParams).length > 0, image: c.media?.kind === "image" ? { url: imageUrl(c.media, 960), alt: c.media.alt || c.name } : null,
   });
 }
 
@@ -43,6 +46,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         </div>
       </header>
       <CatalogueView path={`/category/${c.slug}`} searchParams={searchParams} category={c.slug} />
+      {CATEGORY_HELP[c.slug] && <HelpSection id="help" {...CATEGORY_HELP[c.slug]} title={`${c.name}: What to Know`} />}
     </>
   );
 }

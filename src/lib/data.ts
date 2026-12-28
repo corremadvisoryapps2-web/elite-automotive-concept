@@ -173,6 +173,22 @@ export const getVehicleOptions = cache(async () => {
     years: b.to ? Array.from({ length: b.to - b.from + 1 }, (_, i) => b.to - i) : [],
   }));
 });
+/** Cars with at least three published products made for them. Each one gets its own page at /cars/[car]. */
+export const getCarPages = cache(async () => {
+  const rows = must(await publicDb.from("product_compatibility").select("product_id, car_brands(name, slug), car_models(name, slug)").not("model_id", "is", null).limit(2000));
+  const cars = new Map<string, { slug: string; name: string; brand: string; brandSlug: string; modelSlug: string; ids: Set<string> }>();
+  for (const r of rows) {
+    if (!r.car_models || !r.car_brands) continue;
+    const slug = `${r.car_brands.slug}-${r.car_models.slug}`;
+    const car = cars.get(slug) ?? { slug, name: `${r.car_brands.name} ${r.car_models.name}`, brand: r.car_brands.name, brandSlug: r.car_brands.slug, modelSlug: r.car_models.slug, ids: new Set<string>() };
+    car.ids.add(r.product_id); cars.set(slug, car);
+  }
+  return [...cars.values()].filter((c) => c.ids.size >= 3).map((c) => ({ ...c, ids: [...c.ids] })).sort((a, b) => b.ids.length - a.ids.length);
+});
+export async function getCarProducts(ids: string[]): Promise<ProductCard[]> {
+  const cards = await toCards(must(await publicDb.from("products").select(CARD).in("id", ids).order("name")) as CardRow[]);
+  return cards.sort((a, b) => a.categoryName.localeCompare(b.categoryName));
+}
 export type VehicleOption = Awaited<ReturnType<typeof getVehicleOptions>>[number];
 
 // ───────── Reviews ─────────
