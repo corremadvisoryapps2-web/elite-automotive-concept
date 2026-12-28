@@ -22,7 +22,7 @@ export function ExhaustClips({ clips: [lead, ...more], children, link }: { clips
       <div className="grid lg:grid-cols-2 lg:grid-rows-[1fr_auto_auto_1fr]">
         <div className="wrap pb-7 lg:col-start-2 lg:row-start-2 lg:mx-0 lg:max-w-[40rem] lg:pb-0 lg:pl-16">{children}</div>
         <figure className="min-w-0 lg:col-start-1 lg:row-span-4 lg:row-start-1">
-          <SoundPlayer key={lead.id} media={lead.media} title={lead.title} clip={lead.id} sound auto className="aspect-4/5 object-[50%_40%] sm:aspect-square lg:aspect-auto lg:h-[calc(100svh-5rem)] lg:max-h-[58rem] lg:min-h-[32rem]" />
+          <SoundPlayer key={lead.id} media={lead.media} title={lead.title} clip={lead.id} sound auto className="aspect-4/5 object-[50%_40%] sm:aspect-square lg:aspect-auto lg:h-(--free) lg:max-h-[68rem]" />
           <figcaption className="sr-only">{lead.title}</figcaption>
         </figure>
         <div className="wrap grid grid-cols-2 gap-3 pt-5 sm:flex sm:flex-wrap [&>a]:col-span-2 lg:col-start-2 lg:row-start-3 lg:mx-0 lg:max-w-[40rem] lg:pt-10 lg:pl-16">
@@ -37,7 +37,7 @@ export function ExhaustClips({ clips: [lead, ...more], children, link }: { clips
         </div>
       </div>
       {open && (
-        <ul id="more-clips" ref={list} tabIndex={-1} aria-label="More exhaust videos" className="wrap mt-10 grid animate-[rise_.4s_ease-out] gap-x-6 gap-y-10 outline-none sm:grid-cols-2 lg:mt-14 lg:grid-cols-3">
+        <ul id="more-clips" ref={list} tabIndex={-1} aria-label="More exhaust videos" className="wrap mt-10 grid lg:pb-20 animate-[rise_.4s_ease-out] gap-x-6 gap-y-10 outline-none sm:grid-cols-2 lg:mt-14 lg:grid-cols-3">
           {more.map((c) => (
             <li key={c.id}><figure><SoundPlayer media={c.media} title={c.title} sound={c.sound} /><figcaption className="mt-3 text-sm font-semibold text-white">{c.title}</figcaption></figure>
               {c.product && <div className="flex gap-5 text-sm"><Link href={`/products/${c.product.slug}`} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-electric">See this product</Link><ContactButton product={c.product} className="min-h-11 underline underline-offset-4 hover:text-electric">Enquire<span className="sr-only"> about {c.product.name}</span></ContactButton></div>}

@@ -51,10 +51,10 @@ export function ExploreMachine({ parts }: { parts: MachinePart[] }) {
   };
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_23rem] lg:[--row:clamp(2.25rem,calc((var(--free)-5rem)/12),3rem)] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]">
       <div className="-mt-14 min-w-0 sm:-mt-10 lg:-mt-20">
         <div role="group" aria-label={live ? "3D car. Drag to turn it, or use the arrow keys." : "Car with parts to choose"} tabIndex={live ? 0 : undefined}
-          className={`relative mx-auto aspect-square w-full select-none sm:aspect-video ${live ? "cursor-grab touch-pan-y active:cursor-grabbing" : ""}`}
+          className={`relative mx-auto aspect-square w-full select-none sm:aspect-video lg:max-w-[calc((var(--free)-12svh-4rem)*16/9)] ${live ? "cursor-grab touch-pan-y active:cursor-grabbing" : ""}`}
           onKeyDown={(e) => { const d = { ArrowLeft: -20, ArrowRight: 20 }[e.key]; if (d && live && e.target === e.currentTarget) { e.preventDefault(); machine.current?.turn(-d, 0); } }}
           onPointerDown={(e) => { if (live && !(e.target as Element).closest("button")) { drag.current = { x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); } }}
           onPointerMove={(e) => { if (!drag.current) return; machine.current?.turn((e.clientX - drag.current.x) * 0.45, (e.clientY - drag.current.y) * 0.15); drag.current = { x: e.clientX, y: e.clientY }; }}
@@ -81,7 +81,7 @@ export function ExploreMachine({ parts }: { parts: MachinePart[] }) {
           </div>
         </div>
 
-        <div className="relative z-10 -mt-14 flex flex-wrap items-center gap-x-2 gap-y-3 px-5 sm:mt-0 sm:gap-x-5 sm:px-8 lg:-mt-4">
+        <div className="relative z-10 -mt-14 flex flex-wrap items-center gap-x-2 gap-y-3 px-5 sm:mt-0 sm:gap-x-5 sm:px-8 lg:-mt-8">
           <div role="group" aria-label="Side of the car" className="flex border border-edge">
             {ORDER.map((v) => <button key={v} type="button" aria-pressed={v === view} onClick={() => show(v)} className={`min-h-11 px-3 font-heading text-lg font-semibold uppercase transition-colors sm:px-6 ${v === view ? "bg-white text-midnight" : "text-white hover:text-electric"}`}>{VIEWS[v].label}</button>)}
           </div>
@@ -97,7 +97,7 @@ export function ExploreMachine({ parts }: { parts: MachinePart[] }) {
         </div>
       </div>
 
-      <div ref={panel} className="px-5 pt-6 sm:px-8 lg:pt-4 lg:pr-8 lg:pl-0" aria-live="polite">
+      <div ref={panel} className="px-5 pt-6 sm:px-8 lg:-mt-[calc(clamp(3rem,min(6.2vw,12svh),8.5rem)*0.86+2.5rem)] lg:pt-0 lg:pr-8 lg:pl-0" aria-live="polite">
         {part ? (
           <div key={part.key} className="weave animate-[rise_.3s_ease-out] border-t-4 border-electric p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
@@ -122,7 +122,7 @@ export function ExploreMachine({ parts }: { parts: MachinePart[] }) {
           <ul className="swipe sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 lg:block lg:border-t lg:border-carbon" aria-label="Parts of the car">
             {parts.map((p) => (
               <li key={p.key} className="lg:border-b lg:border-carbon">
-                <button type="button" onClick={() => pick(p)} className="flex min-h-11 items-center justify-between gap-4 border border-edge px-3.5 text-left text-sm font-medium text-white hover:text-electric lg:w-full lg:border-0 lg:px-0 lg:font-heading lg:text-xl lg:font-semibold">{p.name}<span className="hidden text-base font-normal text-silver lg:block">{p.count}</span></button>
+                <button type="button" onClick={() => pick(p)} className="flex min-h-11 items-center justify-between gap-4 border border-edge px-3.5 text-left text-sm font-medium text-white hover:text-electric lg:min-h-(--row) lg:w-full lg:border-0 lg:px-0 lg:font-heading lg:text-xl lg:font-semibold">{p.name}<span className="hidden text-base font-normal text-silver lg:block">{p.count}</span></button>
               </li>
             ))}
           </ul>

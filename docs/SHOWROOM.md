@@ -152,3 +152,6 @@ Homepage on a 390 px phone about 16% shorter on the live site. Parts of the car 
 3. Photos of fitted products from Indian customers, with permission.
 4. Which cars each product fits.
 5. Business hours, and whether the valvetronic warranty covers the whole kit.
+
+## Fit to screen (28 December 2026)
+The owner reported that a single topic did not fit on a laptop screen. At 1536 x 730 (a common laptop at 125% Windows scaling) eight homepage sections were taller than the space below the menu, up to 1,404 px against 650. A website cannot set the visitor's browser zoom, so the sections now size themselves from the height of the screen (`--free` and `fit-y` in `globals.css`). Phones are unchanged, apart from the reviews block. A browser test checks 1366 x 650, 1536 x 730 and 1920 x 950.

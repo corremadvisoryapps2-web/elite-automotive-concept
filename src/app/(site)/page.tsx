@@ -32,16 +32,6 @@ export const metadata: Metadata = pageMeta({
   description: "Explore imported car accessories, bumpers, body kits, exhausts, steering wheels, spoilers and more at Elite Automotive Concepts. PAN India shipping, assured quality and partial COD for retail customers.",
 });
 
-// Where each main category sits in the offset photo layout. Extra categories continue the last row.
-const TILE = [
-  { box: "order-1 col-span-2 -mx-5 sm:-mx-8 lg:mr-[min(-2rem,calc(38rem-50vw))] lg:ml-0 lg:col-start-6 lg:col-end-13 lg:row-span-2 lg:row-start-1", photo: "aspect-square sm:aspect-3/2 lg:aspect-auto lg:h-full lg:min-h-[44rem]", sizes: "(min-width: 1024px) 62vw, 100vw" },
-  { box: "order-2 lg:col-start-1 lg:col-end-5 lg:row-span-2 lg:row-start-2", photo: "aspect-square sm:aspect-3/2 lg:aspect-4/5", sizes: "(min-width: 1024px) 33vw, 50vw" },
-  { box: "order-3 lg:col-start-6 lg:col-end-10 lg:row-start-3 lg:mt-6", photo: "aspect-4/5 lg:aspect-4/3", sizes: "(min-width: 1024px) 33vw, 50vw" },
-  { box: "order-4 lg:col-start-10 lg:col-end-13 lg:row-start-3 lg:mt-6", photo: "aspect-4/5 lg:aspect-square", sizes: "(min-width: 1024px) 25vw, 50vw" },
-];
-/** The third of exactly three fills the rest of the row on wide screens. */
-const THIRD = { box: "order-3 lg:col-start-6 lg:col-end-13 lg:row-start-3 lg:mt-6", photo: "aspect-square sm:aspect-3/2 lg:aspect-21/9", sizes: "(min-width: 1024px) 60vw, 50vw" };
-const MORE = { box: "order-5 lg:col-span-4", photo: "aspect-4/5 lg:aspect-4/3", sizes: "(min-width: 1024px) 33vw, 50vw" };
 /** First-screen photos with a matching cut-out of the car, so the headline can pass behind it. */
 const CUTOUT: Record<string, string> = { "/catalogue/urus-hero": "/catalogue/urus-hero-front.webp" };
 const Arrow = () => <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden="true" />;
@@ -105,7 +95,7 @@ export default async function HomePage() {
   const grid = [...fresh, ...more].slice(0, 5);
   const exhaust = tree.find((c) => c.slug === "exhaust-and-performance");
   const reviewVideo = s.reviews?.media && s.reviews.media.kind !== "image" ? s.reviews.media : null;
-  const hero = s.hero, gift = s.hero_gift, warranty = s.hero_warranty, [lead, ...others] = reviews;
+  const hero = s.hero, gift = s.hero_gift, warranty = s.hero_warranty, [lead, ...others] = reviews, [first, ...otherCats] = tree;
   const cutout = hero?.media?.kind === "image" ? CUTOUT[hero.media.path ?? ""] : undefined;
   const heroSlides: HeroSlide[] = [
     ...(hero ? [{ key: "hero", label: "Main banner", content: (
@@ -142,9 +132,9 @@ export default async function HomePage() {
       )}
 
       {s.machine && parts.length > 0 && (
-        <section aria-labelledby="machine" className="overflow-x-clip bg-[radial-gradient(60%_50%_at_38%_60%,#1b232b,transparent)] pt-12 pb-12 lg:pt-24 lg:pb-24">
+        <section aria-labelledby="machine" className="overflow-x-clip bg-[radial-gradient(60%_50%_at_38%_60%,#1b232b,transparent)] pt-12 pb-12 lg:pt-8 lg:pb-6">
           <div className="mx-auto max-w-[100rem] px-5 sm:px-8">
-            <h2 id="machine" className="font-heading text-[clamp(3.25rem,9.6vw,10rem)] leading-[0.86] font-bold uppercase">{s.machine.heading}</h2>
+            <h2 id="machine" className="font-heading text-[clamp(3.25rem,9.6vw,10rem)] leading-[0.86] font-bold uppercase lg:max-w-[calc(100%-26rem)] lg:text-[clamp(3rem,min(6.2vw,12svh),8.5rem)]">{s.machine.heading}</h2>
             {s.machine.body && <p className="mt-4 max-w-md text-lg leading-relaxed">{s.machine.body}</p>}
           </div>
           <div className="relative mx-auto max-w-[100rem]"><ExploreMachine parts={parts} /></div>
@@ -168,8 +158,8 @@ export default async function HomePage() {
         <section aria-labelledby="valvetronic" className="paper">
           <div className={gift ? "lg:grid lg:grid-cols-[1.15fr_1fr]" : "wrap !px-0"}>
             {gift && <GiftTag heading={gift.heading} body={gift.body} />}
-            <div className="flex flex-col justify-center px-5 py-12 sm:px-8 lg:px-14">
-              <h2 id="valvetronic" className="h-display lg:!text-[clamp(3.5rem,5.6vw,6rem)]">{s.valvetronic.heading}</h2>
+            <div className="flex flex-col justify-center px-5 py-12 sm:px-8 lg:px-14 lg:py-8">
+              <h2 id="valvetronic" className="h-display lg:!text-[clamp(3rem,min(5.6vw,10.5svh),6rem)]">{s.valvetronic.heading}</h2>
               {s.valvetronic.body && <p className="mt-6 max-w-md text-lg leading-relaxed whitespace-pre-line">{s.valvetronic.body}</p>}
               <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
                 <SmartLink href={s.valvetronic.cta_href} label={s.valvetronic.cta_label} className="btn btn-primary min-h-14 px-8 text-base" />
@@ -190,27 +180,30 @@ export default async function HomePage() {
         </section>
       )}
 
-      {s.collection && tree.length > 0 && (
-        <section aria-labelledby="collection" className="overflow-x-clip"><div className="wrap pt-14 pb-14 lg:pt-32 lg:pb-32">
-          <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-0">
-            <div className="col-span-2 lg:col-start-1 lg:col-end-6 lg:row-start-1 lg:pb-24">
-              <h2 id="collection" className="h-display">{s.collection.heading}</h2>
-              {s.collection.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.collection.body}</p>}
+      {s.collection && first && (
+        <section aria-labelledby="collection" className="overflow-x-clip"><div className="wrap max-lg:py-14 fit-y">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:h-[max(30rem,calc(100svh-5rem-2*clamp(1.75rem,5.5svh,7rem)))] lg:grid-cols-[1fr_1.15fr] lg:gap-x-10">
+            <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:gap-8">
+              <div className="col-span-2">
+                <h2 id="collection" className="h-display">{s.collection.heading}</h2>
+                {s.collection.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line lg:mt-4">{s.collection.body}</p>}
+              </div>
+              <ul className="order-2 col-span-2 grid grid-cols-2 gap-x-4 gap-y-10 lg:min-h-0 lg:flex-1 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none lg:gap-6">
+                {otherCats.map((c) => (
+                  <li key={c.id} className="group relative flex flex-col lg:min-h-0 lg:min-w-0">
+                    <div className="aspect-4/5 overflow-hidden bg-graphite sm:aspect-3/2 lg:aspect-auto lg:min-h-0 lg:flex-1"><Photo media={c.media} alt="" sizes="(min-width: 1024px) 25vw, 50vw" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" /></div>
+                    <h3 className="flex items-end justify-between gap-3 pt-4 font-heading text-2xl leading-[0.95] font-bold uppercase sm:text-3xl lg:text-2xl xl:text-3xl"><Link href={`/category/${c.slug}`} className="after:absolute after:inset-0">{c.name}</Link><Arrow /></h3>
+                  </li>
+                ))}
+              </ul>
             </div>
-            {tree.map((c, i) => {
-              const t = (tree.length === 3 && i === 2 ? THIRD : TILE[i]) ?? MORE, big = i === 0;
-              return (
-                <article key={c.id} className={`group relative flex flex-col ${t.box}`}>
-                  <div className={`overflow-hidden bg-graphite ${t.photo}`}><Photo media={c.media} alt="" sizes={t.sizes} className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" /></div>
-                  <div className={big ? "absolute inset-x-0 bottom-0 bg-linear-to-t from-midnight to-transparent p-5 pt-28 sm:p-8 sm:pt-32" : "pt-4"}>
-                    <h3 className={`flex items-end justify-between gap-3 font-heading leading-[0.95] font-bold uppercase ${big ? "text-5xl lg:text-7xl" : "text-2xl sm:text-3xl"}`}>
-                      <Link href={`/category/${c.slug}`} className="after:absolute after:inset-0">{c.name}</Link><Arrow />
-                    </h3>
-                    {c.children.length > 0 && <p className={`mt-2 text-sm leading-relaxed ${big ? "text-white" : "hidden sm:block"}`}>{c.children.slice(0, 4).map((x) => x.name).join(", ")}</p>}
-                  </div>
-                </article>
-              );
-            })}
+            <article className="group relative order-1 col-span-2 -mx-5 flex flex-col sm:-mx-8 lg:col-span-1 lg:mr-[min(-2rem,calc(38rem-50vw))] lg:ml-0 lg:min-h-0">
+              <div className="aspect-square overflow-hidden bg-graphite sm:aspect-3/2 lg:aspect-auto lg:min-h-0 lg:flex-1"><Photo media={first.media} alt="" sizes="(min-width: 1024px) 56vw, 100vw" className="size-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" /></div>
+              <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-midnight to-transparent p-5 pt-28 sm:p-8 sm:pt-32">
+                <h3 className="flex items-end justify-between gap-3 font-heading text-5xl leading-[0.95] font-bold uppercase lg:text-6xl"><Link href={`/category/${first.slug}`} className="after:absolute after:inset-0">{first.name}</Link><Arrow /></h3>
+                {first.children.length > 0 && <p className="mt-2 text-sm leading-relaxed text-white">{first.children.slice(0, 4).map((x) => x.name).join(", ")}</p>}
+              </div>
+            </article>
           </div></div>
         </section>
       )}
@@ -219,18 +212,18 @@ export default async function HomePage() {
 
       {s.featured && (
         <section aria-labelledby="featured" className="paper">
-          <div className={`wrap pb-14 lg:pb-32 ${spots.length ? "pt-6 lg:pt-20" : "pt-14 lg:pt-32"}`}>
-            <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between lg:mb-14">
-              <div><h2 id="featured" className="h-section">{s.featured.heading}</h2>{s.featured.body && <p className="mt-4 max-w-xl leading-relaxed whitespace-pre-line">{s.featured.body}</p>}</div>
+          <div className={`wrap max-lg:pb-14 fit-y ${spots.length ? "max-lg:pt-6" : "max-lg:pt-14"}`}>
+            <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between lg:mb-6">
+              <div><h2 id="featured" className="h-section lg:!text-5xl">{s.featured.heading}</h2>{s.featured.body && <p className="mt-4 lg:mt-2 max-w-xl leading-relaxed whitespace-pre-line">{s.featured.body}</p>}</div>
               {grid.length > 0 && <SmartLink href={s.featured.cta_href} label={s.featured.cta_label} className="inline-flex min-h-11 items-center self-start font-semibold text-white underline decoration-2 underline-offset-8 hover:text-electric sm:self-auto" />}
             </div>
-            {grid.length ? <ProductGrid products={grid} lead={grid.length === 5} /> : <EmptyState title="Our catalogue is being prepared"><p>New products will appear here soon. Contact our team to ask about a specific accessory.</p><ContactButton /></EmptyState>}
+            {grid.length ? <ProductGrid products={grid} row={grid.length === 5} /> : <EmptyState title="Our catalogue is being prepared"><p>New products will appear here soon. Contact our team to ask about a specific accessory.</p><ContactButton /></EmptyState>}
           </div>
         </section>
       )}
 
       {s.sound && clips.length > 0 && (
-        <section aria-labelledby="sound" className="py-14 lg:py-32">
+        <section aria-labelledby="sound" className="py-14 lg:py-0">
           <ExhaustClips clips={clips} link={exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline">See Exhaust Products</Link>}>
             <h2 id="sound" className="h-display">{s.sound.heading}</h2>
             {s.sound.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.sound.body}</p>}
@@ -248,34 +241,34 @@ export default async function HomePage() {
 
       {s.arrivals && arrivals.length > 0 && (
         <section aria-labelledby="arrivals" className="paper">
-          <div className="wrap py-14 lg:grid lg:grid-cols-4 lg:gap-x-6 lg:py-32">
+          <div className="wrap max-lg:py-14 fit-y lg:grid lg:grid-cols-4 lg:gap-x-6">
             <div className="mb-7 flex flex-col items-start justify-between gap-3 lg:mb-0">
-              <h2 id="arrivals" className="h-display lg:!text-[clamp(3.5rem,5.2vw,5rem)]">{s.arrivals.heading}</h2>
+              <h2 id="arrivals" className="h-display lg:!text-[clamp(3rem,min(5.2vw,10svh),5rem)]">{s.arrivals.heading}</h2>
               <SmartLink href={s.arrivals.cta_href} label={s.arrivals.cta_label} className="inline-flex min-h-11 items-center font-semibold text-white underline decoration-2 underline-offset-8 hover:text-electric" />
             </div>
             <ul className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:col-span-3 lg:items-start">
-              {arrivals.map((p, i) => <li key={p.id} className={`w-[62vw] max-w-72 shrink-0 snap-center sm:max-w-none sm:w-auto ${["", "lg:pt-24", "lg:pt-48"][i]}`}><ProductCard product={p} /></li>)}
+              {arrivals.map((p) => <li key={p.id} className="w-[62vw] max-w-72 shrink-0 snap-center sm:max-w-none sm:w-auto"><ProductCard product={p} /></li>)}
             </ul>
           </div>
         </section>
       )}
 
       {s.reviews && (lead || s.reviews.items.length > 0 || reviewVideo) && (
-        <section aria-labelledby="reviews" className="wrap py-14 lg:py-32">
-          <div className="grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
-            <div><h2 id="reviews" className="h-display">{s.reviews.heading}</h2>{s.reviews.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.reviews.body}</p>}</div>
-            <div className="min-w-0">
+        <section aria-labelledby="reviews" className="wrap max-lg:py-14 fit-y">
+          <div className={`grid gap-8 lg:items-center lg:gap-16 ${reviewVideo ? "lg:grid-cols-[1fr_1.4fr]" : ""}`}>
+            <div>
+              <h2 id="reviews" className="h-display">{s.reviews.heading}</h2>{s.reviews.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.reviews.body}</p>}
               {s.reviews.items.length > 0 && (
-                <div className={lead ? "mb-14" : ""}>
-                  {s.reviews.items.map((x) => <p key={x.title} className="flex flex-wrap items-end gap-x-5 gap-y-3"><span className="font-heading text-[clamp(6rem,15vw,13rem)] leading-[0.76] font-bold text-white">{x.title}</span><span className="max-w-44 text-lg leading-snug sm:max-w-52">{x.text}</span></p>)}
-                  <SmartLink href={s.reviews.cta_href} label={s.reviews.cta_label} className="btn btn-enquire mt-7 min-h-14 w-full px-8 text-base sm:w-auto lg:mt-10" />
+                <div className="mt-8">
+                  {s.reviews.items.map((x) => <p key={x.title} className="flex flex-wrap items-end gap-x-5 gap-y-3"><span className="font-heading text-[clamp(6rem,15vw,13rem)] leading-[0.76] font-bold text-white lg:text-[clamp(5rem,min(11vw,20svh),11rem)]">{x.title}</span><span className="max-w-44 text-lg leading-snug sm:max-w-52">{x.text}</span></p>)}
+                  <SmartLink href={s.reviews.cta_href} label={s.reviews.cta_label} className="btn btn-enquire mt-7 min-h-14 w-full px-8 text-base sm:w-auto" />
                 </div>
               )}
-              {reviewVideo && <div className={`mt-8 lg:mt-12 ${lead ? "mb-14" : ""}`}><SilentVideo media={reviewVideo} title={reviewVideo.title || "Customer reviews"} /></div>}
-              {lead ? <><ReviewItem review={lead} lead /><div className="mt-10">{others.map((r) => <ReviewItem key={r.id} review={r} />)}</div></>
-                : null}
             </div>
+            {/* As wide as fits next to the text without being taller than the screen. */}
+            {reviewVideo && <div className="w-full min-w-0 lg:mx-auto lg:max-w-[calc((var(--free)-2*clamp(1.75rem,5.5svh,7rem))*var(--shape))]" style={{ "--shape": reviewVideo.width && reviewVideo.height ? reviewVideo.width / reviewVideo.height : 1.78 } as React.CSSProperties}><SilentVideo media={reviewVideo} title={reviewVideo.title || "Customer reviews"} /></div>}
           </div>
+          {lead && <div className="mt-14"><ReviewItem review={lead} lead /><div className="mt-10">{others.map((r) => <ReviewItem key={r.id} review={r} />)}</div></div>}
         </section>
       )}
 

@@ -319,6 +319,16 @@ const contactFlow = async () => {
 
 /** The redesigned showroom: car finder, car explorer, spotlight, suggestions, related parts. */
 const showroom = async () => {
+  await check("Every homepage topic fits one screen on common laptops and monitors", async () => {
+    for (const [width, height] of [[1366, 650], [1536, 730], [1920, 950]]) {
+      const p = await page({ viewport: { width, height } }); await p.goto(BASE);
+      // The first screen starts above the menu, so it is measured against the whole window.
+      const tall = await p.evaluate(() => [...document.querySelectorAll("main section[aria-labelledby]")].map((s) => [s.getAttribute("aria-labelledby"), Math.round(s.getBoundingClientRect().height)]).filter(([, h]) => h > innerHeight - document.querySelector("header").getBoundingClientRect().height + 4));
+      eq(tall.join(" "), ""); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      const box = p.locator("[aria-labelledby=spotlight]");
+      for (const tab of await box.getByRole("group", { name: "Spotlight products" }).getByRole("button").all()) { await tab.click(); ok((await box.boundingBox()).height <= height - 76, `${await tab.innerText()} is too tall at ${width}`); }
+    }
+  });
   await check("Find Your Fit sits right below the valvetronic warranty, and the menu link lands on it", async () => {
     for (const width of [390, 1366]) {
       const p = await page({ viewport: { width, height: 844 } }); await p.goto(`${BASE}/#find-your-fit`); await p.waitForTimeout(500);

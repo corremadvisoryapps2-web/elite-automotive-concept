@@ -15,7 +15,7 @@ export function ProductPhotos({ photos, name }: { photos: Media[]; name: string 
   if (!photos.length) return <Photo media={null} alt={name} sizes="100vw" className="aspect-square w-full rounded" />;
   const photo = photos[Math.min(at, photos.length - 1)];
   return (
-    <div>
+    <div className="lg:mx-auto lg:max-w-[max(24rem,calc(100svh-14rem))]">
       <div className="relative">
       <button type="button" onClick={() => { if (!swiped.current) setOpen(true); }} aria-label="Open full-screen photos" className="relative block touch-pan-y touch-pinch-zoom aspect-square w-full cursor-zoom-in overflow-hidden rounded border border-carbon bg-midnight"
         onTouchStart={(e) => { swiped.current = false; touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }}

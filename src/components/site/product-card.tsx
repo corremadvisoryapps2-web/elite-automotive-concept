@@ -28,18 +28,18 @@ export function Photo({ media, sizes, alt, className = "", priority }: { media: 
   return <div className={`grid place-items-center bg-carbon ${className}`} role="img" aria-label={`${alt}: photo coming soon`}><CarFront className="size-12 text-edge" strokeWidth={1.25} aria-hidden="true" /></div>;
 }
 
-export function ProductCard({ product: p, priority, heading: H = "h3", fill, sizes = "(min-width: 1280px) 300px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 72vw" }: { product: Card; priority?: boolean; heading?: "h2" | "h3"; /** The photo takes all the height that is left. */ fill?: boolean; sizes?: string }) {
+export function ProductCard({ product: p, priority, heading: H = "h3", sizes = "(min-width: 1280px) 300px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 72vw" }: { product: Card; priority?: boolean; heading?: "h2" | "h3"; sizes?: string }) {
   const out = p.stock_status === "out_of_stock", price = p.display_price === null ? null : Number(p.display_price), sale = p.display_sale_price === null ? null : Number(p.display_sale_price);
   return (
     <article className="group relative flex h-full flex-col">
-      <div className={`relative aspect-square overflow-hidden bg-graphite ${fill ? "lg:aspect-auto lg:min-h-0 lg:flex-1" : ""}`}>
+      <div className="relative aspect-square overflow-hidden bg-graphite">
         <Photo media={p.cover} alt={p.cover?.alt || p.name} priority={priority} sizes={sizes}
-          className={`${fill ? "lg:absolute lg:inset-0 " : ""}size-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${out ? "opacity-60" : ""}`} />
+          className={`size-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${out ? "opacity-60" : ""}`} />
         <DiscountTag price={price} sale={sale} className="absolute top-0 left-0 z-1" />
         {/* Not downloaded on touch screens, where it could never be seen. */}
         {p.second && !out && <div className="absolute inset-0 hidden opacity-0 transition-opacity duration-300 group-hover:opacity-100 [@media(hover:hover)]:block"><MediaImage media={p.second} alt="" sizes={sizes} className="size-full object-cover" /></div>}
       </div>
-      <div className={`flex flex-col pt-4 ${fill ? "lg:flex-none" : "flex-1"}`}>
+      <div className="flex flex-1 flex-col pt-4">
         <H className="font-heading text-xl leading-[1.05] font-semibold sm:text-2xl">
           <Link href={`/products/${p.slug}`} className="after:absolute after:inset-0 group-hover:text-electric">{p.name}</Link>
         </H>
@@ -54,9 +54,9 @@ export function ProductCard({ product: p, priority, heading: H = "h3", fill, siz
     </article>
   );
 }
-export function ProductGrid({ products, heading, priorityCount = 0, beside, lead }: { products: Card[]; heading?: "h2" | "h3"; priorityCount?: number; /** Leaves room for a side panel. */ beside?: boolean; /** Shows the first product twice as large. */ lead?: boolean }) {
-  return <div className={`grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-14 ${lead ? "lg:grid-cols-4" : `lg:grid-cols-3 ${beside ? "" : "xl:grid-cols-4"}`}`}>{products.map((p, i) => lead && i === 0
-    ? <div key={p.id} className="col-span-2 row-span-2"><ProductCard product={p} heading={heading} sizes="(min-width: 1024px) 50vw, 92vw" fill /></div>
+export function ProductGrid({ products, heading, priorityCount = 0, beside, row }: { products: Card[]; heading?: "h2" | "h3"; priorityCount?: number; /** Leaves room for a side panel. */ beside?: boolean; /** Five products: the first one large on phones, all in one row on computers. */ row?: boolean }) {
+  return <div className={`grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-14 ${row ? "lg:grid-cols-4 xl:grid-cols-5 lg:max-xl:*:last:hidden" : `lg:grid-cols-3 ${beside ? "" : "xl:grid-cols-4"}`}`}>{products.map((p, i) => row && i === 0
+    ? <div key={p.id} className="col-span-2 lg:col-span-1"><ProductCard product={p} heading={heading} sizes="(min-width: 1024px) 25vw, 92vw" /></div>
     : <ProductCard key={p.id} product={p} heading={heading} priority={i < priorityCount} sizes={beside ? "(min-width: 1024px) 300px, 46vw" : undefined} />)}</div>;
 }
 
