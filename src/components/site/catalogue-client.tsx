@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import type { VehicleOption } from "@/lib/data";
+import { BrandOptions } from "./brand-options";
 import { ContactButton } from "./contact";
 
 export type FilterValues = Partial<Record<"q" | "category" | "sub" | "brand" | "model" | "year" | "fit" | "stock" | "new" | "sort", string>>;
@@ -175,11 +176,11 @@ function Sheet({ open, onClose, footer, children }: { open: boolean; onClose: ()
 function Fields({ values, apply, categories, vehicles, hideNew }: { values: FilterValues; apply: (v: FilterValues) => void; categories: Cat[]; vehicles: VehicleOption[]; hideNew?: boolean }) {
   const id = useId();
   const brand = vehicles.find((v) => v.slug === values.brand);
-  const select = (name: "brand" | "model" | "year", label: string, empty: string, options: [string, string][], reset: FilterValues = {}) => (
+  const select = (name: "brand" | "model" | "year", label: string, empty: string, options: ReactNode, reset: FilterValues = {}) => (
     <div className="relative">
       <label htmlFor={id + name} className="sr-only">{label}</label>
       <select id={id + name} className="field appearance-none truncate pr-9 lg:text-sm" value={values[name] ?? ""} onChange={(e) => apply({ ...reset, [name]: e.target.value })}>
-        <option value="">{empty}</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        <option value="">{empty}</option>{options}
       </select>
       <ChevronDown className="pointer-events-none absolute top-3.5 right-3 size-4 text-white" aria-hidden="true" />
     </div>
@@ -198,9 +199,9 @@ function Fields({ values, apply, categories, vehicles, hideNew }: { values: Filt
       {vehicles.length > 0 && (
         <fieldset><legend className={heading}>Your Car</legend>
           <div className="space-y-2">
-            {select("brand", "Car Brand", "Choose brand", vehicles.map((v) => [v.slug, v.name]), { model: "", year: "" })}
-            {brand && brand.models.length > 0 && select("model", "Car Model", "Any model", brand.models.map((m) => [m.slug, m.name]))}
-            {brand && brand.years.length > 0 && select("year", "Manufacturing Year", "Any year", brand.years.map((y) => [String(y), String(y)]))}
+            {select("brand", "Car Brand", "Choose brand", <BrandOptions vehicles={vehicles} />, { model: "", year: "" })}
+            {brand && brand.models.length > 0 && select("model", "Car Model", "Any model", brand.models.map((m) => <option key={m.slug} value={m.slug}>{m.name}</option>))}
+            {brand && brand.years.length > 0 && select("year", "Manufacturing Year", "Any year", brand.years.map((y) => <option key={y}>{y}</option>))}
           </div>
         </fieldset>
       )}

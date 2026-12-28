@@ -11,7 +11,7 @@ export async function adminCategories(db: Db) {
   return rows.filter((c) => !c.parent_id).map((c) => ({ id: c.id, name: c.name, children: rows.filter((s) => s.parent_id === c.id).map(({ id, name }) => ({ id, name })) }));
 }
 export async function adminBrands(db: Db) {
-  const rows = ok(await db.from("car_brands").select("id, name, models:car_models(id, name, year_from, year_to)").order("name"));
+  const rows = ok(await db.from("car_brands").select("id, name, is_luxury, models:car_models(id, name, year_from, year_to)").order("name"));
   return rows.map((b) => ({ ...b, models: [...b.models].sort((x, y) => x.name.localeCompare(y.name)) }));
 }
 export async function editorProduct(db: Db, id: string): Promise<EditorProduct | null> {

@@ -73,14 +73,14 @@ isOneToOne: false
                   ]
                 },"car_brands": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"slug": string
+                    "created_at": string,"id": string,"is_luxury": boolean,"name": string,"slug": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"slug": string
+                    "created_at"?: string,"id"?: string,"is_luxury"?: boolean,"name": string,"slug": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"slug"?: string
+                    "created_at"?: string,"id"?: string,"is_luxury"?: boolean,"name"?: string,"slug"?: string
                   }
                   Relationships: [
                     
@@ -617,7 +617,7 @@ isOneToOne: false
                            },
 "vehicle_options":
 { Args: Record<PropertyKey, never>; Returns: {
-              "brand_name": string,"brand_slug": string,"model_name": string,"model_slug": string,"year_from": number,"year_to": number
+              "brand_name": string,"brand_slug": string,"model_name": string,"model_slug": string,"year_from": number,"year_to": number,"is_luxury": boolean
             }[]
                            }
           }

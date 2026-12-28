@@ -25,7 +25,7 @@ const productSchema = z.object({
   price: amount, sale_price: amount,
   seo_title: text(120, "SEO title"), seo_description: text(320, "SEO description"),
   specifications: z.array(z.object({ label: z.string().trim().min(1, "Every specification needs a name.").max(80), value: z.string().trim().min(1, "Every specification needs a value.").max(500) })).max(60),
-  compatibility: z.array(z.object({ brand_id: uuid, model_id: z.union([z.literal(""), uuid]), year_from: year, year_to: year, notes: text(200, "Compatibility note") })
+  compatibility: z.array(z.object({ brand_id: z.uuid("Choose a brand for every compatible car, or remove the empty row."), model_id: z.union([z.literal(""), uuid]), year_from: year, year_to: year, notes: text(200, "Compatibility note") })
     .refine((c) => c.year_from === "" || c.year_to === "" || c.year_to >= c.year_from, "The last year must be after the first year.")).max(200),
   media: z.array(z.object({ media_id: uuid, role: z.enum(["photo", "demo_video", "installation_video", "exhaust_sound"]), is_cover: z.boolean() })).max(60),
 });

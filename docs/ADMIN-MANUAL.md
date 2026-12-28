@@ -42,7 +42,7 @@ Press **Mark Verified Purchase** only after checking your own sales records.
 | Page | Use it to |
 | --- | --- |
 | Categories | Add, rename, order or hide categories and change their pictures. A category that still has products cannot be deleted. |
-| Cars | Keep the list of car brands and models used in compatibility and filters. |
+| Cars | The list of cars customers can choose from. Add a new brand or model here; tick **Luxury or performance brand** to put it in the luxury group. |
 | Homepage | Change the words, pictures and buttons of every section, or hide one. Update your Google rating under Customer reviews. The first featured product becomes the large spotlight. |
 | Exhaust videos on the homepage | A video added to an exhaust product appears under “See more videos”. To change the large video, replace its file in Media. |
 | Pages & policies | Edit the About and Contact pages, FAQs and policies. |

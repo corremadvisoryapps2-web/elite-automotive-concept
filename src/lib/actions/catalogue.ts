@@ -60,10 +60,10 @@ export async function reorder(table: "categories" | "faqs", ids: string[]) {
 export async function saveBrand(_: ActionState, form: FormData) {
   return run(async () => {
     const { db } = await authorise("vehicles");
-    const v = z.object({ id, name: z.string().trim().min(1, "Enter a brand name.").max(60) }).parse(Object.fromEntries(form));
+    const v = z.object({ id, name: z.string().trim().min(1, "Enter a brand name.").max(60) }).parse(Object.fromEntries(form)), is_luxury = form.get("is_luxury") === "on";
     const s = slugify(v.name);
     if (!s) throw new ActionError("Use letters or numbers in the brand name.");
-    check(v.id ? await db.from("car_brands").update({ name: v.name, slug: s }).eq("id", v.id) : await db.from("car_brands").insert({ name: v.name, slug: s }));
+    check(v.id ? await db.from("car_brands").update({ name: v.name, slug: s, is_luxury }).eq("id", v.id) : await db.from("car_brands").insert({ name: v.name, slug: s, is_luxury }));
     refreshSite();
     return { message: "Brand saved." };
   });

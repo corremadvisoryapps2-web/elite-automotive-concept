@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { getCatalogueUpTo, getCategories, getCategoryCounts, getVehicleOptions, PAGE_SIZE, type CatalogueQuery } from "@/lib/data";
+import { getCatalogue, getCatalogueUpTo, getCategories, getCategoryCounts, getVehicleOptions, PAGE_SIZE, type CatalogueQuery } from "@/lib/data";
 import { Catalogue, type FilterValues } from "./catalogue-client";
 import { ContactButton } from "./contact";
 import { EmptyState, ProductGrid } from "./product-card";
@@ -25,7 +25,8 @@ async function Results({ path, searchParams, category, onlyNew }: Props) {
     stock: values.stock === "in" || values.stock === "out" ? values.stock : undefined,
     isNew: onlyNew || values.new === "1", sort: SORTS.find((s) => s === values.sort) ?? (onlyNew ? "newest" : "recommended"),
   };
-  const [{ tree }, vehicles, counts, { products, total }] = await Promise.all([getCategories(), getVehicleOptions(), getCategoryCounts(), getCatalogueUpTo(query, wanted)]);
+  const [{ tree }, vehicles, counts, { products, total }, made] = await Promise.all([getCategories(), getVehicleOptions(), getCategoryCounts(), getCatalogueUpTo(query, wanted), query.brand && !query.fit ? getCatalogue({ ...query, fit: "specific" }) : null]);
+  const brand = vehicles.find((v) => v.slug === values.brand), car = brand && [brand.name, brand.models.find((m) => m.slug === values.model)?.name].filter(Boolean).join(" ");
   const filtered = KEYS.some((k) => k !== "sort" && values[k]);
   // Counts are for the whole range, so they are hidden once another filter would make them misleading.
   const narrowed = KEYS.some((k) => !["sort", "category", "sub"].includes(k) && values[k]);
@@ -43,7 +44,13 @@ async function Results({ path, searchParams, category, onlyNew }: Props) {
         </EmptyState>
       ) : (
         <>
-          {values.brand && values.fit !== "specific" && <p className="mb-6 border-l-2 border-racing pl-3 text-sm">Parts made for your car come first, then universal ones. Please confirm the fit with our team before ordering.</p>}
+          {made && made.total > 0 && <p className="mb-6 border-l-2 border-racing pl-3 text-sm">Parts made for your car come first, then universal ones. Please confirm the fit with our team before ordering.</p>}
+          {made?.total === 0 && (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-l-2 border-racing pl-3">
+              <p className="max-w-xl text-sm">We have not listed a part made only for {car ? <strong className="text-white">{car}</strong> : "your car"} here yet. These are our universal fit items. Ask our team about parts for your car.</p>
+              <ContactButton className="btn btn-outline">Ask About My Car</ContactButton>
+            </div>
+          )}
           <ProductGrid products={products} heading="h2" priorityCount={2} beside />
         </>
       )}

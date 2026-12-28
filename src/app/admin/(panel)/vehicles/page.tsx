@@ -7,5 +7,5 @@ import { requireAdmin } from "@/lib/auth";
 export const metadata: Metadata = { title: "Cars" };
 export default async function VehiclesPage() {
   const { db } = await requireAdmin("vehicles");
-  return (<><PageHead title="Car Brands and Models" text="Customers can search for a car once a published product is marked as compatible with it." /><VehicleManager brands={await adminBrands(db)} /></>);
+  return (<><PageHead title="Car Brands and Models" text="Customers can choose any car in this list. Parts marked for that car come first, then universal ones." /><VehicleManager brands={await adminBrands(db)} /></>);
 }

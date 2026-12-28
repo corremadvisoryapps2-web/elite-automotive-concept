@@ -159,17 +159,17 @@ export const getMenuCategories = cache(async () => {
 
 export const getVehicleOptions = cache(async () => {
   const rows = must(await publicDb.rpc("vehicle_options"));
-  const brands = new Map<string, { name: string; slug: string; models: Map<string, { name: string; slug: string }>; from: number; to: number }>();
+  const brands = new Map<string, { name: string; slug: string; models: Map<string, { name: string; slug: string }>; from: number; to: number; luxury: boolean }>();
   const now = new Date().getFullYear() + 1;
   for (const r of rows) {
-    const b = brands.get(r.brand_slug) ?? { name: r.brand_name, slug: r.brand_slug, models: new Map(), from: Infinity, to: 0 };
+    const b = brands.get(r.brand_slug) ?? { name: r.brand_name, slug: r.brand_slug, models: new Map(), from: Infinity, to: 0, luxury: r.is_luxury };
     if (r.model_slug) b.models.set(r.model_slug, { name: r.model_name, slug: r.model_slug });
     if (r.year_from) { b.from = Math.min(b.from, r.year_from); b.to = Math.max(b.to, r.year_to ?? now); }
     else if (r.year_to) { b.from = Math.min(b.from, r.year_to - 10); b.to = Math.max(b.to, r.year_to); }
     brands.set(r.brand_slug, b);
   }
   return [...brands.values()].map((b) => ({
-    name: b.name, slug: b.slug, models: [...b.models.values()],
+    name: b.name, slug: b.slug, luxury: b.luxury, models: [...b.models.values()],
     years: b.to ? Array.from({ length: b.to - b.from + 1 }, (_, i) => b.to - i) : [],
   }));
 });
