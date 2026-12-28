@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import type { VehicleOption } from "@/lib/data";
 import { BrandOptions } from "./brand-options";
+import { CarSearch } from "./car-search";
 import { ContactButton } from "./contact";
 
 export type FilterValues = Partial<Record<"q" | "category" | "sub" | "brand" | "model" | "year" | "fit" | "stock" | "new" | "sort", string>>;
@@ -199,6 +200,7 @@ function Fields({ values, apply, categories, vehicles, hideNew }: { values: Filt
       {vehicles.length > 0 && (
         <fieldset><legend className={heading}>Your Car</legend>
           <div className="space-y-2">
+            <CarSearch small vehicles={vehicles} onPick={(c) => apply({ brand: c.brand, model: c.model, year: "" })} />
             {select("brand", "Car Brand", "Choose brand", <BrandOptions vehicles={vehicles} />, { model: "", year: "" })}
             {brand && brand.models.length > 0 && select("model", "Car Model", "Any model", brand.models.map((m) => <option key={m.slug} value={m.slug}>{m.name}</option>))}
             {brand && brand.years.length > 0 && select("year", "Manufacturing Year", "Any year", brand.years.map((y) => <option key={y}>{y}</option>))}

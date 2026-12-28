@@ -1,8 +1,9 @@
 "use client";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BrandOptions } from "@/components/site/brand-options";
+import { CarSearch } from "@/components/site/car-search";
 import { ContactButton } from "@/components/site/contact";
 import type { VehicleOption } from "@/lib/data";
 import { emit } from "@/lib/track";
@@ -24,8 +25,9 @@ function Pick({ label, empty, value, onChange, disabled, children }: { label: st
 }
 
 /** "I drive a …, and I want …": the car finder, written as one sentence. */
-export function FindYourFit({ vehicles, categories, label }: { vehicles: VehicleOption[]; categories: Cat[]; label: string }) {
+export function FindYourFit({ heading, vehicles, categories, label }: { heading: string; vehicles: VehicleOption[]; categories: Cat[]; label: string }) {
   const router = useRouter();
+  const show = useRef<HTMLButtonElement>(null);
   const [brand, setBrand] = useState(""), [model, setModel] = useState(""), [year, setYear] = useState(""), [cat, setCat] = useState("");
   const car = vehicles.find((v) => v.slug === brand);
   const go = (universal: boolean) => {
@@ -36,6 +38,10 @@ export function FindYourFit({ vehicles, categories, label }: { vehicles: Vehicle
   };
   return (
     <form onSubmit={(e) => { e.preventDefault(); go(brand === UNIVERSAL); }}>
+      <div className="mb-6 grid items-center gap-x-10 gap-y-5 lg:mb-8 lg:grid-cols-[1fr_24rem]">
+        <h2 id="finder" className="font-heading text-2xl font-semibold text-silver uppercase lg:text-3xl">{heading}</h2>
+        <CarSearch vehicles={vehicles} onPick={(c) => { setBrand(c.brand); setModel(c.model); setYear(""); show.current?.focus({ preventScroll: true }); }} />
+      </div>
       <div className="grid gap-y-3 font-heading text-[2.1rem] leading-tight font-bold text-white uppercase sm:text-5xl lg:block lg:text-[clamp(2.75rem,4.3vw,4.25rem)] lg:leading-[1.35]">
         <span>{brand === UNIVERSAL ? "Show me " : "I drive a "}</span>
         <Pick label="Car brand" empty="Any car" value={brand} onChange={(v) => { setBrand(v); setModel(""); setYear(""); }}><option value={UNIVERSAL}>Universal fit items</option><BrandOptions vehicles={vehicles} /></Pick>{" "}
@@ -47,7 +53,7 @@ export function FindYourFit({ vehicles, categories, label }: { vehicles: Vehicle
         </Pick>
       </div>
       <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-2 sm:flex sm:flex-row sm:gap-x-6 sm:flex-wrap sm:items-center lg:mt-10">
-        <button className="btn btn-primary min-h-14 !px-2 text-sm whitespace-nowrap min-[23rem]:text-base sm:!px-8">{label}<ArrowRight className="size-5" aria-hidden="true" /></button>
+        <button ref={show} className="btn btn-primary min-h-14 !px-2 text-sm whitespace-nowrap min-[23rem]:text-base sm:!px-8">{label}<ArrowRight className="size-5" aria-hidden="true" /></button>
         <button type="button" onClick={() => go(true)} className="btn btn-enquire min-h-14 !px-2 text-sm whitespace-nowrap min-[23rem]:text-base sm:!px-8">Universal Fit Items</button>
         <ContactButton className="col-span-2 min-h-11 justify-self-start text-left font-semibold text-white underline underline-offset-4 hover:text-electric">My car is not listed</ContactButton>
       </div>

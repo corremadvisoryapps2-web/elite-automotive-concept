@@ -340,6 +340,19 @@ const showroom = async () => {
     await p.goto(BASE); await brand.selectOption({ label: "Universal fit items" }); await f.getByLabel("Product category").selectOption({ label: "Splitters" }); await show(); await p.waitForURL(/fit=universal.*sub=splitters/); await p.locator("article").getByText("Universal fit").first().waitFor();
     await p.goto(`${BASE}/products?brand=volkswagen`); await p.getByText("Parts made for your car come first").waitFor();
   });
+  await check("Customers can search their car on the homepage and in the filters", async () => {
+    for (const width of [1366, 360]) {
+      const p = await page({ viewport: { width, height: 700 } }); await p.goto(BASE); const f = p.locator("#find-your-fit"), box = f.getByRole("combobox", { name: "Search your car" });
+      await box.fill("creta"); eq(await f.getByRole("listbox", { name: "Cars" }).getByRole("option").first().innerText(), "Hyundai Creta"); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      await box.press("ArrowDown"); eq(await f.locator("[role=option][aria-selected=true]").innerText(), "Hyundai Creta Electric"); await box.press("ArrowUp"); await box.press("Enter");
+      eq([await f.getByLabel("Car brand").inputValue(), await f.getByLabel("Car model").inputValue(), await box.inputValue()].join(), "hyundai,creta,"); await p.keyboard.press("Enter"); await p.waitForURL(/brand=hyundai&model=creta/);
+      await p.goto(BASE); await box.fill("mercedez"); await f.getByRole("option", { name: "Mercedes-Benz C-Class" }).click(); eq(await f.getByLabel("Car model").inputValue(), "c-class");
+      await box.fill("spaceship"); await f.getByText("We could not find “spaceship”").waitFor(); await f.getByRole("button", { name: "Ask us about your car" }).click(); await p.locator("dialog[open]").waitFor();
+      await p.goto(`${BASE}/products`); if (width < 1024) await p.getByRole("button", { name: /^Filters/ }).click();
+      const side = p.getByRole("combobox", { name: "Search your car" }); await side.fill("vw polo"); await side.press("Escape"); eq(await side.getAttribute("aria-expanded"), "false"); if (width < 1024) eq(await p.locator("dialog[open]").count(), 1);
+      await side.click(); await p.getByRole("option", { name: "Volkswagen Polo", exact: true }).click(); await p.waitForURL(/brand=volkswagen&model=polo/);
+    }
+  });
   await check("Find Your Fit opens a neat list that stays on the screen and works with the keyboard", async () => {
     const p = await page({ viewport: { width: 1366, height: 650 } }); await p.goto(`${BASE}/#find-your-fit`); const brand = p.locator("#find-your-fit").getByLabel("Car brand"); await p.waitForTimeout(600);
     const [black, blue] = await p.locator("#find-your-fit form").evaluate((f) => { const s = f.querySelector("select").parentElement; return [s.previousElementSibling, s].map((e) => e.getBoundingClientRect().top); }); ok(Math.abs(black - blue) < 14, `the words are not on one line: ${black} and ${blue}`);

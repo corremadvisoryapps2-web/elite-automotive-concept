@@ -173,8 +173,7 @@ export default async function HomePage() {
       {s.finder && vehicles.length > 0 && (
         <section id="find-your-fit" aria-labelledby="finder" className="paper border-t border-carbon -scroll-mt-6 lg:-scroll-mt-4">
           <div className="mx-auto max-w-[100rem] px-5 py-12 sm:px-8 lg:py-24">
-            <h2 id="finder" className="mb-6 font-heading text-2xl font-semibold text-silver uppercase lg:mb-8 lg:text-3xl">{s.finder.heading}</h2>
-            <FindYourFit vehicles={vehicles} label={s.finder.cta_label || "Show Parts"} categories={tree.map((c) => ({ name: c.name, slug: c.slug, children: c.children.map((x) => ({ name: x.name, slug: x.slug })) }))} />
+            <FindYourFit heading={s.finder.heading} vehicles={vehicles} label={s.finder.cta_label || "Show Parts"} categories={tree.map((c) => ({ name: c.name, slug: c.slug, children: c.children.map((x) => ({ name: x.name, slug: x.slug })) }))} />
             {s.finder.body && <p className="mt-6 max-w-xl leading-relaxed whitespace-pre-line">{s.finder.body}</p>}
           </div>
         </section>
