@@ -4,8 +4,7 @@ import Link from "next/link";
 import { Compare } from "@/components/home/compare";
 import { FindYourFit } from "@/components/home/find-your-fit";
 import { Spotlight, type SpotlightProduct } from "@/components/home/spotlight";
-import { ExploreMachine, type MachinePart } from "@/components/machine/explore";
-import { PARTS } from "@/components/machine/parts";
+import { TryOn } from "@/components/home/try-on";
 import { EnquiryBar } from "@/components/home/enquiry-bar";
 import { GiftTag } from "@/components/home/gift-tag";
 import { GiftWrap } from "@/components/home/gift-wrap";
@@ -21,8 +20,8 @@ import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
 import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCatalogue, getMenuCategories, getFeatured, getExhaustClips, getLatestReviews, getMedia, getProduct, getVehicleOptions, getSections, getSettings } from "@/lib/data";
-import { fileUrl, thumbUrl } from "@/lib/media";
+import { getCatalogue, getMenuCategories, getFeatured, getExhaustClips, getTryProducts, getLatestReviews, getMedia, getProduct, getVehicleOptions, getSections, getSettings } from "@/lib/data";
+import { fileUrl } from "@/lib/media";
 import type { Media, Section } from "@/lib/types";
 import { pageMeta } from "@/lib/seo";
 
@@ -56,17 +55,6 @@ function HeroText({ section: s, main, layered, children }: { section: Section; m
   );
 }
 
-/** Every part of the car that has published products, with the first three of them. */
-async function machineParts(): Promise<MachinePart[]> {
-  const all = await Promise.all(PARTS.map(async (part) => {
-    const ranges = await Promise.all(part.categories.map((category) => getCatalogue({ category })));
-    // One from each category in turn, so a part with several categories shows all of them.
-    const mixed = Array.from({ length: 3 }, (_, i) => ranges.map((x) => x.products[i])).flat().filter((p) => !!p).slice(0, 3);
-    return { ...part, href: `/category/${part.link ?? part.categories[0]}`, count: ranges.reduce((n, x) => n + x.total, 0), products: mixed.map((p) => ({ id: p.id, name: p.name, slug: p.slug, photo: thumbUrl(p.cover, 200), outOfStock: p.stock_status === "out_of_stock" })) };
-  }));
-  return all.filter((p) => p.count > 0);
-}
-
 /** The spotlight products set in the admin panel, or the first featured product. */
 async function spotlights(section: Section, fallback?: string): Promise<SpotlightProduct[]> {
   const items = section.items.filter((i) => i.product);
@@ -79,7 +67,7 @@ async function spotlights(section: Section, fallback?: string): Promise<Spotligh
 
 export default async function HomePage() {
   const [s, tree, featured, clips, reviews, newest, latest, settings] = await Promise.all([getSections("home"), getMenuCategories(), getFeatured(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getCatalogue({}), getSettings()]);
-  const [vehicles, parts, spots, before] = await Promise.all([s.finder ? getVehicleOptions() : [], s.machine ? machineParts() : [], s.spotlight ? spotlights(s.spotlight, featured[0]?.slug) : [], s.transform?.media && s.transform.items[0]?.media_id ? getMedia(s.transform.items[0].media_id) : null]);
+  const [vehicles, tryProducts, spots, before] = await Promise.all([s.finder ? getVehicleOptions() : [], s.machine ? getTryProducts() : [], s.spotlight ? spotlights(s.spotlight, featured[0]?.slug) : [], s.transform?.media && s.transform.items[0]?.media_id ? getMedia(s.transform.items[0].media_id) : null]);
   const instagram = settings.instagram_username;
   const products = featured.length ? featured : latest.products.slice(0, 8);
 
@@ -131,13 +119,14 @@ export default async function HomePage() {
         </section>
       )}
 
-      {s.machine && parts.length > 0 && (
-        <section aria-labelledby="machine" className="overflow-x-clip bg-[radial-gradient(60%_50%_at_38%_60%,#1b232b,transparent)] pt-12 pb-12 lg:pt-8 lg:pb-6">
+      {s.machine && tryProducts.length > 0 && (
+        <section aria-labelledby="try-on" className="fit-y overflow-x-clip bg-[radial-gradient(60%_50%_at_38%_60%,#1b232b,transparent)] py-12">
           <div className="mx-auto max-w-[100rem] px-5 sm:px-8">
-            <h2 id="machine" className="font-heading text-[clamp(3.25rem,9.6vw,10rem)] leading-[0.86] font-bold uppercase lg:max-w-[calc(100%-26rem)] lg:text-[clamp(3rem,min(6.2vw,12svh),8.5rem)]">{s.machine.heading}</h2>
-            {s.machine.body && <p className="mt-4 max-w-md text-lg leading-relaxed">{s.machine.body}</p>}
+            <TryOn products={tryProducts} general={clips.find((c) => c.sound && !c.product && c.media.kind === "video") ?? null}>
+              <h2 id="try-on" className="h-display">{s.machine.heading}</h2>
+              {s.machine.body && <p className="mt-3 max-w-xl text-lg leading-relaxed">{s.machine.body}</p>}
+            </TryOn>
           </div>
-          <div className="relative mx-auto max-w-[100rem]"><ExploreMachine parts={parts} /></div>
         </section>
       )}
 

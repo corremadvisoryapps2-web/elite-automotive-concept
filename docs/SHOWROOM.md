@@ -30,10 +30,10 @@ Method: every public page (about 140) opened at 360, 768 and 1366 px, axe-core o
 - **Type:** Barlow Condensed for headlines (up to 12% of the screen width), Inter for reading. Sentence case except in headlines.
 - **Material:** a carbon-fibre weave appears once, on the panel beside the car. Nowhere else.
 - **Layout:** left-aligned, off-centre, photos reach the edge of the screen.
-- **Motion:** the headline drifts slowly behind the car, slides fade, the 3D car turns. Everything stops for visitors who ask their device for less movement.
+- **Motion:** the headline drifts slowly behind the car, slides fade. Everything stops for visitors who ask their device for less movement.
 - Tokens and utilities: `src/app/globals.css`. Components: `src/components/home`, `machine`, `site`.
 
-**Homepage order:** first screen (3 slides), trust strip, Explore the Machine, Instagram, gift and warranty, Find Your Fit, categories, spotlight, featured products, exhaust sound, before and after (hidden), new arrivals, reviews, contact, map.
+**Homepage order:** first screen (3 slides), trust strip, See It on Your Car, Instagram, gift and warranty, Find Your Fit, categories, spotlight, featured products, exhaust sound, before and after (hidden), new arrivals, reviews, contact, map.
 
 ### Where the brief was not followed literally, and why
 - **Gallery:** stays removed, as the owner decided.
@@ -44,12 +44,16 @@ Method: every public page (about 140) opened at 360, 768 and 1366 px, axe-core o
 - **360-degree product view:** not built. There are no suitable photos, and it must not be faked.
 - **No personal quotes:** the reviews section uses the real Google rating and video only.
 
-## 3. Interactive car
-- Starts as pictures made from the same 3D model, so it works without 3D support and costs little data. The 3D file (0.8 MB) and its viewer load only after "Turn it in 3D".
-- Front, side and rear views, 12 parts with published products, 4 paint colours, drag or arrow keys.
-- Every part lists real products with Enquire. A part without products disappears by itself.
-- Licence: "Car Concept" by Khronos Group, CC BY 4.0, changed. The credit under the car is required. No cost.
-- To change parts: `src/components/machine/parts.ts`.
+## 3. See It on Your Car
+Replaced the interactive 3D car on 28 December 2026.
+
+- The visitor picks a part and a product, adds a photo of that side of the car (front, back, left, right or interior) and gets a before and after picture. Without a photo it uses our sample car.
+- Pictures are made by an AI service (Google Gemini image, through Vercel AI Gateway). The website signs in by itself on Vercel, so there is no key. Cost: about US$0.07 per picture, from the AI Gateway credits.
+- **Limits:** 8 pictures a day per device, 40 a day for the whole website. Change the second one with the setting `TRY_ON_DAILY_LIMIT` in Vercel. Pictures of the sample car are made once and kept, so repeats are free.
+- **Exhausts:** the finished car is cut out (a second picture) and drives on a road drawn in the browser. It only plays real recordings: the product's own "Exhaust sound" video, or the homepage's Polo recording for valvetronic systems. Other exhausts say that there is no recording yet.
+- **Privacy:** visitors must agree before a photo is sent. Photos and previews of customers are not stored. Only AI providers that agree not to keep them are allowed.
+- Which photo a part needs, and where it goes: `src/lib/try-on.ts`. The server part: `src/app/api/try-on/route.ts`.
+- Sample car: "Car Concept" by Khronos Group, CC BY 4.0, changed. The credit is required. The model and the page that makes the pictures are in `brand-source/sample-car`.
 
 ## 4. Test cases
 
@@ -60,11 +64,9 @@ Automated in `tests/e2e/run.mjs`, with a real browser and a local copy of the da
 | S-01 | Find Your Fit | Brand, model, year, category at 1280 and 360 px | Matching address and products | Pass | High |
 | S-02 | Find Your Fit | Change brand after choosing a model | Model is cleared | Pass | Medium |
 | S-03 | Find Your Fit | Any car / not listed | Universal parts / contact options | Pass | High |
-| S-04 | Car explorer | Open every part | Real products, working link | Pass | High |
-| S-05 | Car explorer | Enquire from a part | Popup names that product | Pass | High |
-| S-06 | Car explorer | Page load | 3D file is not downloaded | Pass | Medium |
-| S-07 | Car explorer | Start 3D, drag, change paint | Car turns, colour changes | Pass | Medium |
-| S-08 | Car explorer | Device without 3D | Clear message, pictures still work | Pass | High |
+| S-04 | See It on Your Car | Own photo, consent, before/after, drive with sound, at 1280 and 360 px | Works; nothing is sent without consent | Pass | High |
+| S-05 | See It on Your Car | Every part | Asks for the right photo; no sound without a recording | Pass | High |
+| S-06 | See It on Your Car | Limit reached, wrong file, forged requests | Clear message, refused | Pass | High |
 | S-09 | Spotlight | Change detail and product | Photo, name and enquiry follow | Pass | Medium |
 | S-10 | Search | "exaust", nonsense, "spoil" + Enter | Suggestions, clear message, results | Pass | High |
 | S-11 | Search | Code typed as a search | Handled as text | Pass | High |
@@ -117,7 +119,7 @@ The homepage does more and is slightly slower than before, well inside the goals
 On the preview, Lighthouse shows 92 for best practices and 61 for SEO. The causes exist only there: Vercel's comment toolbar is blocked by the content policy, and Vercel hides previews from Google. Measure both again after going live.
 
 ## 8. Analytics
-Steps towards an enquiry are sent to Google Analytics, only if an ID is set in Settings and the visitor agreed: `search`, `find_your_fit`, `machine_part`, `machine_3d`, `spotlight`, `clip_sound`, `enquire_open`, `contact_click`. No names, numbers or messages. The admin dashboard keeps counting visits, product views and contact clicks as before.
+Steps towards an enquiry are sent to Google Analytics, only if an ID is set in Settings and the visitor agreed: `search`, `find_your_fit`, `try_on`, `try_on_drive`, `spotlight`, `clip_sound`, `enquire_open`, `contact_click`. No names, numbers or messages. The admin dashboard keeps counting visits, product views and contact clicks as before.
 
 ## 9. Scorecard
 

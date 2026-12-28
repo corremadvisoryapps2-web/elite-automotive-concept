@@ -44,6 +44,7 @@ Press **Mark Verified Purchase** only after checking your own sales records.
 | Categories | Add, rename, order or hide categories and change their pictures. A category that still has products cannot be deleted. |
 | Cars | The list of cars customers can choose from. Add a new brand or model here; tick **Luxury or performance brand** to put it in the luxury group. |
 | Homepage | Change the words, pictures and buttons of every section, or hide one. Update your Google rating under Customer reviews. The first featured product becomes the large spotlight. |
+| See It on Your Car | New products appear by themselves once they have a photo. For the driving scene, add a video to the exhaust product and choose “Exhaust sound”. To switch the section off, hide it under Homepage. Each picture costs money: check the balance in Vercel under AI Gateway. |
 | Exhaust videos on the homepage | A video added to an exhaust product appears under “See more videos”. To change the large video, replace its file in Media. |
 | Pages & policies | Edit the About and Contact pages, FAQs and policies. |
 | Settings | Contact details, logo, footer, shipping and COD text, Google codes. |

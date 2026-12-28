@@ -1,5 +1,7 @@
 import "server-only";
 import { cache } from "react";
+import { thumbUrl } from "./media";
+import { TRY_PARTS } from "./try-on";
 import { publicDb, publicDbLive } from "./supabase/public";
 import type { Category, Media, ProductCard, PublicReview, Section, SectionItem, Settings } from "./types";
 
@@ -174,6 +176,23 @@ export const getVehicleOptions = cache(async () => {
   }));
 });
 export type VehicleOption = Awaited<ReturnType<typeof getVehicleOptions>>[number];
+
+// ───────── See It on Your Car ─────────
+export type TryProduct = { id: string; name: string; slug: string; category: string; photo: string | null; outOfStock: boolean; /** Cars it is made for. Empty for universal parts. */ cars: string[]; sound: Media | null };
+/** Every published product that can be shown on a car, in the order of the parts. */
+export async function getTryProducts(): Promise<TryProduct[]> {
+  const [{ byId }, rows] = await Promise.all([getCategories(), publicDb.from("products").select("id, name, slug, category_id, stock_status, is_universal, product_media(is_cover, sort_order, role, media(*)), product_compatibility(car_brands(name), car_models(name))").order("published_at", { ascending: false }).limit(500).then(must)]);
+  const order = TRY_PARTS.flatMap((p) => p.categories);
+  return rows.flatMap((p) => {
+    const category = byId.get(p.category_id ?? "")?.slug ?? "", photos = (p.product_media as CardRow["product_media"]).filter((m) => m.role === "photo" && m.media?.kind === "image");
+    if (!order.includes(category) || !photos.length) return [];
+    return [{
+      id: p.id, name: p.name, slug: p.slug, category, photo: thumbUrl(pickCover(photos), 200), outOfStock: p.stock_status === "out_of_stock",
+      cars: p.is_universal ? [] : [...new Set(p.product_compatibility.map((c) => [c.car_brands?.name, c.car_models?.name].filter(Boolean).join(" ")))],
+      sound: (p.product_media as CardRow["product_media"]).find((m) => m.role === "exhaust_sound" && m.media?.kind === "video")?.media ?? null,
+    }];
+  }).sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
+}
 
 // ───────── Reviews ─────────
 const REVIEW = "id, customer_name, rating, title, body, vehicle, is_verified_purchase, admin_response, created_at, photos:review_photos(id, path, width, height, sort_order)" as const;

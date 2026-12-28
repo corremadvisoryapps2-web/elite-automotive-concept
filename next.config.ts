@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
   turbopack: {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
   },
+  // The sample car photos are read on the server when a preview is made.
+  outputFileTracingIncludes: { "/api/try-on": ["./public/try-on/*-1536.webp"] },
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   // The gallery was removed. Old links and search results lead to the products.
   async redirects() { return [{ source: "/gallery", destination: "/products", permanent: true }]; },
@@ -42,7 +44,7 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: "/admin/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-      { source: "/machine/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
+      { source: "/try-on/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       { source: "/illustrations/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
     ];
   },

@@ -18,7 +18,7 @@ const PHOTO = "public/catalogue/" + fs.readdirSync("public/catalogue").find((f) 
 const PHOTO2 = "public/brand/logo.png";
 const VIDEO = process.env.TEST_VIDEO;
 const results = [];
-const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });   // software 3D, for the car explorer
+const browser = await chromium.launch({ args: ["--autoplay-policy=user-gesture-required"] });
 const problems = [];
 
 async function check(name, fn) {
@@ -378,19 +378,31 @@ const showroom = async () => {
       await p.goto(BASE); await p.locator("#find-your-fit").getByRole("button", { name: "My car is not listed" }).click(); await p.locator("dialog[open]").waitFor();
     }
   });
-  await check("Explore the Machine works with pictures: every part opens real products, and enquiries name the product", async () => {
-    const p = await page({ viewport: { width: 1280, height: 900 } }); await p.goto(BASE); const m = p.locator("section").filter({ has: p.locator("#machine") }); const names = await m.getByRole("list", { name: "Parts of the car" }).getByRole("button").evaluateAll((l) => l.map((b) => b.firstChild.textContent)); ok(names.length >= 10); ok(!names.includes("Tyre stickers"), "a part without products is shown");
-    for (const name of names) { await m.getByRole("list", { name: "Parts of the car" }).getByRole("button", { name }).click(); await m.getByRole("heading", { level: 3, name }).waitFor(); ok(await m.locator("a[href^='/products/']").count() >= 1); const r = await fetch(BASE + await m.locator("a[href^='/category/']").getAttribute("href")); eq(r.status, 200); eq(await m.locator("[data-part][aria-pressed=true]").count(), 1); await m.getByRole("button", { name: "Close this part" }).click(); }
-    await m.getByRole("button", { name: "Rear", exact: true }).click(); await m.locator("[data-part=exhaust]").click(); const product = await m.locator("a[href^='/products/']").first().innerText(); await m.getByRole("button", { name: /^Enquire/ }).first().click(); ok((await p.locator("dialog[open]").innerText()).includes(product));
-    eq(await p.evaluate(() => performance.getEntriesByType("resource").filter((r) => /car\.glb/.test(r.name)).length), 0);   // the 3D file is not downloaded before it is asked for
+  // The AI service is replaced by a ready picture here, so these tests cost nothing.
+  const tryOn = async (opts, answer = (r) => r.fulfill({ contentType: "image/webp", body: fs.readFileSync("public/try-on/back-640.webp") })) => {
+    const p = await page(opts), sent = []; await p.route("**/api/try-on", (r) => { sent.push(r.request().postDataBuffer().toString("latin1")); return answer(r); }); await p.goto(BASE); const s = p.locator("section").filter({ has: p.locator("#try-on") });
+    const add = async (slot, file) => { const [c] = await Promise.all([p.waitForEvent("filechooser"), s.getByRole("button", { name: `${slot}: add photo` }).click()]); await c.setFiles(file); };
+    return { p, s, sent, add };
+  };
+  await check("See It on Your Car: own photo needs consent, shows before and after, then drives with the real sound", async () => {
+    for (const viewport of [{ width: 1280, height: 900 }, { width: 360, height: 780 }]) {
+      const { p, s, sent, add } = await tryOn({ viewport }); await s.getByText("Sample car", { exact: true }).waitFor(); await add("Back", PHOTO); const go = s.getByRole("button", { name: "See it on my car" }); await go.waitFor(); ok(await go.isDisabled(), "photo could be sent without consent"); eq(sent.length, 0);
+      await s.getByRole("checkbox").check(); await go.click(); await s.getByRole("slider", { name: "Compare before and after" }).waitFor(); ok(/name="photo"/.test(sent[0]) && /\r\nfit\r\n/.test(sent[0]) && /\r\nback\r\n/.test(sent[0])); await s.getByText(/Real colour, size and fit can differ/).waitFor();
+      await s.getByRole("button", { name: "Drive and hear it" }).click(); await s.getByRole("button", { name: "Start driving, with sound" }).click(); await p.waitForFunction(() => { const v = document.querySelector("section:has(#try-on) video"); return v && !v.paused && !v.muted && v.currentTime > 0; }); await s.getByText(/Real recording: .*Polo/).waitFor(); await s.getByRole("button", { name: "Stop driving" }).click(); ok(await s.locator("video").evaluate((v) => v.paused));
+      await s.getByRole("button", { name: "Enquire" }).click(); await p.locator("dialog[open]").waitFor(); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    }
   });
-  await check("The 3D car loads on request, turns by dragging and changes colour", async () => {
-    const p = await page({ viewport: { width: 1024, height: 768 } }); await p.goto(BASE); const m = p.locator("section").filter({ has: p.locator("#machine") }); await m.getByRole("button", { name: "Turn it in 3D" }).click(); await m.getByText("Drag the car to turn it.").waitFor({ timeout: 30000 });
-    const spot = m.locator("[data-part=bonnet]"); await spot.scrollIntoViewIfNeeded(); const x = () => spot.evaluate((e) => parseFloat(e.style.left)); const from = await x(), box = await m.getByRole("group", { name: /3D car/ }).boundingBox();
-    await p.mouse.move(box.x + box.width / 2, box.y + box.height * 0.8); await p.mouse.down(); await p.mouse.move(box.x + box.width / 2 + 90, box.y + box.height * 0.8, { steps: 4 }); await p.mouse.up(); await p.waitForFunction((a) => { const e = document.querySelector("[data-part=bonnet]"); return e.hidden || Math.abs(parseFloat(e.style.left) - a) > 3; }, from); await m.getByRole("button", { name: "Red paint" }).click(); eq(await m.getByRole("button", { name: "Red paint" }).getAttribute("aria-pressed"), "true");
+  await check("See It on Your Car asks for the right photo for every part, and never plays a sound it does not have", async () => {
+    const { s, sent } = await tryOn({ viewport: { width: 1280, height: 900 } }); const part = s.getByLabel("1. Choose a part"), names = await part.locator("option").allInnerTexts(); ok(names.length >= 12); ok(!names.includes("Tyre stickers"), "a part without products is shown");
+    const wants = { Exhausts: "Back", Bumpers: "Front", "Side skirts": "Left side", "Steering wheels": "Interior", "Seat belt pads": "Interior", "Gear knobs": "Interior" };
+    for (const name of names) { await part.selectOption({ label: name }); const slot = await s.locator("[aria-current=true]").innerText(); if (wants[name]) eq(slot, wants[name]); eq(await s.getByRole("button", { name: "See it on the sample car" }).isDisabled(), ["Gear knobs", "Gauges"].includes(name)); }
+    await part.selectOption({ label: "Exhausts" }); await s.getByRole("list", { name: "Exhausts" }).getByRole("button", { name: /^HKS/ }).first().click(); await s.getByRole("button", { name: "See it on the sample car" }).click(); await s.getByText(/We have not recorded this exhaust yet/).waitFor(); eq(await s.getByRole("button", { name: "Drive and hear it" }).count(), 0); ok(!/name="photo"/.test(sent[0]));
   });
-  await check("Without 3D support the car explorer says so and keeps working", async () => {
-    const p = await page(); await p.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); await p.goto(BASE); const m = p.locator("section").filter({ has: p.locator("#machine") }); await m.getByRole("button", { name: "Turn it in 3D" }).click(); await m.getByText(/3D could not start/).waitFor(); await m.locator("[data-part=bonnet]").click(); await m.getByRole("heading", { level: 3, name: "Bonnets" }).waitFor(); problems.splice(0, problems.length, ...problems.filter((x) => !/WebGL/i.test(x)));
+  await check("See It on Your Car explains problems, and the server refuses wrong requests", async () => {
+    const { p, s, add } = await tryOn({}, (r) => r.fulfill({ status: 429, json: { message: "All previews for today are used." } })); await s.getByRole("button", { name: "See it on the sample car" }).click(); await s.getByRole("alert").filter({ hasText: "All previews for today are used." }).waitFor(); await add("Back", "package.json"); await s.getByRole("alert").filter({ hasText: "could not be opened" }).waitFor(); problems.splice(0, problems.length, ...problems.filter((x) => !/429/.test(x))); await p.close();
+    const send = async (fields, headers = { origin: BASE }) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.set(k, v); return (await fetch(`${BASE}/api/try-on`, { method: "POST", body: f, headers })).status; };
+    const id = (await db.from("products").select("id, categories!inner(slug)").eq("status", "published").eq("categories.slug", "splitters").limit(1).single()).data.id, good = { product: id, shot: "front", step: "fit" };
+    eq(await send(good, {}), 403); eq(await send(good, { origin: "https://example.com" }), 403); eq(await send({ ...good, product: "1" }), 400); eq(await send({ ...good, product: "00000000-0000-4000-a000-00000000dead" }), 400); eq(await send({ ...good, shot: "back" }), 400); eq(await send({ ...good, step: "road" }), 400); eq(await send({ ...good, photo: new Blob(["<script>"], { type: "image/jpeg" }) }), 400); eq((await fetch(`${BASE}/api/try-on`)).status, 405);
   });
   await check("Spotlight: changing product and detail changes the photo", async () => {
     const p = await page({ viewport: { width: 1280, height: 900 } }); await p.goto(BASE); const s = p.locator("section").filter({ has: p.locator("#spotlight") }); const src = () => s.locator("img").getAttribute("src"); const front = await src(); await s.getByRole("list").getByRole("button", { name: "Rear diffuser" }).click(); ok(await src() !== front); await s.getByRole("button", { name: "Steering Wheel" }).click(); ok(/steering/i.test(await s.locator("h2").innerText())); await s.getByRole("button", { name: "Enquire" }).click(); ok(/steering wheel/i.test(await p.locator("dialog[open]").innerText()));
