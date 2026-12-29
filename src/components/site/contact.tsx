@@ -50,23 +50,23 @@ export function ContactOptions({ product, layout = "stack" }: { product?: Contac
   return (
     <div className={row ? "flex flex-col gap-3 sm:flex-row sm:flex-wrap" : "space-y-3"}>
       {info.whatsapp && (
-        <a href={whatsappUrl(info.whatsapp, siteUrl, product)} target="_blank" rel="noopener noreferrer" onClick={click("whatsapp")} className={`${base} ${row ? "bg-[#fff] text-midnight hover:bg-midnight hover:text-[#fff]" : "bg-whatsapp text-midnight hover:brightness-110"}`}>
-          <WhatsAppIcon className="size-5" />{row ? "WhatsApp Us" : "Chat on WhatsApp"}
+        <a href={whatsappUrl(info.whatsapp, siteUrl, product)} target="_blank" rel="noopener noreferrer" onClick={click("whatsapp")} aria-label="Chat With Us on WhatsApp" className={`${base} ${row ? "bg-[#fff] text-midnight hover:bg-midnight hover:text-[#fff]" : "bg-whatsapp text-midnight hover:brightness-110"}`}>
+          <WhatsAppIcon className="size-5" />Chat With Us
         </a>
       )}
       {info.instagram && (
-        <a href={instagramDmUrl(info.instagram)} target="_blank" rel="noopener noreferrer" onClick={click("instagram")} className={`${base} ${row ? "btn-enquire" : "btn-outline"}`}>
-          <InstagramIcon className="size-5" />Message on Instagram
+        <a href={instagramDmUrl(info.instagram)} target="_blank" rel="noopener noreferrer" onClick={click("instagram")} aria-label="DM Us on Instagram" className={`${base} ${row ? "btn-enquire" : "btn-outline"}`}>
+          <InstagramIcon className="size-5" />DM Us
         </a>
       )}
       {info.phone && (
         <a href={telUrl(info.phone)} onClick={click("phone")} className={`${base} ${row ? "btn-enquire" : "btn-outline"}`}>
-          <Phone className="size-5" aria-hidden="true" />{row ? "Call Us" : "Speak to Our Team"}
+          <Phone className="size-5" aria-hidden="true" />Call Us
         </a>
       )}
       {info.instagram && !row && (
         <p className="pt-1 text-center text-sm">
-          Instagram message not opening?{" "}
+          Instagram DM not opening?{" "}
           <a href={instagramProfileUrl(info.instagram)} target="_blank" rel="noopener noreferrer" onClick={click("instagram")} className="inline-flex items-center gap-0.5 text-electric underline underline-offset-4">Visit our profile<ArrowUpRight className="size-3.5" aria-hidden="true" /></a>
         </p>
       )}
