@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Compare } from "@/components/home/compare";
+import { CarStudio } from "@/components/home/car-studio";
 import { FindYourFit } from "@/components/home/find-your-fit";
 import { Spotlight, type SpotlightProduct } from "@/components/home/spotlight";
 import { ExploreMachine, type MachinePart } from "@/components/machine/explore";
@@ -21,7 +22,8 @@ import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
 import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCatalogue, getMenuCategories, getFeatured, getExhaustClips, getLatestReviews, getMedia, getProduct, getVehicleOptions, getSections, getSettings } from "@/lib/data";
+import { getCatalogue, getMenuCategories, getFeatured, getExhaustClips, getLatestReviews, getMedia, getProduct, getStudioProducts, getVehicleOptions, getSections, getSettings } from "@/lib/data";
+import { picturesReady } from "@/lib/ai-image";
 import { fileUrl, thumbUrl } from "@/lib/media";
 import type { Media, Section } from "@/lib/types";
 import { pageMeta } from "@/lib/seo";
@@ -79,7 +81,8 @@ async function spotlights(section: Section, fallback?: string): Promise<Spotligh
 
 export default async function HomePage() {
   const [s, tree, featured, clips, reviews, newest, latest, settings] = await Promise.all([getSections("home"), getMenuCategories(), getFeatured(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getCatalogue({}), getSettings()]);
-  const [vehicles, parts, spots, before] = await Promise.all([s.finder ? getVehicleOptions() : [], s.machine ? machineParts() : [], s.spotlight ? spotlights(s.spotlight, featured[0]?.slug) : [], s.transform?.media && s.transform.items[0]?.media_id ? getMedia(s.transform.items[0].media_id) : null]);
+  const studio = !!s.machine && picturesReady();
+  const [vehicles, parts, builds, spots, before] = await Promise.all([s.finder || studio ? getVehicleOptions() : [], s.machine && !studio ? machineParts() : [], studio ? getStudioProducts() : [], s.spotlight ? spotlights(s.spotlight, featured[0]?.slug) : [], s.transform?.media && s.transform.items[0]?.media_id ? getMedia(s.transform.items[0].media_id) : null]);
   const instagram = settings.instagram_username;
   const products = featured.length ? featured : latest.products.slice(0, 8);
 
@@ -128,6 +131,17 @@ export default async function HomePage() {
           <ul className="mx-auto grid max-w-[100rem] grid-cols-2 gap-x-6 gap-y-2 px-5 py-6 sm:flex sm:flex-wrap sm:justify-between sm:px-8">
             {s.trust.items.map((t) => <li key={t.title} className="font-heading text-lg leading-tight font-semibold tracking-wide text-white uppercase lg:text-xl">{t.title}</li>)}
           </ul>
+        </section>
+      )}
+
+      {s.machine && studio && (
+        <section aria-labelledby="studio" className="fit-y overflow-x-clip bg-[radial-gradient(60%_50%_at_38%_60%,#1b232b,transparent)] py-12">
+          <div className="mx-auto max-w-[100rem] px-5 sm:px-8">
+            <CarStudio vehicles={vehicles} products={builds} general={clips.find((c) => c.sound && !c.product && c.media.kind === "video") ?? null}>
+              <h2 id="studio" className="h-display">{s.machine.heading}</h2>
+              {s.machine.body && <p className="mt-3 max-w-2xl text-lg leading-relaxed">{s.machine.body}</p>}
+            </CarStudio>
+          </div>
         </section>
       )}
 
