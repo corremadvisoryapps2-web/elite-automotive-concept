@@ -11,8 +11,8 @@ import { McQueenCar } from "./mcqueen-car";
 import { Price } from "./product-card";
 
 type Message = { role: "user" | "assistant"; text: string; products?: AskCard[]; contact?: boolean; failed?: boolean };
-const HELLO = "Hi, I'm McQueen, the AI assistant of Elite Automotive Concepts. Ask me anything about car accessories, in English or Hindi. Which car do you drive?";
-const IDEAS = ["What is a valvetronic exhaust?", "Show me parts for the Volkswagen Polo", "How long does delivery take?", "Kya COD available hai?"];
+const HELLO = "Hi, I'm McQueen, the AI assistant of Elite Automotive Concepts. I can help you choose imported car accessories like exhausts, spoilers, bumpers, lights and steering wheels, in English or Hindi. Which car do you have?";
+const IDEAS = ["What is a valvetronic exhaust?", "Accessories for Volkswagen Polo", "How long do accessories take to arrive?", "Kya COD available hai?"];
 const ON_PRODUCT = ["Will this fit my car?", "What comes in the box?", "Is there a warranty?", "Kitne din mein deliver hoga?"];
 
 const GREETED = "eac-mcqueen";
@@ -63,7 +63,7 @@ export function AskMcQueen() {
           <button type="button" onClick={() => setHello(false)} aria-label="Close welcome message" className="absolute top-2 right-2 grid size-11 place-items-center rounded-full text-white hover:bg-white/15"><X className="size-5" /></button>
         </div>
         <div className="p-4 sm:p-5 sm:pt-4">
-          <p className="text-white">Ask me about parts, prices or delivery for your car, in English or Hindi.</p>
+          <p className="text-white">I can help you choose exhausts, spoilers, lights and more car accessories.</p>
           <div className="mt-4 flex flex-wrap gap-2 max-sm:hidden">{(here ? ON_PRODUCT : IDEAS).slice(0, 2).map((i) => <button key={i} type="button" onClick={() => { start(); ask(i); }} className="mcq-chip">{i}</button>)}</div>
           <button type="button" onClick={start} className="mcq-btn mt-3 min-h-12 sm:mt-4 w-full rounded-full font-semibold">Ask McQueen</button>
         </div>
@@ -82,7 +82,7 @@ export function AskMcQueen() {
       className="mcq mcq-pop fixed inset-0 z-40 flex h-dvh flex-col overflow-clip bg-[#070c11] sm:inset-auto sm:right-4 sm:bottom-4 sm:h-[min(42rem,calc(100dvh-6.5rem))] sm:w-104 sm:rounded-3xl sm:border sm:border-[#1f6f92] sm:shadow-[0_1.5rem_4rem_rgb(5_5_5/0.7)] lg:right-6 lg:bottom-6">
       <div className="mcq-road flex shrink-0 items-center justify-between gap-3 py-2 pr-2 pl-4">
         <div className="flex items-center gap-3.5"><McQueenCar className="mcq-arrive w-22" />
-          <div><h2 className="font-heading text-3xl leading-none font-bold">Ask McQueen</h2><p className="mt-1 text-sm leading-tight text-white">AI car accessories helper</p></div></div>
+          <div><h2 className="font-heading text-3xl leading-none font-bold">Ask McQueen</h2><p className="mt-1 text-sm leading-tight text-white">Your car accessories AI</p></div></div>
         <button type="button" onClick={close} aria-label="Close chat" className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15 text-white hover:bg-white/30"><X className="size-5" /></button>
       </div>
 
