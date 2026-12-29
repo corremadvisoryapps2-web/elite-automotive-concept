@@ -54,9 +54,9 @@ export function Header({ categories, logo, name, finder, garage }: { categories:
   return (
     <header className={`sticky top-0 z-30 transition-colors duration-300 ${path === "/" && top && !menu && !mega && !search ? "bg-transparent" : "bg-midnight"}`}>
       <div className="mx-auto w-full max-w-[100rem] px-5 sm:px-8 flex h-18 items-center justify-between gap-2 sm:gap-4 lg:h-20">
-        <Link href="/" className="shrink-0" aria-label={`${name}, home`}><LogoImage logo={logo} name="" className="h-12 max-w-52 object-contain max-[359px]:h-9 sm:h-14 lg:h-16" /></Link>
+        <Link href="/" className="shrink-0" aria-label={`${name}, home`}><LogoImage logo={logo} name="" className="h-12 max-w-52 object-contain max-[359px]:h-9 sm:h-14 xl:h-16" /></Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-4 lg:flex xl:gap-9">
+        <nav aria-label="Main" className="hidden items-center gap-2 lg:flex xl:gap-6 2xl:gap-9">
           {item("/products", "All Products")}
           <div ref={megaRef} className="static">
             <button type="button" aria-expanded={mega} aria-controls="mega-menu" onClick={() => setMega(!mega)}
@@ -91,7 +91,7 @@ export function Header({ categories, logo, name, finder, garage }: { categories:
             {search ? <X className="size-5" /> : <Search className="size-5" />}
           </button>
           <WishlistLink className="btn btn-quiet size-11 !p-0" />
-          <ContactButton className="btn btn-enquire ml-2 hidden sm:inline-flex" />
+          <ContactButton className="btn btn-enquire ml-2 hidden whitespace-nowrap sm:inline-flex" />
           <button type="button" onClick={() => { setMenu(!menu); setSearch(false); }} aria-expanded={menu} aria-controls="mobile-menu" aria-label={menu ? "Close menu" : "Open menu"} className="btn btn-quiet size-11 !p-0 lg:hidden">
             {menu ? <X className="size-6" /> : <Menu className="size-6" />}
           </button>
