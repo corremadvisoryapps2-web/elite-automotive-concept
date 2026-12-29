@@ -16,7 +16,7 @@ import type { ActionState } from "@/lib/types";
 export type Chosen = PlannerPart & { fit: Exclude<Fit, "no"> };
 const BUDGETS = ["Up to ₹25,000", "₹25,000 to ₹50,000", "₹50,000 to ₹1,00,000", "Above ₹1,00,000"];
 
-export function PlannerSummary({ plan, items, siteUrl, gift, saved, onSave, onRemove }: { plan: Plan; items: Chosen[]; siteUrl: string; gift: string; saved: boolean; onSave: () => void; onRemove: (id: string) => void }) {
+export function PlannerSummary({ plan, items, siteUrl, gift, picture, saved, onSave, onRemove }: { plan: Plan; items: Chosen[]; siteUrl: string; gift: string; /** The AI picture on show. */ picture: string | null; saved: boolean; onSave: () => void; onRemove: (id: string) => void }) {
   const cost = planCost(items), info = useContactInfo(), [said, setSaid] = useState(""), [busy, setBusy] = useState(false), [note, setNote] = useState("");
   const link = `${siteUrl}/build-your-car?${planQuery(plan)}`, message = planMessage(plan, items, siteUrl, note);
   const share = async () => {
@@ -26,7 +26,7 @@ export function PlannerSummary({ plan, items, siteUrl, gift, saved, onSave, onRe
   };
   const download = async () => {
     setBusy(true); setSaid("");
-    try { const { buildImage } = await import("./build-image"), url = URL.createObjectURL(await buildImage(plan, items, siteUrl)), a = Object.assign(document.createElement("a"), { href: url, download: `my-${plan.car.model}-build.png` }); a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); setSaid("Your build summary is downloaded."); emit("planner_download", {}); } catch { setSaid("The summary could not be made on this device. You can share the link instead."); }
+    try { const { buildImage } = await import("./build-image"), url = URL.createObjectURL(await buildImage(plan, items, siteUrl, picture)), a = Object.assign(document.createElement("a"), { href: url, download: `my-${plan.car.model}-build.png` }); a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); setSaid("Your build summary is downloaded."); emit("planner_download", {}); } catch { setSaid("The summary could not be made on this device. You can share the link instead."); }
     setBusy(false);
   };
   const line = (label: string, value: string, strong?: boolean) => <div className={`flex items-baseline justify-between gap-4 py-2.5 ${strong ? "border-t-2 border-white pt-4" : ""}`}><dt className={strong ? "font-semibold text-white" : ""}>{label}</dt><dd className={`text-right text-white ${strong ? "font-heading text-4xl leading-none font-bold" : ""}`}>{value}</dd></div>;

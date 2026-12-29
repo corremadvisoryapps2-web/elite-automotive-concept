@@ -6,9 +6,10 @@ type Item = PlanItem & { photo: string | null; fit: Fit };
 const load = (src: string) => new Promise<HTMLImageElement | null>((done) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => done(i); i.onerror = () => done(null); i.src = src.startsWith("http") ? `${src}?summary` : src; setTimeout(() => done(null), 8000); });
 
 /** Draws the build as one picture: easy to keep, print or send in a chat. */
-export async function buildImage(plan: Plan, items: Item[], siteUrl: string): Promise<Blob> {
+export async function buildImage(plan: Plan, items: Item[], siteUrl: string, picture: string | null): Promise<Blob> {
   const W = 1080, ROW = 150, M = 64, cost = planCost(items);
-  const [car, logo, ...photos] = await Promise.all([load(`/machine/paint/${plan.colour}-front-wide.webp`), load("/brand/logo.webp"), ...items.map((i) => (i.photo ? load(i.photo) : null))]);
+  const concept = `/machine/paint/${plan.colour}-front-wide.webp`, own = picture && (await load(picture));
+  const [car, logo, ...photos] = await Promise.all([own || load(concept), load("/brand/logo.webp"), ...items.map((i) => (i.photo ? load(i.photo) : null))]);
   await document.fonts?.ready;
   const css = getComputedStyle(document.documentElement), head = css.getPropertyValue("--font-heading") || "sans-serif", sans = css.getPropertyValue("--font-sans") || "sans-serif";
   const c = document.createElement("canvas"), g = c.getContext("2d")!; c.width = W; c.height = 860 + items.length * ROW + 420;
@@ -25,8 +26,8 @@ export async function buildImage(plan: Plan, items: Item[], siteUrl: string): Pr
   g.fillStyle = "#d32f35"; g.fillRect(M, 170, 90, 6);
   let y = write("MY BUILD", M, 262, `700 92px ${H}`, "#ffffff", W - 2 * M, 60, 1);
   y = write(carName(plan.car), M, y + 4, `600 44px ${H}`, "#c0c7ce", W - 2 * M, 48, 2);
-  if (car) g.drawImage(car, 90, y - 20, 900, (900 * car.height) / car.width);
-  y = write(`Concept car in ${plan.colour}, for illustration. It is not the real model.`, M, y + 500, `400 22px ${T}`, "#9aa4ae", W - 2 * M, 30) + 16;
+  if (car) { const w = own ? 760 : 900; g.globalCompositeOperation = "lighten"; g.drawImage(car, (W - w) / 2, y - 20, w, (w * car.height) / car.width); g.globalCompositeOperation = "source-over"; }
+  y = write(own ? "Picture made by AI, to give an idea. The real car and fit can differ." : `Concept car in ${plan.colour}, for illustration. It is not the real model.`, M, y + 500, `400 22px ${T}`, "#9aa4ae", W - 2 * M, 30) + 16;
   items.forEach((i, n) => {
     g.fillStyle = "#252b32"; g.fillRect(M, y, W - 2 * M, 1);
     const p = photos[n]; if (p) { const s = Math.min(p.width, p.height); g.drawImage(p, (p.width - s) / 2, (p.height - s) / 2, s, s, M, y + 15, 120, 120); }

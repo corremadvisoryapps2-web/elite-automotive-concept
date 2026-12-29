@@ -14,6 +14,7 @@ import { formatPrice } from "@/lib/format";
 import { saveMyCar, useMyCar } from "@/lib/my-car";
 import { MAX_PARTS, planCost, planQuery, priceText, readPlan, replaces } from "@/lib/planner";
 import { emit } from "@/lib/track";
+import { AiStage } from "./ai-stage";
 import { GROUPS } from "./groups";
 import { PlannerStage } from "./stage";
 import { PlannerSummary, type Chosen } from "./summary";
@@ -24,12 +25,12 @@ const readSaved = (): Saved[] => { try { const v: unknown = JSON.parse(localStor
 const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth") as ScrollBehavior;
 
 /** Choose a car, choose real parts that are listed for it, see an honest estimate, then save, share or send it. */
-export function Planner({ vehicles, parts, siteUrl, gift }: { vehicles: VehicleOption[]; parts: PlannerPart[]; siteUrl: string; gift: string }) {
+export function Planner({ vehicles, parts, siteUrl, gift, ai }: { vehicles: VehicleOption[]; parts: PlannerPart[]; siteUrl: string; gift: string; /** Show the visitor's own car as an AI picture. */ ai?: boolean }) {
   const search = useSearchParams(), mine = useMyCar();
   const [first] = useState(() => readPlan(search.toString(), vehicles, parts.map((p) => p.id)));
   const [car, setCar] = useState<Car | null>(first.car), [colour, setColour] = useState(first.colour), [picks, setPicks] = useState<string[]>(first.parts);
   const [draft, setDraft] = useState({ brand: first.car?.brand ?? mine?.brand ?? "", model: first.car?.model ?? mine?.model ?? "", year: String(first.car?.year ?? mine?.year ?? ""), variant: first.car?.variant ?? mine?.variant ?? "" });
-  const [open, setOpen] = useState<string | null>(null), [photos, setPhotos] = useState<PlannerPart | null>(null), [saved, setSaved] = useState<Saved[]>(readSaved), [said, setSaid] = useState("");
+  const [open, setOpen] = useState<string | null>(null), [photos, setPhotos] = useState<PlannerPart | null>(null), [saved, setSaved] = useState<Saved[]>(readSaved), [said, setSaid] = useState(""), [picture, setPicture] = useState<string | null>(null);
   const panel = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null);
 
   const usable: Chosen[] = car ? parts.flatMap((p) => { const { fit } = fitOf(p, car); return fit === "no" ? [] : [{ ...p, fit }]; }) : [];
@@ -37,7 +38,7 @@ export function Planner({ vehicles, parts, siteUrl, gift }: { vehicles: VehicleO
   const group = groups.find((g) => g.key === open), items = picks.flatMap((id) => usable.find((p) => p.id === id) ?? []), cost = planCost(items);
   const query = car ? planQuery({ car, colour, parts: items.map((i) => i.id) }) : "";
   // The address always holds the build, so reloading or copying the address keeps it.
-  useEffect(() => { if (query) history.replaceState(history.state, "", `/build-your-car?${query}`); }, [query]);
+  useEffect(() => { if (query) history.replaceState(history.state, "", `${location.pathname}?${query}`); }, [query]);
 
   const make = vehicles.find((v) => v.slug === draft.brand);
   const start = () => {
@@ -48,6 +49,8 @@ export function Planner({ vehicles, parts, siteUrl, gift }: { vehicles: VehicleO
     setCar(next); saveMyCar(next); setOpen(null); setPicks(picks.filter((id) => !lost.includes(id)));
     setSaid(lost.length ? `${lost.length} ${lost.length === 1 ? "part was" : "parts were"} removed, because ${lost.length === 1 ? "it is" : "they are"} not listed for this car.` : "");
     emit("planner_car", { brand: next.brand, model: next.model });
+    // On phones the car is above the form.
+    if (ai && innerWidth < 1024) requestAnimationFrame(() => { const top = document.getElementById("my-car")?.getBoundingClientRect().top; if (top !== undefined) scrollBy({ top: top - 90, behavior: smooth() }); });
   };
   const show = (key: string | null) => {
     setOpen(key);
@@ -66,6 +69,7 @@ export function Planner({ vehicles, parts, siteUrl, gift }: { vehicles: VehicleO
   const load = (s: Saved) => { const p = readPlan(s.query, vehicles, parts.map((x) => x.id)); if (!p.car) return; setCar(p.car); saveMyCar(p.car); setColour(p.colour); setPicks(p.parts); setOpen(null); setSaid(""); setDraft({ brand: p.car.brand, model: p.car.model, year: String(p.car.year ?? ""), variant: p.car.variant }); };
   const toBuild = () => document.getElementById("my-build")?.scrollIntoView({ behavior: smooth() });
 
+  const marks = { keys: groups.map((g) => g.key), active: open, chosen: groups.filter((g) => g.parts.some((p) => picks.includes(p.id))).map((g) => g.key), onPick: show };
   const swatches = (
     <fieldset><legend className="label">Colour: {COLOURS.find((c) => c.key === colour)!.name}</legend><div className="flex flex-wrap gap-x-0.5 gap-y-1 sm:gap-1.5">{COLOURS.map((c) => (
       <label key={c.key} className="relative grid size-10 cursor-pointer place-items-center rounded-full sm:size-11 has-checked:outline-2 has-checked:outline-electric has-focus-visible:outline-3 has-focus-visible:outline-white"><input type="radio" name="planner-colour" value={c.key} checked={colour === c.key} onChange={() => setColour(c.key)} className="absolute inset-0 cursor-pointer opacity-0" aria-label={c.name} /><span aria-hidden="true" className="size-8 rounded-full border border-edge" style={{ background: c.hex }} /></label>))}</div></fieldset>
@@ -73,7 +77,7 @@ export function Planner({ vehicles, parts, siteUrl, gift }: { vehicles: VehicleO
   return (
     <>
       <div className="mx-auto grid max-w-[100rem] gap-x-10 gap-y-6 px-5 pb-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_25rem] xl:grid-cols-[minmax(0,1fr)_28rem]">
-        <div className="min-w-0 lg:sticky lg:top-20 lg:self-start"><PlannerStage colour={colour} keys={groups.map((g) => g.key)} active={open} chosen={groups.filter((g) => g.parts.some((p) => picks.includes(p.id))).map((g) => g.key)} onPick={show} /></div>
+        <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">{ai && car ? <AiStage car={car} colour={colour} items={items} onPicture={setPicture} {...marks} /> : <PlannerStage colour={colour} {...marks} />}</div>
 
         <div ref={panel} className="min-w-0 lg:min-h-[calc(var(--free)-9rem)]">
           {!car ? (
@@ -87,13 +91,13 @@ export function Planner({ vehicles, parts, siteUrl, gift }: { vehicles: VehicleO
                 <div className="min-w-0"><label htmlFor="plan-variant" className="label">Variant (optional)</label><input id="plan-variant" maxLength={40} autoComplete="off" value={draft.variant} onChange={(e) => setDraft({ ...draft, variant: e.target.value })} className="field" /></div>
               </div>
               {swatches}
-              <button disabled={!draft.model} className="btn btn-primary min-h-14 w-full text-lg">Choose Parts<ArrowRight className="size-5" aria-hidden="true" /></button>
+              <button disabled={!draft.model} className="btn btn-primary min-h-14 w-full text-lg">{ai ? "Show My Car" : "Choose Parts"}<ArrowRight className="size-5" aria-hidden="true" /></button>
               <p className="text-sm">Car not in the list? <ContactButton className="font-semibold text-electric underline underline-offset-4">Ask our team</ContactButton></p>
               {saved.length > 0 && <div className="border-t border-carbon pt-5"><h3 className="font-heading text-xl font-bold">Your saved builds</h3><ul className="mt-2 divide-y divide-carbon">{saved.map((s) => <li key={s.query} className="flex items-center gap-2"><button type="button" onClick={() => load(s)} className="flex min-h-12 flex-1 items-center justify-between gap-3 text-left text-white hover:text-electric"><span>{s.name}</span><span className="text-sm text-silver">{s.parts} {s.parts === 1 ? "part" : "parts"}</span></button><button type="button" aria-label={`Delete the saved ${s.name} build`} onClick={() => store(saved.filter((x) => x.query !== s.query))} className="btn btn-quiet size-11 !p-0"><Trash2 className="size-4" /></button></li>)}</ul></div>}
             </form>
           ) : (
             <>
-              <div className="flex items-center justify-between gap-3 border-b border-carbon pb-3"><p className="min-w-0 font-semibold text-white">{carName(car)}</p><button type="button" onClick={() => { setDraft({ brand: car.brand, model: car.model, year: String(car.year ?? ""), variant: car.variant }); setCar(null); setOpen(null); setSaid(""); }} className="min-h-11 shrink-0 font-semibold text-electric underline underline-offset-4">Change car</button></div>
+              <div className="flex items-center justify-between gap-3 border-b border-carbon pb-3"><p className="min-w-0 font-semibold text-white">{carName(car)}</p><button type="button" onClick={() => { setDraft({ brand: car.brand, model: car.model, year: String(car.year ?? ""), variant: car.variant }); setCar(null); setPicture(null); setOpen(null); setSaid(""); }} className="min-h-11 shrink-0 font-semibold text-electric underline underline-offset-4">Change car</button></div>
               {!group ? (
                 <div className="pt-5"><h2 className="mb-1 font-heading text-3xl font-bold uppercase">2. Your parts</h2>
                   <ul className="divide-y divide-carbon">{groups.map((g) => { const on = g.parts.filter((p) => picks.includes(p.id)); return (
@@ -120,7 +124,7 @@ export function Planner({ vehicles, parts, siteUrl, gift }: { vehicles: VehicleO
         </div>
       </div>
       {car && items.length > 0 && <>
-        <PlannerSummary plan={{ car, colour, parts: items.map((i) => i.id) }} items={items} siteUrl={siteUrl} gift={gift} saved={saved.some((s) => s.query === query)} onSave={save} onRemove={(id) => setPicks(picks.filter((x) => x !== id))} />
+        <PlannerSummary plan={{ car, colour, parts: items.map((i) => i.id) }} items={items} siteUrl={siteUrl} gift={gift} picture={picture} saved={saved.some((s) => s.query === query)} onSave={save} onRemove={(id) => setPicks(picks.filter((x) => x !== id))} />
         <div className="sticky bottom-0 z-20 border-t border-carbon bg-midnight p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"><button type="button" onClick={toBuild} className="btn btn-primary min-h-12 w-full justify-between text-base"><span>{items.length} {items.length === 1 ? "part" : "parts"}{cost.total > 0 && `, from ${formatPrice(cost.total)}`}</span><span>See My Build</span></button></div>
       </>}
       <Modal open={!!photos} onClose={() => setPhotos(null)} title={photos?.name ?? ""} className="max-w-3xl">{photos && <PartPhotos part={photos} close={() => setPhotos(null)} />}</Modal>

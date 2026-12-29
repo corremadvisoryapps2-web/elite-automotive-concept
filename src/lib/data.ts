@@ -3,7 +3,6 @@ import { compliance, ROAD_USE, roadUse } from "./compliance";
 import { cache } from "react";
 import { thumbUrl } from "./media";
 import { carsOf } from "./structured";
-import { anglesFor, PARTS } from "./car-studio";
 import type { FitRule } from "./fit";
 import type { PlanItem } from "./planner";
 import { publicDb, publicDbLive } from "./supabase/public";
@@ -215,18 +214,7 @@ export type AskCard = Awaited<ReturnType<typeof getAskProducts>>[number]["card"]
 export type VehicleOption = Awaited<ReturnType<typeof getVehicleOptions>>[number];
 
 // ───────── Build Your Car ─────────
-export type StudioProduct = { id: string; name: string; slug: string; category: string; photo: string | null; outOfStock: boolean; /** Cars it is made for. Empty for universal parts. */ cars: string[]; sound: Media | null };
 export const carNames = (list: { car_brands: { name: string } | null; car_models: { name: string } | null }[]) => [...new Set(list.map((c) => [c.car_brands?.name, c.car_models?.name].filter(Boolean).join(" ")))];
-/** Every published product that can be shown on a car. */
-export async function getStudioProducts(): Promise<StudioProduct[]> {
-  const [{ byId }, rows] = await Promise.all([getCategories(), publicDb.from("products").select("id, name, slug, category_id, stock_status, is_universal, product_media(is_cover, sort_order, role, media(*)), product_compatibility(car_brands(name), car_models(name))").order("name").limit(500).then(must)]);
-  const order = PARTS.flatMap((p) => p.categories);
-  return rows.flatMap((p) => {
-    const category = byId.get(p.category_id ?? "")?.slug ?? "", media = p.product_media as CardRow["product_media"], photos = media.filter((m) => m.role === "photo" && m.media?.kind === "image");
-    if (!photos.length || !anglesFor(category, p.name).length) return [];
-    return [{ id: p.id, name: p.name, slug: p.slug, category, photo: thumbUrl(pickCover(photos), 200), outOfStock: p.stock_status === "out_of_stock", cars: p.is_universal ? [] : carNames(p.product_compatibility), sound: media.find((m) => m.role === "exhaust_sound" && m.media?.kind === "video")?.media ?? null }];
-  }).sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));
-}
 
 // ───────── Reviews ─────────
 const REVIEW = "id, customer_name, rating, title, body, vehicle, is_verified_purchase, admin_response, created_at, photos:review_photos(id, path, width, height, sort_order)" as const;

@@ -1,4 +1,4 @@
-/** "Build Your Car": the colours, the views, and where each kind of part goes. Used by the page and by the server. */
+/** AI pictures in "Build Your Car": the colours, the views, and where each kind of part goes. Used by the page and by the server. */
 export const COLOURS = [
   { key: "white", name: "White", hex: "#f2f3f4" }, { key: "silver", name: "Silver", hex: "#b4bac0" }, { key: "grey", name: "Grey", hex: "#5b6269" }, { key: "black", name: "Black", hex: "#121417" },
   { key: "red", name: "Red", hex: "#b3141b" }, { key: "blue", name: "Blue", hex: "#1c4f9c" }, { key: "orange", name: "Orange", hex: "#e2621b" }, { key: "yellow", name: "Yellow", hex: "#f0c419" },
@@ -10,8 +10,6 @@ export const ANGLES: Record<Angle, { label: string; view: string }> = {
   rear: { label: "Rear", view: "a three-quarter rear view: the back and one side can be seen, with the rear bumper and exhaust outlets clearly visible" },
   inside: { label: "Interior", view: "the interior, seen from between the front seats: the steering wheel, dashboard, gear lever and front seat belts can be seen" },
 };
-/** The order in which the car turns. */
-export const TURN: Angle[] = ["front", "side", "rear"];
 
 type Part = { key: string; name: string; categories: string[]; angles: Angle[]; /** Where it goes on the car, for the AI. */ place: string };
 export const PARTS: Part[] = [
@@ -46,11 +44,22 @@ export function anglesFor(category: string, name: string): Angle[] {
 /** Universal products suit every car. Others only the cars they are made for: a whole brand, or one model of it. */
 export const fitsCar = (cars: string[], brand: string, model: string) => !cars.length || cars.includes(brand) || cars.includes(`${brand} ${model}`);
 
-const LOOK = "Photorealistic, dark studio with soft light from above and a dark floor. The whole car fits in the picture with space around it. Plain number plate without letters. No people, no text, no watermark.";
-export const carPrompt = (car: string, colour: string, angle: Angle, matching: boolean) => angle === "inside"
-  ? `Make a photorealistic picture of the inside of a standard ${car}, latest version sold in India, right-hand drive. Show ${ANGLES.inside.view}. No people, no text, no watermark.`
-  : `Make a picture of a standard ${car}, latest version sold in India, in ${colour}. Show ${ANGLES[angle].view}. Factory condition, no modifications. ${LOOK}${matching ? " The picture given shows the same car from the front. Keep the same car, paint, wheels, light and studio, and only change the camera position." : ""}`;
-export const fitPrompt = (car: string, angle: Angle, product: string, category: string, place: string) => `The first picture shows ${angle === "inside" ? "the inside of a " : "a "}${car}. The other pictures show a car accessory: "${product}" (${category}).
-Edit the first picture so that this accessory is fitted ${place}.
-Copy the shape, colour, material and finish of the accessory from its own pictures. Ignore everything else in those pictures: other cars, hands, packaging, text and watermarks.
-Keep everything else in the first picture exactly as it is: the same car, paint, wheels, background, light, camera angle and framing. Fit the accessory at a realistic size, with the right perspective, shadows and reflections. Do not add text or logos.`;
+/** The chosen parts that can be seen from this side, always in the same order, so the same build gives the same picture. */
+export const seenFrom = <T extends { id: string; category: string; name: string }>(parts: T[], angle: Angle) => parts.filter((p) => anglesFor(p.category, p.name).includes(angle)).sort((a, b) => a.id.localeCompare(b.id)).slice(0, MAX_FITTED);
+/** More parts than this in one picture makes the result poor. */
+export const MAX_FITTED = 5;
+
+const STUDIO = "Photorealistic studio photo on a pure black background, with soft light from above. The whole car can be seen, in the middle, and fills most of the width. No people, no watermark.";
+export const carPrompt = (car: { name: string; model: string; year?: number }, colour: string, angle: Angle, from: "camera" | "colour" | "front") => {
+  const what = `standard ${car.year ? `${car.year} ` : ""}${car.name}${car.year ? ", exactly as it was sold in India in that year" : ", latest version sold in India"}`, plate = `The number plate is plain black and only says "${car.model.toUpperCase()}${car.year ? ` ${car.year}` : ""}".`;
+  if (angle === "inside") return `Make a photorealistic picture of the inside of a ${what}, right-hand drive. Show ${ANGLES.inside.view}. No people, no text, no watermark.`;
+  if (from === "colour") return `The picture shows a ${car.name}. Paint the body of this car ${colour}. Keep everything else exactly as it is: the same car, wheels, lights, trims, number plate, background, camera angle and framing.`;
+  return `Make a picture of a ${what}, in ${colour}. Show ${ANGLES[angle].view}. Factory condition, no modifications. The shape, grille, lights and wheels must be right for this model and year. ${STUDIO} ${plate} ${from === "front"
+    ? "The first picture shows this same car from the front: keep the same car, paint, wheels and light. The second picture shows a different car: copy only its camera position, direction and size in the picture, and nothing else."
+    : "The picture given shows a different car: copy only its camera position, direction and size in the picture, and nothing else."}`;
+};
+export const fitPrompt = (car: string, angle: Angle, parts: { name: string; category: string; place: string }[]) => `The first picture shows ${angle === "inside" ? "the inside of a " : "a "}${car}. Each other picture shows a car accessory, in this order:
+${parts.map((p, i) => `${i + 2}. "${p.name}" (${p.category}). Fit it ${p.place}.`).join("\n")}
+Edit the first picture so that ${parts.length === 1 ? "this accessory is" : "all these accessories are"} fitted on the car.
+Copy the shape, colour, material and finish of each accessory from its own picture. Ignore everything else in those pictures: other cars, hands, packaging, text and watermarks.
+Keep everything else in the first picture exactly as it is: the same car, paint, wheels, background, light, camera angle and framing. Fit each accessory at a realistic size, with the right perspective, shadows and reflections. Do not add text or logos.`;
