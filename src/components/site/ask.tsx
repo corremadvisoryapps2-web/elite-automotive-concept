@@ -30,6 +30,7 @@ export function AskMcQueen() {
   const [hello, setHello] = useState(false), [lastPath, setLastPath] = useState(path);
   if (path !== lastPath) { setLastPath(path); setHello(false); }
   useEffect(() => {
+    if (path === "/build-your-car") return;   // the visitor is busy there, and the card would cover the parts
     const t = setTimeout(() => {
       try { if (sessionStorage.getItem(GREETED) || document.querySelector("dialog[open]")) return; sessionStorage.setItem(GREETED, "1"); } catch { return; }
       setHello(true);

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Gift } from "lucide-react";
 import Link from "next/link";
 import { Compare } from "@/components/home/compare";
 import { CarStudio } from "@/components/home/car-studio";
@@ -8,7 +8,7 @@ import { Spotlight, type SpotlightProduct } from "@/components/home/spotlight";
 import { ExploreMachine, type MachinePart } from "@/components/machine/explore";
 import { PARTS } from "@/components/machine/parts";
 import { EnquiryBar } from "@/components/home/enquiry-bar";
-import { GiftTag } from "@/components/home/gift-tag";
+import { CollectionIndex } from "@/components/site/collection-index";
 import { Story, type Chapter } from "@/components/home/story";
 import { SilentVideo } from "@/components/home/silent-video";
 import { ExhaustClips } from "@/components/home/exhaust-clips";
@@ -23,7 +23,7 @@ import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
 import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
-import { getBuilds, getCatalogue, getMenuCategories, getFeatured, getExhaustClips, getLatestReviews, getMedia, getProduct, getStudioProducts, getVehicleOptions, getSections, getSettings } from "@/lib/data";
+import { getBuilds, getCatalogue, getCollections, getMenuCategories, getFeatured, getExhaustClips, getLatestReviews, getMedia, getProduct, getStudioProducts, getVehicleOptions, getSections, getSettings } from "@/lib/data";
 import { studioMode } from "@/lib/ai-image";
 import { fileUrl, thumbUrl } from "@/lib/media";
 import type { Media, Section } from "@/lib/types";
@@ -91,7 +91,7 @@ async function spotlights(section: Section, fallback?: string): Promise<Spotligh
 export default async function HomePage() {
   const [s, tree, featured, clips, reviews, newest, latest, settings] = await Promise.all([getSections("home"), getMenuCategories(), getFeatured(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getCatalogue({}), getSettings()]);
   const studio = !!s.machine && studioMode() === "on";
-  const [vehicles, parts, builds, spots, story, cars, before] = await Promise.all([s.finder || studio ? getVehicleOptions() : [], s.machine && !studio ? machineParts() : [], studio ? getStudioProducts() : [], s.spotlight ? spotlights(s.spotlight, featured[0]?.slug) : [], s.story ? chapters(s.story) : [], s.garage ? getBuilds() : [], s.transform?.media && s.transform.items[0]?.media_id ? getMedia(s.transform.items[0].media_id) : null]);
+  const [vehicles, parts, builds, spots, story, cars, before, collections] = await Promise.all([s.finder || studio ? getVehicleOptions() : [], s.machine && !studio ? machineParts() : [], studio ? getStudioProducts() : [], s.spotlight ? spotlights(s.spotlight, featured[0]?.slug) : [], s.story ? chapters(s.story) : [], s.garage ? getBuilds() : [], s.transform?.media && s.transform.items[0]?.media_id ? getMedia(s.transform.items[0].media_id) : null, s.collections ? getCollections() : []]);
   const instagram = settings.instagram_username;
   const products = featured.length ? featured : latest.products.slice(0, 8);
 
@@ -147,13 +147,22 @@ export default async function HomePage() {
         <section aria-labelledby="machine" className="overflow-x-clip bg-[radial-gradient(60%_50%_at_38%_60%,#1b232b,transparent)] pt-12 pb-12 lg:pt-8 lg:pb-6">
           <div className="mx-auto max-w-[100rem] px-5 sm:px-8">
             <h2 id="machine" className="font-heading text-[clamp(3.25rem,9.6vw,10rem)] leading-[0.86] font-bold uppercase lg:max-w-[calc(100%-26rem)] lg:text-[clamp(3rem,min(6.2vw,12svh),8.5rem)]">{s.machine.heading}</h2>
-            {s.machine.body && <p className="mt-4 max-w-md text-lg leading-relaxed">{s.machine.body}</p>}
+            <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-4 lg:mt-1.5 lg:max-w-[calc(100%-26rem)]">{s.machine.body && <p className="max-w-md text-lg leading-relaxed">{s.machine.body}</p>}<Link href="/build-your-car" className="btn btn-primary relative z-10 min-h-13 px-7 text-base lg:min-h-11">Build Your Car</Link></div>
           </div>
           <div className="relative mx-auto max-w-[100rem]"><ExploreMachine parts={parts} /></div>
         </section>
       )}
 
       {s.story && <Story section={s.story} chapters={story} />}
+
+      {s.collections && collections.length > 0 && (
+        <section aria-labelledby="collections" className="fit-y py-14 lg:flex lg:h-(--free) lg:flex-col">
+          <div className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col px-5 sm:px-8 lg:min-h-0">
+            <div className="mb-10 flex flex-col gap-4 lg:mb-6 lg:flex-row lg:items-end lg:justify-between"><div><h2 id="collections" className="h-display lg:!text-[clamp(3rem,min(5.6vw,10svh),6rem)]">{s.collections.heading}</h2>{s.collections.body && <p className="mt-4 max-w-xl text-lg leading-relaxed whitespace-pre-line lg:mt-2">{s.collections.body}</p>}</div><SmartLink href={s.collections.cta_href} label={s.collections.cta_label} className="inline-flex min-h-11 items-center self-start font-semibold text-white underline decoration-2 underline-offset-8 hover:text-electric lg:self-auto" /></div>
+            <CollectionIndex list={collections} swipe />
+          </div>
+        </section>
+      )}
 
       {s.instagram && instagram && (
         <section aria-labelledby="instagram" className="bg-metallic">
@@ -170,8 +179,8 @@ export default async function HomePage() {
 
       {s.valvetronic && (
         <section aria-labelledby="valvetronic" className="paper">
-          <div className={gift ? "lg:grid lg:grid-cols-[1.15fr_1fr]" : "wrap !px-0"}>
-            {gift && <GiftTag heading={gift.heading} body={gift.body} />}
+          <div className={s.valvetronic.media ? "lg:grid lg:min-h-(--free) lg:grid-cols-[1.15fr_1fr]" : "wrap !px-0"}>
+            {s.valvetronic.media && <div className="relative aspect-square overflow-hidden bg-graphite sm:aspect-3/2 lg:aspect-auto"><MediaImage media={s.valvetronic.media} alt={s.valvetronic.media.alt} sizes="(min-width: 1024px) 54vw, 100vw" className="absolute inset-0 size-full object-cover" /></div>}
             <div className="flex flex-col justify-center px-5 py-12 sm:px-8 lg:px-14 lg:py-8">
               <h2 id="valvetronic" className="h-display lg:!text-[clamp(3rem,min(5.6vw,10.5svh),6rem)]">{s.valvetronic.heading}</h2>
               {s.valvetronic.body && <p className="mt-6 max-w-md text-lg leading-relaxed whitespace-pre-line">{s.valvetronic.body}</p>}
@@ -229,7 +238,8 @@ export default async function HomePage() {
           <div className={`wrap max-lg:pb-14 fit-y ${spots.length ? "max-lg:pt-6" : "max-lg:pt-14"}`}>
             <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between lg:mb-5">
               <div><h2 id="featured" className="h-section lg:!text-5xl">{s.featured.heading}</h2>{s.featured.body && <p className="mt-4 lg:mt-2 max-w-xl leading-relaxed whitespace-pre-line">{s.featured.body}</p>}</div>
-              {grid.length > 0 && <SmartLink href={s.featured.cta_href} label={s.featured.cta_label} className="inline-flex min-h-11 items-center self-start font-semibold text-white underline decoration-2 underline-offset-8 hover:text-electric sm:self-auto" />}
+              <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-8">{gift && <p className="flex items-center gap-2.5 text-white"><Gift className="size-5 shrink-0 text-racing" aria-hidden="true" />{`${gift.heading} ${gift.body}`.replace(/\s+/g, " ").trim()}</p>}
+                {grid.length > 0 && <SmartLink href={s.featured.cta_href} label={s.featured.cta_label} className="inline-flex min-h-11 items-center self-start font-semibold text-white underline decoration-2 underline-offset-8 hover:text-electric sm:self-auto" />}</div>
             </div>
             {grid.length ? <ProductGrid products={grid} row={grid.length === 5} /> : <EmptyState title="Our catalogue is being prepared"><p>New products will appear here soon. Contact our team to ask about a specific accessory.</p><ContactButton /></EmptyState>}
           </div>

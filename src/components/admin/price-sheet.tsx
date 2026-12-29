@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { setPrices } from "@/lib/actions/products";
 import { useAction } from "./ui";
 
-export type PriceRow = { id: string; name: string; sku: string; category: string; price: string; sale_price: string; price_is_from: boolean; installation_cost: string; show_price: boolean };
+export type PriceRow = { id: string; name: string; sku: string; category: string; price: string; sale_price: string; price_is_from: boolean; installation_cost: string; fitting_price: string; show_price: boolean };
 const digits = (s: string) => s.replace(/[^\d.]/g, "");
 
 /** Every product on one page, so all prices can be filled in at once. */
@@ -19,16 +19,17 @@ export function PriceSheet({ rows }: { rows: PriceRow[] }) {
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     addEventListener("beforeunload", warn); return () => removeEventListener("beforeunload", warn);
   }, [changed.length]);
-  const save = () => { setError(""); act(() => setPrices(changed.map(({ id, price, sale_price, price_is_from, installation_cost, show_price }) => ({ id, price, sale_price, price_is_from, installation_cost, show_price }))), (r) => { if (r.ok) setSaved(list); else setError(r.message); }); };
+  const save = () => { setError(""); act(() => setPrices(changed.map(({ id, price, sale_price, price_is_from, installation_cost, fitting_price, show_price }) => ({ id, price, sale_price, price_is_from, installation_cost, fitting_price, show_price }))), (r) => { if (r.ok) setSaved(list); else setError(r.message); }); };
   const input = (r: PriceRow, k: "price" | "sale_price", label: string) => <label className="block"><span className="mb-1 block text-xs">{label}</span><input className="field" inputMode="decimal" autoComplete="off" maxLength={11} aria-label={`${label}: ${r.name}`} value={r[k]} disabled={k === "sale_price" && !r.price} onChange={(e) => { const v = digits(e.target.value); patch(r.id, k === "price" ? { price: v, sale_price: v ? r.sale_price : "", show_price: v ? r.show_price || !r.price : false } : { sale_price: v }); }} /></label>;
   return (
     <div className="pb-28">
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3"><input type="search" aria-label="Search products" placeholder="Name or category" className="field sm:!w-64" value={q} onChange={(e) => setQ(e.target.value)} /><label className="flex min-h-10 items-center gap-2 text-white"><input type="checkbox" className="size-5 accent-electric" checked={only} onChange={(e) => setOnly(e.target.checked)} />Only products without a price</label><p className="text-sm">{shown.length} {shown.length === 1 ? "product" : "products"}</p></div>
       <ul className="space-y-2">{shown.map((r) => (
-        <li key={r.id} className="card grid grid-cols-2 items-end gap-3 p-3 lg:grid-cols-[1fr_8rem_8rem_11rem_auto]">
+        <li key={r.id} className="card grid grid-cols-2 items-end gap-3 p-3 lg:grid-cols-[1fr_7rem_7rem_7rem_10rem_auto]">
           <div className="col-span-2 self-center lg:col-span-1"><p className="font-medium text-white">{r.name}</p><p className="text-sm">{r.category}{r.price && !r.show_price && <span className="text-limited">, price hidden</span>}</p></div>
           {input(r, "price", "Price ₹")}{input(r, "sale_price", "Discounted ₹")}
-          <label className="col-span-2 block sm:col-span-1"><span className="mb-1 block text-xs">Fitting cost</span><input className="field" maxLength={120} aria-label={`Fitting cost: ${r.name}`} placeholder="Optional" value={r.installation_cost} onChange={(e) => patch(r.id, { installation_cost: e.target.value })} /></label>
+          <label className="col-span-2 block sm:col-span-1"><span className="mb-1 block text-xs">Fitting ₹</span><input className="field" inputMode="decimal" maxLength={11} aria-label={`Fitting ₹: ${r.name}`} placeholder="Optional" value={r.fitting_price} onChange={(e) => patch(r.id, { fitting_price: digits(e.target.value) })} /></label>
+          <label className="col-span-2 block sm:col-span-1"><span className="mb-1 block text-xs">Fitting note</span><input className="field" maxLength={120} aria-label={`Fitting note: ${r.name}`} placeholder="Optional" value={r.installation_cost} onChange={(e) => patch(r.id, { installation_cost: e.target.value })} /></label>
           <label className="flex min-h-11 items-center gap-2 text-sm text-white"><input type="checkbox" className="size-5 accent-electric" checked={r.price_is_from} onChange={(e) => patch(r.id, { price_is_from: e.target.checked })} />Starting price</label>
         </li>))}</ul>
       {!shown.length && <p className="card p-6">Nothing to show. {only && "Every product here has a price."}</p>}

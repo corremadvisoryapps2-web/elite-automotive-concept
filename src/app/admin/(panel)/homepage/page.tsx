@@ -6,7 +6,7 @@ import type { Media, Section, SectionItem } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Homepage" };
 const FIELDS: Record<string, React.ComponentProps<typeof SectionForm>["fields"]> = {
-  announcement: { heading: false }, hero: { cta: true, cta2: true, media: true }, hero_gift: {}, story: { cta: true, items: "long" }, garage: { cta: true }, trust: { heading: false, body: false, items: "short" }, featured: { cta: true }, finder: { cta: true }, machine: {}, transform: { compare: true }, why: { items: "long" }, reviews: { cta: true, items: "long", media: true }, sound: {}, valvetronic: { cta: true }, arrivals: { cta: true }, spotlight: { heading: false, body: false, spotlight: true },
+  announcement: { heading: false }, hero: { cta: true, cta2: true, media: true }, hero_gift: {}, story: { cta: true, items: "long" }, garage: { cta: true }, trust: { heading: false, body: false, items: "short" }, featured: { cta: true }, finder: { cta: true }, machine: {}, transform: { compare: true }, why: { items: "long" }, reviews: { cta: true, items: "long", media: true }, sound: {}, valvetronic: { cta: true, media: true }, collections: { cta: true }, arrivals: { cta: true }, spotlight: { heading: false, body: false, spotlight: true },
 };
 export default async function HomepageAdmin() {
   const { admin, db } = await requireAdmin("content");

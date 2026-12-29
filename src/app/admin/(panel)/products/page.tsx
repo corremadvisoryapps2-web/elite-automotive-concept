@@ -37,7 +37,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const select = (name: string, label: string, options: [string, string][]) => <select name={name} aria-label={label} defaultValue={f[name] ?? ""} className="field text-sm sm:!w-auto">{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>;
   return (
     <>
-      <PageHead title="Products" text={`${count ?? 0} ${count === 1 ? "product" : "products"}. Stock changes appear on the website straight away.`}>{admin.can("products") && <Link href="/admin/products/prices" className="btn btn-outline">Fill In Prices</Link>}{admin.can("products") && <Link href="/admin/products/new" className="btn btn-primary"><Plus className="size-4" aria-hidden="true" />Add Product</Link>}</PageHead>
+      <PageHead title="Products" text={`${count ?? 0} ${count === 1 ? "product" : "products"}. Stock changes appear on the website straight away.`}>{admin.can("products") && <Link href="/admin/products/missing" className="btn btn-outline">Missing Information</Link>}{admin.can("products") && <Link href="/admin/products/prices" className="btn btn-outline">Fill In Prices</Link>}{admin.can("products") && <Link href="/admin/products/new" className="btn btn-primary"><Plus className="size-4" aria-hidden="true" />Add Product</Link>}</PageHead>
       <form key={JSON.stringify(f)} className="mb-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <input type="search" name="q" defaultValue={f.q} placeholder="Name, SKU or car" aria-label="Search products" className="field col-span-2 sm:!w-60" />
         {select("status", "Status", [["", "Any status"], ["published", "Published"], ["draft", "Draft"], ["archived", "Archived"]])}

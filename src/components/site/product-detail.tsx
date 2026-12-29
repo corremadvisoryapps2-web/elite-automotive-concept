@@ -1,15 +1,18 @@
 import { Check, ChevronDown, Star } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { compliance, hasValve } from "@/lib/compliance";
 import { carsOf } from "@/lib/structured";
 import { RichText } from "@/components/ui/rich-text";
 import { Stars } from "@/components/ui/stars";
 import type { ProductDetail } from "@/lib/data";
-import { formatYears } from "@/lib/format";
+import { formatPrice, formatYears } from "@/lib/format";
+import { rulesOf } from "@/lib/data";
 import { MEDIA_ROLE_LABEL, type PublicReview, type Settings } from "@/lib/types";
 import { ComplianceBadges, ComplianceNotice, ComplianceTable } from "./compliance";
 import { ContactButton } from "./contact";
 import { DiscountTag, Price, StockBadge } from "./product-card";
+import { FitChecker } from "./fit-checker";
 import { ProductPhotos } from "./product-photos";
 import { SaveButton } from "./save-button";
 import { ReviewForm } from "./review-form";
@@ -31,10 +34,11 @@ export function ProductDetailView({ product: p, categoryName, category = "", set
   const out = p.stock_status === "out_of_stock";
   const sale = p.display_sale_price === null ? null : Number(p.display_sale_price);
   const facts = compliance(p, category, carsOf(p));
+  const row = (label: string) => facts.rows.find((r) => r.label === label)?.text ?? "";
   const contact = { id: p.id, name: p.name, slug: p.slug, outOfStock: out, notice: facts.notice };
   const cta = out ? "Enquire About Restock" : "Contact Us";
   const details = ([["Material", p.material], ["Colour", p.colour], ["Finish", p.finish], ["Dimensions", p.dimensions],
-    ["Fitting cost", p.installation_cost || "Not included. Your workshop charges separately."], ["Delivery", "Usually 7 to 15 days after your order is confirmed. Shipping depends on size and location."], ["Warranty", p.warranty_info.split(/\n|(?<=\.)\s/)[0] || "Defective or wrong products are exchanged."], ["Category", categoryName], ["SKU", p.sku]] as const).filter(([, v]) => v);
+    ["Fitting cost", [p.fitting_price !== null && `About ${formatPrice(Number(p.fitting_price))}, an estimate.`, p.installation_cost].filter(Boolean).join(" ") || "Not included. Your workshop charges separately."], ["Delivery", "Usually 7 to 15 days after your order is confirmed. Shipping depends on size and location."], ["Warranty", p.warranty_info.split(/\n|(?<=\.)\s/)[0] || "Defective or wrong products are exchanged."], ["Category", categoryName], ["SKU", p.sku]] as const).filter(([, v]) => v);
   const total = reviews.counts.reduce((a, b) => a + b, 0);
   const shipping = p.shipping_info || settings.shipping_info;
   return (
@@ -51,6 +55,7 @@ export function ProductDetailView({ product: p, categoryName, category = "", set
             <StockBadge status={p.stock_status} className="text-base" />
           </div>
           <ComplianceBadges facts={facts} />
+          {!preview && <FitChecker universal={p.is_universal} rules={rulesOf(p.product_compatibility)} id={p.id} />}
           <ContactButton product={contact} className="btn btn-primary min-h-14 w-full text-lg">{cta}</ContactButton>
           {!preview && <SaveButton id={p.id} name={p.name} label className="btn btn-outline mt-3 min-h-12 w-full" />}
           {p.price_is_from && p.display_price !== null && <p className="mt-3 text-sm leading-relaxed">This is a starting price. The final price depends on your car. Our team confirms it before you order.</p>}
@@ -85,7 +90,9 @@ export function ProductDetailView({ product: p, categoryName, category = "", set
           <Block title="Videos" open><div className="grid gap-6 sm:grid-cols-2">{videos.map(({ role, media }) => <figure key={media.id}><VideoPlayer media={media} title={media.title || `${p.name}: ${MEDIA_ROLE_LABEL[role]}`} /><figcaption className="mt-2 text-sm">{MEDIA_ROLE_LABEL[role]}{media.title && `: ${media.title}`}</figcaption></figure>)}</div>{(hasValve(category) || videos.some((v) => v.role === "exhaust_sound")) && <p className="mt-4 text-sm leading-relaxed">Recordings show the character of the sound. They are not a noise test, and your car will sound different.</p>}</Block>
         )}
         {p.package_contents && <Block title="In the box"><RichText text={p.package_contents} /></Block>}
-        <div id="compliance" className="scroll-mt-24"><Block title="Fitment & Compliance" open={facts.sensitive}><ComplianceTable facts={facts} importer={settings.importer_details} /></Block></div>
+        <Block title="Installation"><RichText text={row("Installation")} />{videos.some((v) => v.role === "installation_video") && <p className="mt-4">There is an installation video for this product above, under Videos.</p>}<p className="mt-4 text-sm">See the <Link href="/installation-and-usage-policy" className="text-electric underline underline-offset-4">Installation and Usage</Link> page.</p></Block>
+        <Block title="Warranty"><RichText text={row("Warranty")} /><p className="mt-4 text-sm">What is covered, for how long and what is not: <Link href="/warranty-policy" className="text-electric underline underline-offset-4">Warranty Policy</Link>.</p></Block>
+        <div id="compliance" className="scroll-mt-24"><Block title="Fitment & Compliance" open={facts.sensitive}><ComplianceTable facts={{ ...facts, rows: facts.rows.filter((r) => r.label !== "Installation" && r.label !== "Warranty") }} importer={settings.importer_details} /></Block></div>
         {shipping && <Block title="Shipping"><RichText text={shipping} /></Block>}
       </div>
 

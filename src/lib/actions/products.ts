@@ -24,7 +24,7 @@ const productSchema = z.object({
   warranty_info: text(2000, "Warranty"), shipping_info: text(2000, "Shipping"),
   stock_status: z.enum(["in_stock", "limited_stock", "out_of_stock"]), status: z.enum(["draft", "published", "archived"]),
   is_universal: z.boolean(), cod_available: z.boolean(), is_featured: z.boolean(), is_new_arrival: z.boolean(), show_price: z.boolean(), price_is_from: z.boolean(),
-  price: amount, sale_price: amount, installation_cost: text(120, "Fitting cost"),
+  price: amount, sale_price: amount, fitting_price: amount, installation_cost: text(120, "Fitting note"),
   seo_title: text(120, "SEO title"), seo_description: text(320, "SEO description"),
   specifications: z.array(z.object({ label: z.string().trim().min(1, "Every specification needs a name.").max(80), value: z.string().trim().min(1, "Every specification needs a value.").max(500) })).max(60),
   compatibility: z.array(z.object({ brand_id: z.uuid("Choose a brand for every compatible car, or remove the empty row."), model_id: z.union([z.literal(""), uuid]), year_from: year, year_to: year, notes: text(200, "Compatibility note") })
@@ -95,7 +95,7 @@ export async function setPrice(id: string, input: PriceInput) {
   });
 }
 
-const priceRow = z.object({ id: uuid, price: amount, sale_price: amount, show_price: z.boolean(), price_is_from: z.boolean(), installation_cost: text(120, "Fitting cost") });
+const priceRow = z.object({ id: uuid, price: amount, sale_price: amount, show_price: z.boolean(), price_is_from: z.boolean(), installation_cost: text(120, "Fitting note"), fitting_price: amount });
 /** Saves many prices at once. Every row is checked first, so a mistake in one row changes nothing. */
 export async function setPrices(input: z.input<typeof priceRow>[]) {
   return run(async () => {
@@ -108,7 +108,7 @@ export async function setPrices(input: z.input<typeof priceRow>[]) {
       if (!name) throw new ActionError("One of these products no longer exists. Reload the page.");
       try { checkPrice(r); } catch (e) { throw e instanceof ActionError ? new ActionError(`${name}: ${e.message}`) : e; }
     }
-    for (const { id, price, sale_price, ...r } of rows) check(await db.from("products").update({ ...r, price: price === "" ? null : price, sale_price: sale_price === "" ? null : sale_price }).eq("id", id).select("id").single());
+    for (const { id, price, sale_price, fitting_price, ...r } of rows) check(await db.from("products").update({ ...r, fitting_price: fitting_price === "" ? null : fitting_price, price: price === "" ? null : price, sale_price: sale_price === "" ? null : sale_price }).eq("id", id).select("id").single());
     refreshSite();
     return { message: `${rows.length} ${rows.length === 1 ? "product" : "products"} saved. The website is updated.` };
   });

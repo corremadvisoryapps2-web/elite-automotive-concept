@@ -4,6 +4,8 @@ import { cache } from "react";
 import { thumbUrl } from "./media";
 import { carsOf } from "./structured";
 import { anglesFor, PARTS } from "./car-studio";
+import type { FitRule } from "./fit";
+import type { PlanItem } from "./planner";
 import { publicDb, publicDbLive } from "./supabase/public";
 import type { Category, Media, ProductCard, PublicReview, Section, SectionItem, Settings } from "./types";
 
@@ -90,7 +92,7 @@ export async function getFeatured(limit = 8): Promise<ProductCard[]> {
 const DETAIL = `id, name, sku, slug, category_id, short_description, description, material, colour, finish, dimensions, package_contents,
   installation_info, road_use_note, warranty_info, shipping_info, stock_status, status, is_universal, cod_available, is_featured, is_new_arrival,
   road_use_status, road_use_evidence, intended_use, noise_emission_info, certifications, authenticity_info, country_of_origin,
-  display_price, display_sale_price, price_is_from, installation_cost, seo_title, seo_description, rating_avg, rating_count, updated_at,
+  display_price, display_sale_price, price_is_from, installation_cost, fitting_price, seo_title, seo_description, rating_avg, rating_count, updated_at,
   product_specifications(id, label, value, sort_order),
   product_compatibility(id, year_from, year_to, notes, car_brands(name, slug), car_models(name, slug, year_from, year_to)),
   product_media(role, sort_order, is_cover, media(*))` as const;
@@ -113,7 +115,7 @@ export type ProductDetail = {
   material: string; colour: string; finish: string; dimensions: string; package_contents: string; installation_info: string;
   road_use_status: string; road_use_evidence: string; intended_use: string; noise_emission_info: string; certifications: string; authenticity_info: string; country_of_origin: string;
   road_use_note: string; warranty_info: string; shipping_info: string; stock_status: ProductCard["stock_status"]; status: string;
-  is_universal: boolean; cod_available: boolean; is_featured: boolean; is_new_arrival: boolean; display_price: number | null; display_sale_price: number | null; price_is_from: boolean; installation_cost: string;
+  is_universal: boolean; cod_available: boolean; is_featured: boolean; is_new_arrival: boolean; display_price: number | null; display_sale_price: number | null; price_is_from: boolean; installation_cost: string; fitting_price: number | null;
   seo_title: string; seo_description: string; rating_avg: number; rating_count: number; updated_at: string;
   product_specifications: { id: string; label: string; value: string }[];
   product_compatibility: { id: string; year_from: number | null; year_to: number | null; notes: string; car_brands: { name: string; slug: string }; car_models: { name: string; slug: string; year_from: number | null; year_to: number | null } | null }[];
@@ -263,9 +265,44 @@ export async function getExhaustClips(): Promise<Clip[]> {
 }
 
 // ───────── The Elite Garage ─────────
-export type Build = Omit<import("./types").Row<"builds">, "has_consent" | "is_published" | "before_media_id" | "after_media_id" | "video_id"> & { before: Media | null; after: Media; video: Media | null };
+export type Build = Omit<import("./types").Row<"builds">, "has_consent" | "is_published" | "before_media_id" | "after_media_id" | "video_id" | "install_video_id"> & { before: Media | null; after: Media; video: Media | null; installVideo: Media | null };
 /** Real customer cars that the owner published, newest first. */
 export const getBuilds = cache(async (): Promise<Build[]> => {
-  const rows = must(await publicDb.from("builds").select("*, before:media!builds_before_media_id_fkey(*), after:media!builds_after_media_id_fkey(*), video:media!builds_video_id_fkey(*)").eq("is_published", true).order("created_at", { ascending: false }).limit(200)) as unknown as Build[];
+  const rows = must(await publicDb.from("builds").select("*, before:media!builds_before_media_id_fkey(*), after:media!builds_after_media_id_fkey(*), video:media!builds_video_id_fkey(*), installVideo:media!builds_install_video_id_fkey(*)").eq("is_published", true).order("created_at", { ascending: false }).limit(200)) as unknown as Build[];
   return rows.filter((b) => b.after);
 });
+
+// ───────── Collections ─────────
+export type Collection = import("./types").Row<"collections"> & { media: Media | null };
+export const getCollections = cache(async (): Promise<Collection[]> =>
+  must(await publicDb.from("collections").select("*, media(*)").eq("is_published", true).order("sort_order").order("name")) as unknown as Collection[]);
+
+const RULES = "is_universal, product_compatibility(year_from, year_to, notes, car_brands(name, slug), car_models(name, slug, year_from, year_to))" as const;
+type RuleRow = Pick<ProductDetail["product_compatibility"][number], "year_from" | "year_to" | "notes" | "car_brands" | "car_models">;
+export const rulesOf = (rows: RuleRow[]): FitRule[] => rows.map((c) => ({ brand: c.car_brands.slug, model: c.car_models?.slug ?? "", from: c.year_from ?? c.car_models?.year_from ?? null, to: c.year_to ?? c.car_models?.year_to ?? null, note: c.notes }));
+
+/** A collection's products in the owner's order, with the cars each one is listed for. */
+export async function getCollectionProducts(ids: string[]): Promise<{ card: ProductCard; cars: { key: string; name: string }[] }[]> {
+  if (!ids.length) return [];
+  const [cards, rows] = await Promise.all([getCardsById(ids), publicDb.from("products").select(`id, ${RULES}`).in("id", ids).then(must)]);
+  return ids.flatMap((id) => {
+    const card = cards.find((c) => c.id === id), row = rows.find((r) => r.id === id) as unknown as { product_compatibility: RuleRow[] } | undefined;
+    return card ? [{ card, cars: (row?.product_compatibility ?? []).filter((c) => c.car_models).map((c) => ({ key: `${c.car_brands.slug}/${c.car_models!.slug}`, name: `${c.car_brands.name} ${c.car_models!.name}` })) }] : [];
+  });
+}
+
+// ───────── Build Your Car (planner) ─────────
+export type PlannerPart = PlanItem & { category: string; photo: string | null; photos: string[]; universal: boolean; rules: FitRule[]; out: boolean };
+/** Every published product, with its real price, fitting estimate and compatibility list. */
+export async function getPlannerParts(only?: string[]): Promise<PlannerPart[]> {
+  const base = publicDb.from("products").select(`id, name, slug, category_id, stock_status, display_price, display_sale_price, price_is_from, fitting_price, road_use_status, road_use_evidence, product_media(is_cover, sort_order, role, media(*)), ${RULES}`).order("name").limit(1000);
+  const [{ byId }, rows] = await Promise.all([getCategories(), (only ? base.in("id", only) : base).then(must)]);
+  return rows.map((p) => {
+    const category = byId.get(p.category_id ?? "")?.slug ?? "", media = p.product_media as CardRow["product_media"], price = p.display_sale_price ?? p.display_price;
+    const photos = media.filter((m) => m.role === "photo" && m.media?.kind === "image").sort((a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order).map((m) => m.media!);
+    return {
+      id: p.id, name: p.name, slug: p.slug, category, photo: thumbUrl(photos[0], 300), photos: photos.slice(0, 5).map((m) => thumbUrl(m, 960)!), universal: p.is_universal, rules: rulesOf(p.product_compatibility as unknown as RuleRow[]), out: p.stock_status === "out_of_stock",
+      price: price === null ? null : Number(price), from: p.price_is_from, fitting: p.fitting_price === null ? null : Number(p.fitting_price), unverified: roadUse({ name: p.name, road_use_status: p.road_use_status, road_use_evidence: p.road_use_evidence }, category) === "not_verified",
+    };
+  });
+}

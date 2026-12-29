@@ -56,7 +56,7 @@ export function Header({ categories, logo, name, finder, garage }: { categories:
       <div className="mx-auto w-full max-w-[100rem] px-5 sm:px-8 flex h-18 items-center justify-between gap-2 sm:gap-4 lg:h-20">
         <Link href="/" className="shrink-0" aria-label={`${name}, home`}><LogoImage logo={logo} name="" className="h-12 max-w-52 object-contain max-[359px]:h-9 sm:h-14 lg:h-16" /></Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:gap-9">
+        <nav aria-label="Main" className="hidden items-center gap-4 lg:flex xl:gap-9">
           {item("/products", "All Products")}
           <div ref={megaRef} className="static">
             <button type="button" aria-expanded={mega} aria-controls="mega-menu" onClick={() => setMega(!mega)}
@@ -80,9 +80,9 @@ export function Header({ categories, logo, name, finder, garage }: { categories:
             )}
           </div>
           {finder && <Link href="/#find-your-fit" className="flex min-h-11 items-center border-b-2 border-transparent px-1 text-sm font-medium whitespace-nowrap text-white transition-colors hover:text-electric">Find Your Fit</Link>}
-          {item("/new-arrivals", "New Arrivals")}
-          {garage && item("/garage", "The Elite Garage")}
-          {item("/about", "About Us")}
+          {item("/collections", "Collections")}
+          {item("/build-your-car", "Build Your Car")}
+          <span className="hidden xl:contents">{garage ? item("/garage", "The Elite Garage") : item("/about", "About Us")}</span>
         </nav>
 
         <div className="flex items-center sm:gap-2">
@@ -105,7 +105,7 @@ export function Header({ categories, logo, name, finder, garage }: { categories:
       {menu && (
         <nav id="mobile-menu" aria-label="Mobile" className="absolute inset-x-0 top-full h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-carbon bg-midnight lg:hidden">
           <div className="wrap flex flex-col pt-2 pb-24">
-            {[["/", "Home"], ["/products", "All Products"], ...(finder ? [["/#find-your-fit", "Find Your Fit"]] : [])].map(([h, l]) => <MobileLink key={h} href={h} label={l} active={active(h)} close={() => setMenu(false)} />)}
+            {[["/", "Home"], ["/products", "All Products"], ["/build-your-car", "Build Your Car"], ["/collections", "Collections"], ...(finder ? [["/#find-your-fit", "Find Your Fit"]] : [])].map(([h, l]) => <MobileLink key={h} href={h} label={l} active={active(h)} close={() => setMenu(false)} />)}
             {categories.map((c) => (
               <details key={c.slug} className="group border-b border-carbon">
                 <summary className="flex min-h-16 list-none items-center justify-between font-heading text-3xl font-bold text-white uppercase [&::-webkit-details-marker]:hidden">

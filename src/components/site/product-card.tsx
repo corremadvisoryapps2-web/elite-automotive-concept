@@ -37,7 +37,6 @@ export function ProductCard({ product: p, compact, priority, heading: H = "h3", 
       <div className="relative aspect-square overflow-hidden bg-graphite">
         <Photo media={p.cover} alt={p.cover?.alt || p.name} priority={priority} sizes={sizes}
           className={`size-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${out ? "opacity-60" : ""}`} />
-        <DiscountTag price={price} sale={sale} className="absolute top-0 left-0 z-1" />
         <SaveButton id={p.id} name={p.name} className="absolute top-0 right-0 z-10 grid size-11 place-items-center bg-[#050505bf] text-[#fff] hover:text-[#00aeef]" />
         {/* Not downloaded on touch screens, where it could never be seen. */}
         {p.second && !out && <div className="absolute inset-0 hidden opacity-0 transition-opacity duration-300 group-hover:opacity-100 [@media(hover:hover)]:block"><MediaImage media={p.second} alt="" sizes={sizes} className="size-full object-cover" /></div>}

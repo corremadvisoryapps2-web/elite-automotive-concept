@@ -22,11 +22,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const count = (r: { count: number | null }) => r.count ?? 0;
   const products = () => db.from("products").select("id", { count: "exact", head: true });
   const reviews = () => db.from("reviews").select("id", { count: "exact", head: true });
-  const [total, live, draft, inStock, limited, out, approved, pending, stats, activity, settings] = await Promise.all([
+  const [total, live, draft, inStock, limited, out, approved, pending, stats, activity, settings, asks] = await Promise.all([
     products(), products().eq("status", "published"), products().eq("status", "draft"), products().eq("stock_status", "in_stock"), products().eq("stock_status", "limited_stock"), products().eq("stock_status", "out_of_stock"), reviews().eq("status", "approved"), reviews().eq("status", "pending"),
     admin.can("analytics") ? db.rpc("dashboard_stats", { p_from: from, p_to: to }) : null,
     admin.isSuper ? db.from("admin_activity_logs").select("*").order("created_at", { ascending: false }).limit(8) : null,
     db.from("site_settings").select("whatsapp_number, phone_number, instagram_username, address, email").single(),
+    admin.can("enquiries") ? db.from("enquiries").select("id", { count: "exact", head: true }).eq("is_done", false) : null,
   ]);
   const s = stats?.data as Stats | null | undefined;
   const { data: policies } = await db.from("policy_pages").select("slug").eq("is_published", false);
@@ -41,6 +42,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {q.denied && <p role="alert" className="card mb-5 border-limited p-4 text-white">You do not have permission to open that page. Ask your Super Admin if you need access.</p>}
       {q.password && <p role="status" className="card mb-5 border-in-stock p-4 text-white">Your new password is saved.</p>}
       {todo.length > 0 && <Panel title="Before you go live" className="mb-6 border-limited"><ul className="list-disc space-y-1.5 pl-5">{todo.map(([href, text]) => <li key={href}><Link href={href} className="text-electric underline underline-offset-4">{text}</Link></li>)}</ul></Panel>}
+      {!!asks?.count && <Link href="/admin/enquiries" className="card mb-6 flex items-center justify-between gap-4 border-electric p-5 text-white hover:bg-carbon"><span className="font-heading text-2xl font-bold">{asks.count} new quotation {asks.count === 1 ? "request" : "requests"}</span><span className="text-electric underline underline-offset-4">Open</span></Link>}
       <h2 className="mb-3 font-heading text-xl font-bold">Catalogue</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Tile label="Total products" value={count(total)} href={link ? "/admin/products" : undefined} /><Tile label="Published" value={count(live)} href={link ? "/admin/products?status=published" : undefined} /><Tile label="Drafts" value={count(draft)} href={link ? "/admin/products?status=draft" : undefined} /><Tile label="In stock" value={count(inStock)} href={link ? "/admin/products?stock=in_stock" : undefined} />

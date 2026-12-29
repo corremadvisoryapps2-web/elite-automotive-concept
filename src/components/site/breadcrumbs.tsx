@@ -3,10 +3,10 @@ import Link from "next/link";
 import { SITE_URL } from "@/lib/env";
 import { JsonLd } from "./json-ld";
 
-export function Breadcrumbs({ trail }: { trail: { name: string; href: string }[] }) {
+export function Breadcrumbs({ trail, wide }: { trail: { name: string; href: string }[]; /** Lines up with pages that use the full width. */ wide?: boolean }) {
   const all = [{ name: "Home", href: "/" }, ...trail];
   return (
-    <nav aria-label="Breadcrumb" className="wrap pt-3 sm:pt-5">
+    <nav aria-label="Breadcrumb" className={`${wide ? "mx-auto max-w-[100rem] px-5 sm:px-8" : "wrap"} pt-3 sm:pt-5`}>
       <ol className="flex items-center gap-x-1.5 overflow-x-auto text-sm whitespace-nowrap [scrollbar-width:none] sm:flex-wrap">
         {all.map((c, i) => (
           <li key={c.href} className="flex shrink-0 items-center gap-1.5">

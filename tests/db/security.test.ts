@@ -5,6 +5,7 @@ const tag = `t${Date.now()}`, password = "TestPassw0rd99";
 const anon = client(), stranger = client(), manager = client(), limited = client(), off = client();
 const ids: string[] = [];
 let offId = "";
+let managerId = "";
 let product: { id: string }, draft: { id: string }, review: { id: string };
 
 async function login(c: ReturnType<typeof client>, name: string, perms: string[] | null, active = true) {
@@ -28,7 +29,7 @@ beforeAll(async () => {
   review = (await service.from("reviews").insert({ product_id: product.id, customer_name: "Tester", rating: 5, title: "Hidden", body: "Waiting for approval" }).select("id").single()).data!;
   await service.from("contact_clicks").insert({ product_id: product.id, channel: "phone", page_path: "/", visitor_hash: tag }).throwOnError();
   await service.from("review_private").insert({ review_id: review.id, email: "private@example.test" });
-  await Promise.all([login(stranger, "stranger", null), login(manager, "manager", ["products", "stock", "media", "reviews"]), login(limited, "limited", ["stock"]), login(off, "off", ["products", "stock"], false).then((id) => { offId = id; })]);
+  await Promise.all([login(stranger, "stranger", null), login(manager, "manager", ["products", "stock", "media", "reviews"]).then((id) => { managerId = id; }), login(limited, "limited", ["stock"]), login(off, "off", ["products", "stock"], false).then((id) => { offId = id; })]);
 });
 afterAll(async () => {
   await service.from("contact_clicks").delete().eq("visitor_hash", tag);
@@ -114,6 +115,25 @@ describe("customer cars", () => {
       expect((await service.from("builds").update({ is_published: true }).eq("id", b!.id)).error).not.toBeNull();
       await service.from("builds").update({ is_published: true, has_consent: true }).eq("id", b!.id).throwOnError(); expect((await anon.from("builds").select("id").eq("id", b!.id)).data).toHaveLength(1);
     } finally { await service.from("builds").delete().eq("id", b!.id); }
+  });
+});
+describe("quotation requests", () => {
+  it("can be read only by staff with the permission, and nobody can write them from a browser", async () => {
+    const row = { name: `Buyer ${tag}`, phone: "9999999999", car: "Test car", items: [] };
+    blocked(await anon.from("enquiries").insert(row).select("id")); blocked(await manager.from("enquiries").insert(row).select("id"));
+    const { data: e } = await service.from("enquiries").insert(row).select("id").single().throwOnError();
+    try {
+      for (const who of [anon, manager, limited]) { blocked(await who.from("enquiries").select("*").eq("id", e!.id)); blocked(await who.from("enquiries").delete().eq("id", e!.id).select("id")); }
+      await service.from("admin_permissions").insert({ admin_id: managerId, permission_id: "enquiries" }).throwOnError();
+      expect((await manager.from("enquiries").select("id").eq("id", e!.id)).data).toHaveLength(1); expect((await manager.from("enquiries").update({ is_done: true }).eq("id", e!.id)).error).toBeNull(); blocked(await manager.from("enquiries").update({ phone: "1" }).eq("id", e!.id).select("id"));
+    } finally { await service.from("enquiries").delete().eq("id", e!.id); await service.from("admin_permissions").delete().eq("admin_id", managerId).eq("permission_id", "enquiries"); }
+  });
+});
+describe("collections", () => {
+  it("are public only when published, and only content staff can change them", async () => {
+    const { data: c } = await service.from("collections").insert({ slug: `c-${tag}`, name: "Hidden", look: "black" }).select("id").single().throwOnError();
+    try { blocked(await anon.from("collections").select("id").eq("id", c!.id)); blocked(await anon.from("collections").update({ name: "x" }).eq("slug", "black-edition").select("id")); blocked(await manager.from("collections").update({ name: "x" }).eq("id", c!.id).select("id")); }
+    finally { await service.from("collections").delete().eq("id", c!.id); }
   });
 });
 describe("data rules", () => {

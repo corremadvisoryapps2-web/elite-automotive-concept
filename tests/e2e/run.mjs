@@ -149,10 +149,10 @@ const responsive = async () => {
     await settle(async () => await m.count() > 0 && (await m.innerText()).includes("1 Test Road")); ok((await m.innerText()).includes("1 Test Road")); ok((await m.locator("iframe").getAttribute("src")).includes("1%20Test%20Road%2C%20New%20Delhi")); ok((await m.getByRole("link", { name: "Get Directions" }).getAttribute("href")).startsWith("https://www.google.com/maps/dir/"));
     await db.from("site_settings").update({ address: "" }).eq("id", 1); await save(); await settle(async () => await m.count() === 0); eq(await m.count(), 0); await db.from("site_settings").update({ address }).eq("id", 1); await save();
   });
-  await check("The free gift offer sits next to the valvetronic warranty", async () => {
+  await check("The warranty is a quiet promise beside a photo, and the gift is one line above the products", async () => {
     for (const width of [1280, 320]) {
       const p = await page({ viewport: { width, height: 800 } }); await p.goto(BASE); const s = p.locator("section").filter({ has: p.locator("#valvetronic") });
-      await s.getByRole("heading", { name: /free gift worth\s*₹500/i }).waitFor(); await s.getByText("On all orders above ₹10,000.").waitFor(); await s.getByRole("heading", { name: /1 year warranty/i }).waitFor(); eq(await s.locator("img").count(), 0);
+      await s.getByText(/covered by a 1 year warranty/i).waitFor(); eq(await s.locator("img").count(), 1); eq(await s.getByText(/₹500/).count(), 0); await p.locator("section").filter({ has: p.locator("#featured") }).getByText("Free gift worth ₹500 on all orders above ₹10,000").waitFor();
       eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); await s.getByRole("link", { name: "See Valvetronic Exhausts" }).click(); await p.waitForURL(/q=valvetronic/);
     }
   });
@@ -164,12 +164,12 @@ const responsive = async () => {
 };
 const access = async () => {
   await check("Every admin page sends strangers to the login page", async () => {
-    for (const u of ["", "/products", "/products/new", "/products/prices", "/garage", `/products/${first.id}`, "/reviews", "/media", "/categories", "/vehicles", "/homepage", "/pages", "/settings", "/users", "/activity"]) { const r = await fetch(`${BASE}/admin${u}`, { redirect: "manual" }); const t = await r.text(); ok((r.headers.get("location") ?? "").includes("/admin/login") || t.includes("/admin/login"), u); ok(!t.includes("EAC-0"), `${u} leaks data`); }
+    for (const u of ["", "/products", "/products/new", "/products/prices", "/products/missing", "/garage", "/collections", "/enquiries", `/products/${first.id}`, "/reviews", "/media", "/categories", "/vehicles", "/homepage", "/pages", "/settings", "/users", "/activity"]) { const r = await fetch(`${BASE}/admin${u}`, { redirect: "manual" }); const t = await r.text(); ok((r.headers.get("location") ?? "").includes("/admin/login") || t.includes("/admin/login"), u); ok(!t.includes("EAC-0"), `${u} leaks data`); }
   });
   await check("Wrong password is refused, and repeated guesses are locked out", async () => { const p = await page(); const email = await user("Locked", "catalogue_manager"); for (let i = 0; i < 6; i++) { await signIn(p, email, "wrong-password1"); await p.locator("form [role=alert]").waitFor(); } ok(/Too many attempts/.test(await p.locator("form [role=alert]").innerText())); });
   await check("Limited staff see only their own areas", async () => {
     const p = await admin(await user("Stocker", "catalogue_manager", ["stock"])); eq(await p.locator("#admin-nav nav").getByRole("link", { name: "Settings" }).count(), 0);
-    for (const u of ["settings", "users", "reviews", "media", "products/new"]) { await p.goto(`${BASE}/admin/${u}`); await p.waitForURL("**/admin?denied=1"); }
+    for (const u of ["settings", "users", "reviews", "media", "products/new", "enquiries", "collections", "products/missing"]) { await p.goto(`${BASE}/admin/${u}`); await p.waitForURL("**/admin?denied=1"); }
     await p.goto(`${BASE}/admin/products?q=EAC-01014`); eq(await p.getByRole("button", { name: /Delete/ }).count(), 0); await p.getByLabel(/Stock status of/).selectOption("limited_stock"); await toast(p, /./);
     eq((await db.from("products").select("stock_status").eq("sku", "EAC-01014").single()).data.stock_status, "limited_stock");
   });
@@ -210,7 +210,7 @@ const productsFlow = async () => {
     await open(); await d.getByLabel("Actual price").fill("10,000"); eq(await d.getByLabel("Actual price").inputValue(), "10000"); await d.getByLabel("Discount %").fill("15"); eq(await d.getByLabel("Discounted price").inputValue(), "8500"); await d.getByLabel("Discounted price").fill("7500"); eq(await d.getByLabel("Discount %").inputValue(), "25");
     await d.getByLabel("Discounted price").fill("12000"); await save(); await d.getByText("must be lower than the actual price").first().waitFor(); await d.getByLabel("Discounted price").fill("7500"); await save(); await toast(p, "live on your website"); await p.getByRole("button", { name: /^Change price/ }).getByText("25% off").waitFor();
     const h = await site((x) => x.includes("₹7,500"), "discount not shown"); ok(h.includes("₹10,000") && h.includes("25% OFF") && h.includes('"price":7500'));
-    const q = await page({ viewport: { width: 360, height: 740 } }); await q.goto(`${BASE}/products?q=${tag}`); const card = q.locator("article").first(); for (const x of ["₹7,500", "₹10,000", "25% OFF"]) await card.getByText(x).waitFor(); eq(await q.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    const q = await page({ viewport: { width: 360, height: 740 } }); await q.goto(`${BASE}/products?q=${tag}`); const card = q.locator("article").first(); for (const x of ["₹7,500", "₹10,000"]) await card.getByText(x).waitFor(); eq(await card.getByText(/OFF/).count(), 0); eq(await q.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await p.getByRole("button", { name: /^Turn on universal fit/ }).click(); await toast(p, "appears for every car"); await site((x) => x.includes("Universal fit. Confirm"), "universal fit not shown"); await q.goto(`${BASE}/products?q=${tag}&brand=lamborghini`); await q.locator("article").getByText("Universal fit").waitFor();
     for (const [f, n] of [["fit=universal", 1], ["fit=none", 0], ["price=sale", 1], ["price=no", 0]]) { await p.goto(`${list}&${f}`); await p.getByText(new RegExp(`^${n} products?\\.`)).waitFor().catch(async () => { throw new Error(`${f}: expected ${n}, page says: ${(await p.locator("main").innerText()).slice(0, 300)}`); }); eq(await p.getByRole("button", { name: /universal fit:/ }).count(), n); }
     await p.goto(list); await p.getByRole("button", { name: /^Turn off universal fit/ }).click(); await toast(p, "is off"); for (const [f, n] of [["fit=cars", 1], ["fit=none", 0]]) { await p.goto(`${list}&${f}`); await p.getByText(new RegExp(`^${n} products?\\.`)).waitFor().catch(async () => { throw new Error(`${f}: expected ${n}, page says: ${(await p.locator("main").innerText()).slice(0, 300)}`); }); eq(await p.getByRole("button", { name: /universal fit:/ }).count(), n); }
@@ -544,12 +544,12 @@ const complianceFlow = async () => {
   await check("Exhaust page: status before the enquiry, all seven answers, and the valve drawing works", async () => {
     const p = await page(); await p.goto(`${BASE}/products/${SLUG}`);
     const labels = p.getByRole("list", { name: "Fitment and compliance" }); await labels.getByText("Road-Use Approval Not Verified").waitFor(); await labels.getByText("Professional Installation Recommended").waitFor();
-    eq(await p.locator("#compliance dt").allTextContents().then((x) => x.slice(0, 7).join("|")), "Vehicle compatibility|Intended use|Road-use approval|Noise and emissions|Installation|Warranty|Certifications");
+    eq(await p.locator("#compliance dt").allTextContents().then((x) => x.slice(0, 5).join("|")), "Vehicle compatibility|Intended use|Road-use approval|Noise and emissions|Certifications"); for (const n of ["Installation", "Warranty"]) await p.locator("details").filter({ has: p.getByRole("heading", { name: n, exact: true }) }).waitFor();
     await p.getByRole("button", { name: "Closed" }).click(); await p.getByText("Quieter is not the same as approved").waitFor();
     await p.locator("main").getByRole("button", { name: "Contact Us" }).first().click(); await p.locator("dialog[open]").getByText("does not make the exhaust road legal").waitFor(); await p.context().close();
   });
   await check("Styling parts show the panel, but no label and no notice", async () => {
-    const p = await page(); await p.goto(`${BASE}/products/${STYLING}`); eq(await p.getByRole("list", { name: "Fitment and compliance" }).count(), 0); eq(await p.locator("#compliance dt").count() >= 7, true);
+    const p = await page(); await p.goto(`${BASE}/products/${STYLING}`); eq(await p.getByRole("list", { name: "Fitment and compliance" }).count(), 0); eq(await p.locator("#compliance dt").count() >= 5, true);
     await p.locator("main").getByRole("button", { name: "Contact Us" }).first().click(); eq(await p.locator("dialog[open]").getByText(/Road-use/).count(), 0); await p.context().close();
   });
   await check("Admin: “Road-Use Approved” is refused without proof, saved with it, and shown to customers", async () => {
@@ -586,22 +586,22 @@ const brandFlow = async () => {
       await p.goto(`${BASE}/admin/products/prices`); const row = (x) => p.locator("li").filter({ has: p.getByLabel(`Price ₹: ${x.name}`, { exact: true }) });
       for (const x of two) await p.getByLabel(`Price ₹: ${x.name}`, { exact: true }).fill("5000"); await p.getByLabel(`Discounted ₹: ${two[1].name}`, { exact: true }).fill("6000");
       await p.getByRole("button", { name: "Save Prices" }).click(); await p.getByText(`${two[1].name}: The discounted price must be lower`).first().waitFor(); eq((await db.from("products").select("price").in("id", two.map((x) => x.id))).data.filter((x) => x.price !== null).length, 0);
-      await p.getByLabel(`Discounted ₹: ${two[1].name}`, { exact: true }).fill(""); await row(two[0]).getByLabel("Starting price").check(); await p.getByLabel(`Fitting cost: ${two[0].name}`, { exact: true }).fill("About ₹900");
+      await p.getByLabel(`Discounted ₹: ${two[1].name}`, { exact: true }).fill(""); await row(two[0]).getByLabel("Starting price").check(); await p.getByLabel(`Fitting note: ${two[0].name}`, { exact: true }).fill("Two hours in a workshop"); await p.getByLabel(`Fitting ₹: ${two[0].name}`, { exact: true }).fill("900");
       await p.getByRole("button", { name: "Save Prices" }).click(); await toast(p, "2 products saved"); const q = await page(); await q.goto(`${BASE}/products/${two[0].slug}`); await q.reload();
-      const main = await q.locator("main").innerText(); ok(/From\s*₹5,000/.test(main), "no starting price"); ok(main.includes("About ₹900")); ok(main.includes("This is a starting price")); await q.goto(`${BASE}/products/${two[1].slug}`); ok(!(await q.locator("main").innerText()).includes("This is a starting price")); await q.context().close();
-    } finally { await db.from("products").update({ price: null, sale_price: null, show_price: false, price_is_from: false, installation_cost: "" }).in("id", two.map((x) => x.id)); await p.context().close(); }
+      const main = await q.locator("main").innerText(); ok(/From\s*₹5,000/.test(main), "no starting price"); ok(main.includes("About ₹900, an estimate. Two hours in a workshop"), "no fitting estimate"); ok(main.includes("This is a starting price")); await q.goto(`${BASE}/products/${two[1].slug}`); ok(!(await q.locator("main").innerText()).includes("This is a starting price")); await q.context().close();
+    } finally { await db.from("products").update({ price: null, sale_price: null, show_price: false, price_is_from: false, installation_cost: "", fitting_price: null }).in("id", two.map((x) => x.id)); await p.context().close(); }
   });
   await check("The Elite Garage: hidden without a car, needs the owner's permission, then shows photos, parts and words", async () => {
     const p = await admin(owner), title = `Test Build ${tag}`; await db.from("site_settings").update({ whatsapp_number: "919999999999" }).eq("id", 1);
     try {
       const q = await page(); await q.goto(BASE); eq(await q.locator("#garage").count(), 0); eq(await q.locator('a[href="/garage"]').count(), 0); await q.goto(`${BASE}/garage`); ok((await q.locator('meta[name="robots"]').getAttribute("content")).includes("noindex"));
-      await p.goto(`${BASE}/admin/garage`); await p.getByRole("button", { name: "Add Customer Car" }).click(); const d = p.locator("dialog[open]").first(); await d.getByLabel("Name of this build").fill(title); await d.getByLabel("Car", { exact: true }).fill("Honda Civic 2010");
+      await p.goto(`${BASE}/admin/garage`); await p.getByRole("button", { name: "Add Customer Car" }).click(); const d = p.locator("dialog[open]").first(); await d.getByLabel("Name of this build").fill(title); for (const [l, v] of [["Brand", "Honda"], ["Model", "Civic"], ["Variant", "V MT"], ["Year", "2010"], ["Cost or price range", "₹45,000 to ₹60,000"], ["How it was fitted", "Two days in a workshop."]]) await d.getByLabel(l, { exact: true }).fill(v);
       for (const file of [PHOTO, PHOTO2]) { await d.getByRole("button", { name: "Choose", exact: true }).first().click(); const m = p.locator("dialog[open]").last(); await m.locator("input[type=file]").setInputFiles([file]); await p.waitForFunction(() => document.querySelectorAll("dialog[open]").length === 1); }
       await d.getByLabel("Parts on this car").fill("Borla"); await d.locator("li button").filter({ hasText: "Borla" }).first().click(); await d.getByLabel("What changed").fill("- New exhaust"); await d.getByLabel("Owner's first name").fill("Testy"); await d.getByLabel("Customer's own words").fill("I like it."); await d.getByLabel("Show on website").check();
-      await d.getByRole("button", { name: "Save" }).click(); await p.getByText("Ask the owner first").first().waitFor(); eq((await db.from("builds").select("id")).data.length, 0);
+      await d.getByRole("button", { name: "Save" }).click(); await p.getByText("Ask the owner first").first().waitFor(); eq((await db.from("builds").select("id").eq("title", title)).data.length, 0);
       await d.getByLabel(/The owner agreed/).check(); await d.getByRole("button", { name: "Save" }).click(); await toast(p, "in The Elite Garage");
       await q.goto(BASE); await q.reload(); await q.locator("section").filter({ has: q.locator("#garage") }).getByRole("link", { name: title }).click(); await q.waitForURL(/garage\/test-build/); await q.getByLabel("Compare before and after").waitFor(); await q.getByText("“I like it.”").waitFor(); await q.getByRole("region", { name: /Parts on This Car/i }).getByRole("link", { name: /Borla/ }).first().waitFor();
-      await q.getByRole("button", { name: "Build One Like This" }).click(); ok(decodeURIComponent(await q.locator("dialog[open]").getByRole("link", { name: /WhatsApp/ }).getAttribute("href")).includes(title)); ok((await (await fetch(`${BASE}/sitemap.xml`)).text()).length > 0); await q.context().close();
+      for (const x of ["Honda Civic", "V MT", "₹45,000 to ₹60,000", "Two days in a workshop."]) await q.getByText(x, { exact: true }).first().waitFor(); ok(/build-your-car\?brand=honda&model=civic.*year=2010.*parts=\w{8}$/.test(await q.getByRole("link", { name: "Build a Similar Car" }).getAttribute("href")), "similar build link"); await q.getByRole("button", { name: "Enquire About This Build" }).click(); ok(decodeURIComponent(await q.locator("dialog[open]").getByRole("link", { name: /WhatsApp/ }).getAttribute("href")).includes(title)); ok((await (await fetch(`${BASE}/sitemap.xml`)).text()).length > 0); await q.context().close();
     } finally { await db.from("builds").delete().like("title", "Test Build%"); await db.from("site_settings").update({ whatsapp_number: "" }).eq("id", 1); await p.goto(`${BASE}/admin/homepage`); const t = p.locator("details").filter({ hasText: "Trust strip" }); await t.locator("summary").click(); await t.getByRole("button", { name: "Save" }).click(); await toast(p, "website is updated"); await p.context().close(); }
   });
   await check("Wishlist: save from a card and a product page, one estimate from real prices, one message for all parts", async () => {
@@ -619,6 +619,69 @@ const brandFlow = async () => {
   });
 };
 
+const phase2Flow = async () => {
+  await check("The Elite Garage can be filtered by brand, model and kind of part", async () => {
+    const a = await admin(owner), save = async () => { await a.goto(`${BASE}/admin/homepage`); const t = a.locator("details").filter({ hasText: "Trust strip" }); await t.locator("summary").click(); await t.getByRole("button", { name: "Save" }).click(); await toast(a, "website is updated"); };
+    const { data: m } = await db.from("media").select("id").eq("path", "/catalogue/c/61").single(), ids = async (slug) => (await db.from("products").select("id, categories!inner(slug)").eq("categories.slug", slug).limit(1)).data.map((x) => x.id), base = { after_media_id: m.id, has_consent: true, is_published: true };
+    try {
+      await db.from("builds").insert([{ ...base, slug: `f1-${tag}`.toLowerCase(), title: `Filter One ${tag}`, brand: "Honda", model: "Civic", car: "Honda Civic", product_ids: await ids("spoilers") }, { ...base, slug: `f2-${tag}`.toLowerCase(), title: `Filter Two ${tag}`, brand: "Volkswagen", model: "Polo", car: "Volkswagen Polo", product_ids: await ids("steering-wheels") }]).throwOnError(); await save();
+      const p = await page({ viewport: { width: 1024, height: 800 } }); await p.goto(`${BASE}/garage`); const one = p.getByRole("heading", { name: `Filter One ${tag}` }), two = p.getByRole("heading", { name: `Filter Two ${tag}` }); await one.waitFor(); await two.waitFor(); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      await p.getByLabel("Brand").selectOption("Volkswagen"); eq(await one.count(), 0); await p.getByLabel("Kind of upgrade").selectOption("Spoilers"); await p.getByText("No car matches this choice yet.").waitFor(); await p.getByRole("button", { name: "Show All Cars" }).click(); await one.waitFor(); await p.getByLabel("Model").selectOption("Civic"); eq(await two.count(), 0); await p.context().close();
+    } finally { await db.from("builds").delete().like("title", `Filter %${tag}`); await save(); await a.context().close(); }
+  });
+  const lookup = async (slug) => (await db.from("products").select("id, name, slug").eq("slug", slug).single()).data;
+  await check("Build Your Car: only listed or universal parts, one honest estimate, link, save, summary and a stored request", async () => {
+    const { data: polo } = await db.from("products").select("id, name, slug, price, sale_price, show_price, price_is_from, fitting_price").eq("slug", "batman-spoiler-volkswagen-polo").single(), { data: far } = await db.from("products").select("name").ilike("name", "%Ford Endeavour%").limit(1).single();
+    const a = await admin(owner); await db.from("products").update({ price: null, sale_price: null, show_price: false, price_is_from: false, fitting_price: null }).eq("id", polo.id).throwOnError();
+    try {
+      await a.goto(`${BASE}/admin/products/prices`); await a.getByLabel(`Price ₹: ${polo.name}`, { exact: true }).fill("8001"); await a.getByLabel(`Fitting ₹: ${polo.name}`, { exact: true }).fill("1500"); await a.getByRole("button", { name: "Save Prices" }).click(); await toast(a, /1 product/);
+      for (const opts of [{ viewport: { width: 1366, height: 768 } }, { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }]) {
+        const phone = opts.isMobile, p = await page({ ...opts, acceptDownloads: true }); await p.goto(`${BASE}/build-your-car`); ok(await p.getByRole("button", { name: "Choose Parts" }).isDisabled());
+        await p.locator("#plan-brand").selectOption("volkswagen"); await p.locator("#plan-model").selectOption("polo"); await p.locator("#plan-year").selectOption("2018"); await p.getByRole("radio", { name: "Red" }).check({ force: true }); await p.getByRole("button", { name: "Choose Parts" }).click();
+        ok((await p.locator('img[alt^="Concept car in red"]').count()) === 1); await p.getByText("A concept car, not your model.").waitFor(); eq(await p.locator("canvas").count() && await p.evaluate(() => performance.getEntriesByType("resource").filter((r) => r.name.includes("car.glb")).length), 0);
+        await p.getByRole("button", { name: "Steering wheels" }).last().click(); eq(await p.getByText(far.name).count(), 0); await p.getByRole("button", { name: /^Add / }).first().click(); await p.getByRole("button", { name: "All parts" }).click();
+        await p.locator("li").getByRole("button", { name: /^Spoilers/ }).click(); await p.getByRole("button", { name: `See photos of ${polo.name}` }).click(); const d = p.locator("dialog[open]"); await d.getByRole("button", { name: "Make the photo larger" }).click(); await d.getByRole("button", { name: "Make the photo smaller" }).waitFor(); await p.keyboard.press("Escape");
+        const others = p.getByRole("button", { name: /^Add / }); await p.getByRole("button", { name: `Add ${polo.name}` }).click(); await others.first().click(); await p.getByRole("status").filter({ hasText: `replaces ${polo.name}` }).waitFor(); await p.getByRole("button", { name: `Add ${polo.name}` }).click();
+        const b = p.locator("#my-build"); await b.locator("ol li").nth(1).waitFor(); eq(await b.locator("ol li").count(), 2); const side = await b.locator("aside").innerText(); for (const x of ["₹8,001", "About ₹1,500", "From ₹9,501", "1 of 2 parts", "An estimate, not a quotation"]) ok(side.includes(x), `${x} missing: ${side}`);
+        const link = p.url(); ok(link.includes("parts=")); await b.getByRole("button", { name: "Save", exact: true }).click(); await b.getByRole("button", { name: "Saved" }).waitFor(); const file = p.waitForEvent("download"); await b.getByRole("button", { name: "Download" }).click(); ok((await file).suggestedFilename().endsWith("-build.png"));
+        const guest = await page(); await guest.goto(link); await guest.locator("#my-build ol li").nth(1).waitFor(); eq(await guest.locator("#my-build ol li").count(), 2); await guest.context().close();
+        const name = `Buyer ${tag}${phone ? " P" : ""}`; await b.getByLabel("Your name").fill(name); await b.getByLabel("Phone number").fill("123"); await b.getByLabel("Budget (optional)").selectOption({ index: 1 }); await b.getByRole("checkbox").check(); await p.waitForTimeout(3100); await b.getByRole("button", { name: "Request My Quotation" }).click(); await b.getByRole("alert").filter({ hasText: "at least 10 digits" }).waitFor();
+        eq(await b.getByLabel("Your name").inputValue(), name); await b.getByLabel("Phone number").fill("98765 43210"); await b.getByRole("button", { name: "Request My Quotation" }).click(); await b.getByText("We have received your build").waitFor();
+        const { data: row } = await db.from("enquiries").select("*").eq("name", name).single(); eq([row.phone, row.car, Number(row.parts_total), Number(row.fitting_total), row.to_quote, row.items.length].join(), "9876543210,Volkswagen Polo 2018,8001,1500,1,2"); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+        await p.goto(`${BASE}/build-your-car`); await p.getByRole("button", { name: /^Volkswagen Polo 2018/ }).click(); await p.locator("#my-build ol li").nth(1).waitFor(); await p.getByRole("button", { name: `Remove ${polo.name}` }).last().click(); eq(await p.locator("#my-build ol li").count(), 1); await p.context().close();
+      }
+      await a.goto(`${BASE}/admin`); await a.getByRole("link", { name: /new quotation request/ }).click(); const row = a.locator("li.card").filter({ has: a.getByRole("heading", { name: `Buyer ${tag}`, exact: true }) }); await row.getByText("₹9,501").waitFor(); ok((await row.getByRole("link", { name: "WhatsApp" }).getAttribute("href")).includes("wa.me/919876543210"));
+      await row.getByRole("button", { name: "Mark Answered" }).click(); await toast(a, "Marked as answered"); await a.goto(`${BASE}/admin/enquiries?show=done`); await row.getByRole("button", { name: /^Delete/ }).click(); await a.getByRole("alertdialog").or(a.locator("dialog[open]")).getByRole("button", { name: /Delete|Yes|Confirm|Continue/ }).first().click(); await toast(a, "Request deleted"); eq((await db.from("enquiries").select("id").eq("name", `Buyer ${tag}`)).data.length, 0);
+    } finally { await db.from("enquiries").delete().like("name", `Buyer ${tag}%`); await db.from("products").update({ price: polo.price, sale_price: polo.sale_price, show_price: polo.show_price, price_is_from: polo.price_is_from, fitting_price: polo.fitting_price }).eq("id", polo.id); await a.context().close(); }
+  });
+  await check("Build Your Car: wrong links and an unknown car never break the page", async () => {
+    const p = await page(); for (const q of ["brand=xx&model=yy", "brand=volkswagen&model=polo&parts=zzzzzzzz.<script>&colour=pink&year=abc", "parts="]) { eq((await p.goto(`${BASE}/build-your-car?${q}`)).status(), 200); await p.getByRole("heading", { name: "Build Your Car." }).waitFor(); eq(await p.locator("#my-build").count(), 0); } await p.context().close();
+  });
+  await check("Product page: the fit checker answers from the real list, and the car goes into the enquiry", async () => {
+    await db.from("site_settings").update({ whatsapp_number: "919999999999" }).eq("id", 1); const a = await admin(owner); await a.goto(`${BASE}/admin/settings`); await a.getByRole("button", { name: /Save/ }).first().click(); await toast(a, /./); await a.context().close();
+    try {
+      const p = await page({ viewport: { width: 390, height: 844 } }), x = await lookup("suzuki-swift-carbon-fibre-bonnet"); await p.goto(`${BASE}/products/${x.slug}`); eq(await p.evaluate(() => performance.getEntriesByType("resource").filter((r) => r.name.endsWith("/api/cars")).length), 0);
+      const pick = async (brand, model, year) => { await p.locator("select[aria-label='Car brand']").selectOption(brand); await p.locator("select[aria-label='Car model']").selectOption(model); await p.locator("select[aria-label='Year']").selectOption(year); await p.getByRole("button", { name: "Check Fit" }).click(); };
+      await p.getByRole("button", { name: "Does it fit my car?" }).click(); await pick("honda", "civic", "2010"); await p.getByText("Not listed for your Honda Civic 2010").waitFor(); eq(await p.getByRole("link", { name: "Add to my build" }).count(), 0);
+      await p.getByRole("button", { name: "Change car" }).click(); await pick("maruti-suzuki", "swift", "2020"); await p.getByText("Listed for your Maruti Suzuki Swift 2020.").waitFor(); await p.locator("button.btn-primary.text-lg").first().click(); const href = decodeURIComponent(await p.locator("dialog[open]").getByRole("link", { name: /WhatsApp/ }).getAttribute("href")); ok(href.includes("Maruti Suzuki Swift 2020") && href.includes(x.name), href); await p.keyboard.press("Escape");
+      for (const n of ["Installation", "Warranty"]) ok(await p.locator("summary, h2, h3").filter({ hasText: new RegExp(`^${n}$`) }).count() > 0, n); await p.getByRole("link", { name: "Add to my build" }).click(); await p.waitForURL(/build-your-car/); await p.locator("#my-build ol li").first().waitFor(); eq(await p.locator("#my-build ol li").count(), 1); await p.context().close();
+    } finally { await db.from("site_settings").update({ whatsapp_number: "" }).eq("id", 1); }
+  });
+  await check("Six collections, each with its own look, products, story and car filter", async () => {
+    const { data: list } = await db.from("collections").select("slug, name, look, product_ids").eq("is_published", true).order("sort_order"); eq(list.length, 6); eq(new Set(list.map((c) => c.look)).size, 6); const p = await page({ viewport: { width: 390, height: 844 } });
+    await p.goto(BASE); eq(await p.locator('section[aria-labelledby="collections"] li').count(), 6); await p.goto(`${BASE}/collections`); for (const c of list) await p.getByRole("heading", { name: c.name }).waitFor();
+    for (const c of list) { await p.goto(`${BASE}/collections/${c.slug}`); await p.getByRole("heading", { level: 1, name: c.name }).waitFor(); const items = p.locator('section[aria-labelledby="pieces"] ul > li'); eq(await items.count(), c.product_ids.length); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); const s = p.getByLabel("Show parts for"); if (await s.count()) { await s.selectOption({ index: 1 }); ok(await items.count() >= 1 && await items.count() <= c.product_ids.length); } await p.getByRole("button", { name: "Enquire", exact: true }).last().waitFor(); }
+    eq((await fetch(`${BASE}/collections/nothing-here`)).status, 404); const map = await (await fetch(`${BASE}/sitemap.xml`)).text(); for (const u of ["/collections/black-edition", "/build-your-car"]) ok(map.includes(`${u}</loc>`), u); await p.context().close();
+  });
+  await check("Admin: collections can be hidden and shown, and missing information is listed", async () => {
+    const p = await admin(owner); try {
+      await p.goto(`${BASE}/admin/collections`); await p.locator("li").filter({ hasText: "The Black Edition" }).getByRole("button", { name: /^Edit The/ }).click(); const d = p.locator("dialog[open]").first(); await d.getByLabel("Show on website").uncheck(); await d.getByRole("button", { name: "Save" }).click(); await p.locator("dialog[open]").waitFor({ state: "detached" }).catch(() => {}); await p.locator("li").filter({ hasText: "The Black Edition" }).getByText("Hidden").waitFor(); eq((await fetch(`${BASE}/collections/black-edition`)).status, 404);
+      await p.locator("li").filter({ hasText: "The Black Edition" }).getByRole("button", { name: /^Edit The/ }).click(); await p.locator("dialog[open]").first().getByLabel("Show on website").check(); await p.locator("dialog[open]").first().getByRole("button", { name: "Save" }).click(); await p.locator("li").filter({ hasText: "The Black Edition" }).getByText("On the website").waitFor(); eq((await fetch(`${BASE}/collections/black-edition`)).status, 200);
+      await p.goto(`${BASE}/admin/products/missing`); await p.getByRole("link", { name: /^Price \(\d+\)/ }).click(); await p.waitForURL(/show=price/); ok(await p.locator("main ul.card li").count() > 10);
+    } finally { await db.from("collections").update({ is_published: true }).eq("slug", "black-edition"); await p.context().close(); }
+  });
+};
+
 const owner = await user("Owner", "super_admin");
 await db.from("rate_limits").delete().like("key", "%");
 await db.from("site_settings").update({ whatsapp_number: "", phone_number: "", instagram_username: "" }).eq("id", 1).throwOnError();   // contact tests start unconfigured
@@ -632,6 +695,7 @@ await run({ homeFlow, askFlow });
 await run({ contactFlow });
 await run({ complianceFlow });
 await run({ brandFlow });
+await run({ phase2Flow });
 await run({ studioFlow });
 await browser.close(); fs.rmSync(tmp, { recursive: true });
 for (const [pass, name, why] of results) console.log(`${pass ? "PASS" : "FAIL"}  ${name}${why ? `\n      ${why}` : ""}`);

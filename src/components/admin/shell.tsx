@@ -1,18 +1,18 @@
 "use client";
-import { Boxes, Camera, CarFront, ExternalLink, FileText, History, House, Images, LayoutDashboard, LogOut, Menu, MessageSquareText, Package, Settings, Users, X } from "lucide-react";
+import { Boxes, Camera, CarFront, ExternalLink, FileText, History, House, Images, Inbox, LayoutDashboard, LayoutGrid, LogOut, Menu, MessageSquareText, Package, Settings, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { logout } from "@/lib/actions/account";
 
 const LINKS = [
-  ["/admin", "Dashboard", LayoutDashboard, null], ["/admin/products", "Products", Package, "products|stock"], ["/admin/reviews", "Reviews", MessageSquareText, "reviews"],
+  ["/admin", "Dashboard", LayoutDashboard, null], ["/admin/products", "Products", Package, "products|stock"], ["/admin/enquiries", "Quotation requests", Inbox, "enquiries"], ["/admin/reviews", "Reviews", MessageSquareText, "reviews"],
   ["/admin/media", "Media library", Images, "media"], ["/admin/categories", "Categories", Boxes, "categories"], ["/admin/vehicles", "Cars", CarFront, "vehicles"],
-  ["/admin/garage", "The Elite Garage", Camera, "content"], ["/admin/homepage", "Homepage", House, "content"], ["/admin/pages", "Pages & policies", FileText, "content|settings"],
+  ["/admin/garage", "The Elite Garage", Camera, "content"], ["/admin/collections", "Collections", LayoutGrid, "content"], ["/admin/homepage", "Homepage", House, "content"], ["/admin/pages", "Pages & policies", FileText, "content|settings"],
   ["/admin/settings", "Settings", Settings, "settings"], ["/admin/users", "Admin users", Users, "super"], ["/admin/activity", "Activity log", History, "super"],
 ] as const;
 
-export function AdminShell({ name, role, isSuper, permissions, pendingReviews, children }: { name: string; role: string; isSuper: boolean; permissions: string[]; pendingReviews: number; children: React.ReactNode }) {
+export function AdminShell({ name, role, isSuper, permissions, pendingReviews, newEnquiries, children }: { name: string; role: string; isSuper: boolean; permissions: string[]; pendingReviews: number; newEnquiries: number; children: React.ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [last, setLast] = useState(path);
@@ -29,7 +29,7 @@ export function AdminShell({ name, role, isSuper, permissions, pendingReviews, c
           <nav aria-label="Admin" className="flex-1 px-2">
             {links.map(([href, label, Icon]) => {
               const active = href === "/admin" ? path === href : path.startsWith(href);
-              return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded px-3 text-sm font-medium ${active ? "bg-carbon text-electric" : "text-silver hover:bg-carbon hover:text-white"}`}><Icon className="size-4.5" aria-hidden="true" />{label}{href === "/admin/reviews" && pendingReviews > 0 && <span className="ml-auto rounded-full bg-electric px-2 py-0.5 text-xs font-semibold text-midnight">{pendingReviews}<span className="sr-only"> pending</span></span>}</Link>;
+              return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded px-3 text-sm font-medium ${active ? "bg-carbon text-electric" : "text-silver hover:bg-carbon hover:text-white"}`}><Icon className="size-4.5" aria-hidden="true" />{label}{([["/admin/reviews", pendingReviews, "pending"], ["/admin/enquiries", newEnquiries, "new"]] as const).map(([h, n, word]) => h === href && n > 0 && <span key={h} className="ml-auto rounded-full bg-electric px-2 py-0.5 text-xs font-semibold text-midnight">{n}<span className="sr-only"> {word}</span></span>)}</Link>;
             })}
           </nav>
           <div className="mt-4 border-t border-carbon px-2 pt-3 text-sm">

@@ -60,3 +60,11 @@ Press **Mark Verified Purchase** only after checking your own sales records.
 ## Staff access
 
 Under **Admin users** press **Add Admin User**, choose a role and tick what they may manage. Send them the one-time link shown: they use it to choose a password. It works once and expires in an hour. When someone leaves, untick **Account active**. They are blocked immediately.
+
+## Collections, Build Your Car and quotation requests
+
+- **Collections:** Admin → Collections. Change the photo, story, products and look of each page, or hide it.
+- **Build Your Car:** shows every published product that has a photo and fits the chosen car. The fit comes from the product's list of cars, so keep that list correct. The estimate uses **Price ₹** and **Fitting ₹** (Admin → Products → Fill In Prices). An empty field shows as "to be quoted".
+- **Quotation requests:** Admin → Quotation requests. There is no email or phone alert, so look here every day. Delete a request when you no longer need it: it holds private details.
+- **Missing Information:** Admin → Products → Missing Information lists what each product still needs.
+- **The Elite Garage:** three hidden placeholders are ready. Add real photos, the car and the owner's permission, then tick "Show on website".

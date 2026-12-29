@@ -90,6 +90,8 @@
   --color-white: #050505; --color-silver: #454d56; --color-carbon: #c9cdd1; --color-graphite: #dfe1e3; --color-electric: #006b9e; --color-electric-hi: #004f75;
   background: #eceded; color: var(--color-silver);
 }
+.paper .field { background-color: #f8f8f8; color: #050505; border-color: #6b747d; color-scheme: light; }
+.paper input:is([type=checkbox], [type=radio]) { color-scheme: light; }
 .paper .btn-primary { background: #050505; color: #fff; }
 .paper .btn-primary:hover:not(:disabled) { background: #006b9e; }
 .paper .btn-enquire:hover:not(:disabled) { color: #fff; }
@@ -114,7 +116,6 @@ dialog[open] { animation: rise 0.18s ease-out; }
 
 /* The page behind an open popup stays still. */
 html:has(dialog[open]) { overflow: hidden; }
-@keyframes tag-swing { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg); } }
 @keyframes flow { to { stroke-dashoffset: -22; } }
 @keyframes scan { from { top: -33%; } to { top: 100%; } }
 @keyframes fade { from { opacity: 0; } }
