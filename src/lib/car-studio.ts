@@ -38,8 +38,11 @@ export function anglesFor(category: string, name: string): Angle[] {
   if (part.key === "lights") return /tail/i.test(name) ? ["rear"] : ["front"];
   if (part.key === "trims" && /mirror|louvre|window/i.test(name)) return ["side", "front"];
   if (part.key === "trims" && /grille|headlight|fog/i.test(name)) return ["front"];
+  if (part.key === "bumper" && /rear/i.test(name)) return ["rear"];
   return part.angles;
 }
+/** Where the product goes on the car, for the AI. Some products in "Bumpers" are add-ons for the rear corners. */
+export const placeFor = (category: string, name: string) => { const part = partOf(category); return part?.key === "bumper" && /rear/i.test(name) ? (/canard|skirt/i.test(name) ? "on the lower left and right corners of the rear bumper, one piece on each side. Keep the bumper itself" : "in place of the rear bumper") : part?.place ?? ""; };
 
 /** Universal products suit every car. Others only the cars they are made for: a whole brand, or one model of it. */
 export const fitsCar = (cars: string[], brand: string, model: string) => !cars.length || cars.includes(brand) || cars.includes(`${brand} ${model}`);

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { z } from "zod";
 import { makePicture, studioMode } from "@/lib/ai-image";
-import { carPrompt, COLOURS, fitPrompt, fitsCar, MAX_FITTED, partOf, seenFrom, type Angle } from "@/lib/car-studio";
+import { carPrompt, COLOURS, fitPrompt, fitsCar, MAX_FITTED, partOf, placeFor, seenFrom, type Angle } from "@/lib/car-studio";
 import { carNames, getCategories, getVehicleOptions, loadProduct } from "@/lib/data";
 import { SITE_URL } from "@/lib/env";
 import { fileUrl, imageUrl } from "@/lib/media";
@@ -74,7 +74,7 @@ export async function POST(request: Request) {
     if (!read.data.parts.length) return Response.json({ url: fileUrl((await plain(angle)).path) });
 
     const { byId } = await getCategories(), products = await Promise.all([...new Set(read.data.parts)].map((id) => loadProduct(publicDb, "id", id)));
-    const chosen = products.flatMap((p) => { const c = byId.get(p?.category_id ?? ""), part = c && partOf(c.slug); return p && c && part ? [{ id: p.id, name: p.name, category: c.slug, kind: c.name, place: part.place, product: p }] : []; });
+    const chosen = products.flatMap((p) => { const c = byId.get(p?.category_id ?? ""), part = c && partOf(c.slug); return p && c && part ? [{ id: p.id, name: p.name, category: c.slug, kind: c.name, place: placeFor(c.slug, p.name), product: p }] : []; });
     const parts = seenFrom(chosen, angle);
     if (parts.length !== products.length) return fail(400, "One of these parts cannot be shown in this view.");
     if (parts.some(({ product: p }) => !fitsCar(p.is_universal ? [] : carNames(p.product_compatibility), brand.name, model.name))) return fail(400, "One of these parts is made for another car.");

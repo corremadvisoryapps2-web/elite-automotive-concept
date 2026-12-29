@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Images, Plus, Trash2, X } from "lucide-react";
+import { ArrowRight, Check, Images, Plus, Sparkles, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -7,14 +7,14 @@ import { BrandOptions } from "@/components/site/brand-options";
 import { CarSearch } from "@/components/site/car-search";
 import { ContactButton } from "@/components/site/contact";
 import { Modal } from "@/components/ui/modal";
-import { COLOURS } from "@/lib/car-studio";
+import { anglesFor, COLOURS } from "@/lib/car-studio";
 import type { PlannerPart, VehicleOption } from "@/lib/data";
 import { carName, FIT_LABEL, fitOf, YEARS, type Car } from "@/lib/fit";
 import { formatPrice } from "@/lib/format";
 import { saveMyCar, useMyCar } from "@/lib/my-car";
 import { MAX_PARTS, planCost, planQuery, priceText, readPlan, replaces } from "@/lib/planner";
 import { emit } from "@/lib/track";
-import { AiStage } from "./ai-stage";
+import { AiStage, type Wish } from "./ai-stage";
 import { GROUPS } from "./groups";
 import { PlannerStage } from "./stage";
 import { PlannerSummary, type Chosen } from "./summary";
@@ -32,16 +32,20 @@ export function Planner({ vehicles, parts, siteUrl, gift, ai }: { vehicles: Vehi
   /** The homepage can send a brand without a model. */
   const asked = vehicles.find((v) => v.slug === search.get("brand"))?.slug;
   const [draft, setDraft] = useState({ brand: first.car?.brand ?? asked ?? mine?.brand ?? "", model: first.car?.model ?? (asked ? "" : mine?.model) ?? "", year: String(first.car?.year ?? mine?.year ?? ""), variant: first.car?.variant ?? mine?.variant ?? "" });
-  const [open, setOpen] = useState<string | null>(null), [photos, setPhotos] = useState<PlannerPart | null>(null), [saved, setSaved] = useState<Saved[]>(readSaved), [said, setSaid] = useState(""), [picture, setPicture] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null), [photos, setPhotos] = useState<PlannerPart | null>(null), [saved, setSaved] = useState<Saved[]>(readSaved), [said, setSaid] = useState(""), [picture, setPicture] = useState<string | null>(null), [wish, setWish] = useState<Wish | null>(null);
   const panel = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null);
 
   const usable: Chosen[] = car ? parts.flatMap((p) => { const { fit } = fitOf(p, car); return fit === "no" ? [] : [{ ...p, fit }]; }) : [];
-  const groups = GROUPS.map((g) => ({ ...g, parts: usable.filter((p) => g.categories.includes(p.category)).sort((a, b) => Number(a.fit === "universal") - Number(b.fit === "universal") || Number(a.out) - Number(b.out)) })).filter((g) => g.parts.length);
+  const known = GROUPS.flatMap((g) => g.categories);
+  const groups = [...GROUPS, { key: "more", name: "More parts", text: "Other parts and accessories for your car.", categories: [...new Set(usable.map((p) => p.category))].filter((c) => !known.includes(c)) }].map((g) => ({ ...g, parts: usable.filter((p) => g.categories.includes(p.category)).sort((a, b) => Number(a.fit === "universal") - Number(b.fit === "universal") || Number(a.out) - Number(b.out)) })).filter((g) => g.parts.length);
   const group = groups.find((g) => g.key === open), items = picks.flatMap((id) => usable.find((p) => p.id === id) ?? []), cost = planCost(items);
+  const listed = (group?.parts ?? groups.flatMap((g) => g.parts)), sections = car ? [{ title: `Made for your ${car.modelName}`, parts: listed.filter((p) => p.fit !== "universal") }, { title: "Universal fit items", parts: listed.filter((p) => p.fit === "universal") }].filter((s, i) => i === 0 || s.parts.length) : [];
   const query = car ? planQuery({ car, colour, parts: items.map((i) => i.id) }) : "";
   // The address always holds the build, so reloading or copying the address keeps it.
   useEffect(() => { if (query) history.replaceState(history.state, "", `${location.pathname}?${query}`); }, [query]);
 
+  /** On phones the car is above the form and the parts. */
+  const toCar = () => { if (innerWidth < 1024) requestAnimationFrame(() => { const top = document.getElementById("my-car")?.getBoundingClientRect().top; if (top !== undefined) scrollBy({ top: top - 90, behavior: smooth() }); }); };
   const make = vehicles.find((v) => v.slug === draft.brand);
   const start = () => {
     const m = make?.models.find((x) => x.slug === draft.model);
@@ -51,8 +55,7 @@ export function Planner({ vehicles, parts, siteUrl, gift, ai }: { vehicles: Vehi
     setCar(next); saveMyCar(next); setOpen(null); setPicks(picks.filter((id) => !lost.includes(id)));
     setSaid(lost.length ? `${lost.length} ${lost.length === 1 ? "part was" : "parts were"} removed, because ${lost.length === 1 ? "it is" : "they are"} not listed for this car.` : "");
     emit("planner_car", { brand: next.brand, model: next.model });
-    // On phones the car is above the form.
-    if (ai && innerWidth < 1024) requestAnimationFrame(() => { const top = document.getElementById("my-car")?.getBoundingClientRect().top; if (top !== undefined) scrollBy({ top: top - 90, behavior: smooth() }); });
+    if (ai) toCar();
   };
   const show = (key: string | null) => {
     setOpen(key);
@@ -65,6 +68,8 @@ export function Planner({ vehicles, parts, siteUrl, gift, ai }: { vehicles: Vehi
     if (!old && items.length >= MAX_PARTS) { setSaid(`A build can have up to ${MAX_PARTS} parts.`); return; }
     setPicks([...picks.filter((x) => x !== old?.id), p.id]); setSaid(old ? `${p.name} replaces ${old.name}.` : `${p.name} added.`);
     emit("planner_add", { product: p.slug });
+    // One tap is enough: the picture turns to the right side of the car and the part is fitted.
+    if (ai && anglesFor(p.category, p.name).length) { setWish({ id: p.id, at: (wish?.at ?? 0) + 1 }); toCar(); }
   };
   const store = (list: Saved[]) => { setSaved(list); try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* private mode */ } };
   const save = () => { if (car) { store([{ query, name: carName(car), parts: items.length }, ...saved.filter((s) => s.query !== query)].slice(0, 6)); emit("planner_save", {}); } };
@@ -79,7 +84,7 @@ export function Planner({ vehicles, parts, siteUrl, gift, ai }: { vehicles: Vehi
   return (
     <>
       <div className="mx-auto grid max-w-[100rem] gap-x-10 gap-y-6 px-5 pb-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_25rem] xl:grid-cols-[minmax(0,1fr)_28rem]">
-        <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">{ai && car ? <AiStage car={car} colour={colour} items={items} onPicture={setPicture} {...marks} /> : <PlannerStage colour={colour} {...marks} />}</div>
+        <div className="min-w-0 lg:sticky lg:top-20 lg:self-start">{ai && car ? <AiStage car={car} colour={colour} items={items} wish={wish} onPicture={setPicture} {...marks} /> : <PlannerStage colour={colour} {...marks} />}</div>
 
         <div ref={panel} className="min-w-0 lg:min-h-[calc(var(--free)-9rem)]">
           {!car ? (
@@ -100,26 +105,28 @@ export function Planner({ vehicles, parts, siteUrl, gift, ai }: { vehicles: Vehi
           ) : (
             <>
               <div className="flex items-center justify-between gap-3 border-b border-carbon pb-3"><p className="min-w-0 font-semibold text-white">{carName(car)}</p><button type="button" onClick={() => { setDraft({ brand: car.brand, model: car.model, year: String(car.year ?? ""), variant: car.variant }); setCar(null); setPicture(null); setOpen(null); setSaid(""); }} className="min-h-11 shrink-0 font-semibold text-electric underline underline-offset-4">Change car</button></div>
-              {!group ? (
-                <div className="pt-5"><h2 className="mb-1 font-heading text-3xl font-bold uppercase">2. Your parts</h2>
-                  <ul className="divide-y divide-carbon">{groups.map((g) => { const on = g.parts.filter((p) => picks.includes(p.id)); return (
-                    <li key={g.key}><button type="button" onClick={() => show(g.key)} className="group flex min-h-12 w-full items-center gap-3 py-1.5 text-left"><span className="min-w-0 flex-1"><span className="block font-heading text-xl leading-tight font-semibold text-white group-hover:text-electric">{g.name}</span>{on.length > 0 && <span className="block truncate text-sm">{on.map((p) => p.name).join(", ")}</span>}</span>{on.length > 0 ? <Check className="size-5 shrink-0 text-electric" aria-label="Chosen" /> : <span className="text-sm">{g.parts.length}</span>}<ChevronRight className="size-5 shrink-0" aria-hidden="true" /></button></li>); })}</ul>
-                  <div className="mt-5">{swatches}</div>
-                  <p className="mt-5 text-sm leading-relaxed">Looking for alloy wheels or another part? Add it in the note when you ask for your quotation, or <ContactButton className="font-semibold text-electric underline underline-offset-4">ask our team</ContactButton>.</p>
-                  <p className="mt-3 text-sm"><Link href={`/products?${new URLSearchParams({ brand: car.brand, model: car.model, ...(car.year && { year: String(car.year) }) })}`} className="inline-flex min-h-11 items-center font-semibold text-electric underline underline-offset-4">See all parts for this car as a list</Link></p>
-                </div>
-              ) : (
-                <div className="pt-3"><button type="button" onClick={() => show(null)} className="-ml-1 inline-flex min-h-11 items-center gap-2 font-semibold text-electric"><ArrowLeft className="size-5" aria-hidden="true" />All parts</button>
-                  <h2 ref={title} tabIndex={-1} className="font-heading text-4xl leading-none font-bold uppercase outline-none">{group.name}</h2><p className="mt-3 leading-relaxed">{group.text}</p>
-                  <ul aria-label={group.name} className="mt-5 divide-y divide-carbon border-y border-carbon">{group.parts.map((p) => { const on = picks.includes(p.id); return (
-                    <li key={p.id} className="flex gap-4 py-4">
-                      <button type="button" onClick={() => setPhotos(p)} aria-label={`See photos of ${p.name}`} className="group relative size-28 shrink-0 self-start overflow-hidden bg-graphite">{p.photo && <img src={p.photo} alt="" width={300} height={300} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />}<span className="absolute right-0 bottom-0 grid size-8 place-items-center bg-midnight text-white"><Images className="size-4" aria-hidden="true" /></span></button>
-                      <div className="min-w-0 flex-1"><h3 className="font-heading text-xl leading-tight font-semibold"><Link href={`/products/${p.slug}`} target="_blank" className="hover:text-electric">{p.name}</Link></h3><p className="mt-1 text-white">{priceText(p)}{p.fitting !== null && <span className="text-sm text-silver">, fitting about {formatPrice(p.fitting)}</span>}</p>
-                        <p className="mt-1 text-sm">{FIT_LABEL[p.fit]}</p>{p.unverified && <p className="text-sm">Road-use approval not verified</p>}{p.out && <p className="text-sm text-white">Out of stock. We can tell you when it is back</p>}
-                        <button type="button" aria-pressed={on} onClick={() => toggle(p)} className={`btn mt-3 ${on ? "bg-white text-midnight" : "btn-outline"}`} aria-label={`${on ? "Remove" : "Add"} ${p.name}`}>{on ? <Check className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}{on ? "Added" : "Add to Build"}</button></div>
-                    </li>); })}</ul>
-                </div>
-              )}
+              <h2 ref={title} tabIndex={-1} className="pt-5 font-heading text-3xl leading-tight font-bold uppercase outline-none">2. Parts for your car</h2>
+              <p className="mt-2 leading-relaxed">{group ? group.text : ai ? `Tap a product to see it on your ${car.modelName}.` : "Add the parts you like to your build."}</p>
+              <div className="mt-5 space-y-5">
+                <div><label htmlFor="plan-type" className="label">Type of part</label><select id="plan-type" value={group?.key ?? ""} onChange={(e) => setOpen(e.target.value || null)} className="field"><option value="">All parts ({usable.length})</option>{groups.map((g) => <option key={g.key} value={g.key}>{g.name} ({g.parts.length})</option>)}</select></div>
+                {swatches}
+              </div>
+              {sections.map((s) => (
+                <section key={s.title} aria-label={s.title} className="mt-8"><h3 className="flex items-baseline justify-between gap-3 border-b border-carbon pb-2 font-heading text-2xl font-semibold text-white">{s.title}<span className="font-sans text-sm font-normal text-silver">{s.parts.length}</span></h3>
+                  {s.parts.length === 0 ? <p className="mt-3 text-sm leading-relaxed">We have no {group ? group.name.toLowerCase() : "parts"} listed only for this car yet. The universal items below can be used on many cars.</p> : (
+                    <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6">{s.parts.map((p) => { const on = picks.includes(p.id), see = ai && anglesFor(p.category, p.name).length > 0; return (
+                      <li key={p.id} className="flex min-w-0 flex-col">
+                        <button type="button" onClick={() => setPhotos(p)} aria-label={`See photos of ${p.name}`} className={`group relative aspect-square w-full overflow-hidden bg-graphite ${on ? "outline-3 outline-electric" : ""}`}>{p.photo && <img src={p.photo} alt="" width={300} height={300} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />}{on && <span className="absolute top-0 left-0 flex items-center gap-1 bg-electric px-2 py-1 text-sm font-semibold text-midnight"><Check className="size-4" aria-hidden="true" />{see ? "On your car" : "Added"}</span>}<span className="absolute right-0 bottom-0 grid size-8 place-items-center bg-midnight text-white"><Images className="size-4" aria-hidden="true" /></span></button>
+                        <h4 className="mt-2 font-heading text-lg leading-tight font-semibold"><Link href={`/products/${p.slug}`} target="_blank" className="hover:text-electric">{p.name}</Link></h4>
+                        <p className="mt-1 text-sm text-white">{priceText(p)}{p.fitting !== null && <span className="text-silver">, fitting about {formatPrice(p.fitting)}</span>}</p>
+                        {p.fit === "year" && <p className="mt-1 text-xs">{FIT_LABEL.year}</p>}{p.unverified && <p className="mt-1 text-xs">Road-use approval not verified</p>}{p.out && <p className="mt-1 text-xs text-white">Out of stock</p>}
+                        <div className="mt-auto pt-3">{on
+                          ? <button type="button" onClick={() => toggle(p)} aria-label={`Remove ${p.name}`} className="btn w-full bg-white !px-2 text-midnight"><X className="size-4" aria-hidden="true" />Remove</button>
+                          : <button type="button" onClick={() => toggle(p)} aria-label={see ? `See on My Car: ${p.name}` : `Add ${p.name}`} className="btn btn-outline w-full !px-2 whitespace-nowrap">{see ? <Sparkles className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}{see ? "See on My Car" : "Add to Build"}</button>}</div>
+                      </li>); })}</ul>)}
+                </section>))}
+              <p className="mt-8 text-sm leading-relaxed">Looking for alloy wheels or another part? Add it in the note when you ask for your quotation, or <ContactButton className="font-semibold text-electric underline underline-offset-4">ask our team</ContactButton>.</p>
+              <p className="mt-3 text-sm"><Link href={`/products?${new URLSearchParams({ brand: car.brand, model: car.model, ...(car.year && { year: String(car.year) }) })}`} className="inline-flex min-h-11 items-center font-semibold text-electric underline underline-offset-4">See all parts for this car as a list</Link></p>
               {items.length > 0 && <button type="button" onClick={toBuild} className="btn btn-primary mt-6 hidden min-h-14 w-full justify-between text-lg lg:flex lg:sticky lg:bottom-24"><span>{items.length} {items.length === 1 ? "part" : "parts"}{cost.total > 0 && `, from ${formatPrice(cost.total)}`}</span><span className="flex items-center gap-2">See My Build<ArrowRight className="size-5" aria-hidden="true" /></span></button>}
             </>
           )}

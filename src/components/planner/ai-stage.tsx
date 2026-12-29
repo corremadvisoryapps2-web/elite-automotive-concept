@@ -9,6 +9,8 @@ import { carName, type Car } from "@/lib/fit";
 import { emit } from "@/lib/track";
 import type { Chosen } from "./summary";
 
+/** A part the visitor tapped to see on the car. `at` counts the taps. */
+export type Wish = { id: string; at: number };
 const VIEWS = Object.keys(ANGLES) as Angle[];
 /** Real cars are taller and shorter than the concept car, so some marks sit elsewhere. Measured on real pictures. */
 const REAL: typeof SPOTS.wide = { ...SPOTS.wide, bonnet: [29, 45], lights: [37, 57], fog: [37, 72], bumper: [25, 73.5], splitter: [28, 81], spoiler: [25, 36], diffuser: [30, 76], exhaust: [37, 83] };
@@ -16,11 +18,16 @@ const REAL: typeof SPOTS.wide = { ...SPOTS.wide, bonnet: [29, 45], lights: [37, 
 const FADE = { maskImage: "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 16%, #000 88%, transparent)", maskComposite: "intersect" };
 
 /** The visitor's own car as an AI picture. It is made when the car, colour or side changes. The chosen parts are fitted when the visitor asks for it, because every new picture costs money. */
-export function AiStage({ car, colour, items, keys, active, chosen, onPick, onPicture }: { car: Car; colour: string; items: Chosen[]; /** Places with parts for this car. */ keys: string[]; active: string | null; chosen: string[]; onPick: (key: string) => void; /** The picture on show, for the summary. */ onPicture: (url: string | null) => void }) {
+export function AiStage({ car, colour, items, keys, active, chosen, wish, onPick, onPicture }: { wish: Wish | null; car: Car; colour: string; items: Chosen[]; /** Places with parts for this car. */ keys: string[]; active: string | null; chosen: string[]; onPick: (key: string) => void; /** The picture on show, for the summary. */ onPicture: (url: string | null) => void }) {
   const [angle, setAngle] = useState<Angle>("front"), [pictures, setPictures] = useState<Record<string, string>>({}), [asked, setAsked] = useState(""), [before, setBefore] = useState(false);
   const [error, setError] = useState({ at: "", text: "" }), [attempt, setAttempt] = useState(0), have = useRef<Record<string, string>>({}), drag = useRef<number | null>(null);
 
   const all = items.map((i) => i.id).sort().join(), here = seenFrom(items, angle), ids = here.map((p) => p.id).join();
+  const [granted, setGranted] = useState(wish?.at ?? 0), wanted = items.find((i) => i.id === wish?.id);
+  if (wish && wish.at !== granted) {
+    setGranted(wish.at); setAsked(all); setBefore(false);
+    if (wanted) { const sides = anglesFor(wanted.category, wanted.name); if (!sides.includes(angle)) setAngle(sides[0]); }
+  }
   const base = [car.brand, car.model, car.year ?? "", angle === "inside" ? "" : colour, angle].join("|"), fit = ids && asked === all ? `${base}|${ids}` : "";
   const plain = pictures[base], fitted = ids ? pictures[`${base}|${ids}`] : undefined, url = (!before && fitted) || plain;
   const failed = error.at === base + fit ? error.text : "", waiting = !failed && (!plain || (!!fit && !fitted));
