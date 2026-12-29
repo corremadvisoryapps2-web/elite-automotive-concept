@@ -23,7 +23,7 @@ import { SmartLink } from "@/components/site/smart-link";
 import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
 import { getCatalogue, getMenuCategories, getFeatured, getExhaustClips, getLatestReviews, getMedia, getProduct, getStudioProducts, getVehicleOptions, getSections, getSettings } from "@/lib/data";
-import { picturesReady } from "@/lib/ai-image";
+import { studioMode } from "@/lib/ai-image";
 import { fileUrl, thumbUrl } from "@/lib/media";
 import type { Media, Section } from "@/lib/types";
 import { pageMeta } from "@/lib/seo";
@@ -81,7 +81,7 @@ async function spotlights(section: Section, fallback?: string): Promise<Spotligh
 
 export default async function HomePage() {
   const [s, tree, featured, clips, reviews, newest, latest, settings] = await Promise.all([getSections("home"), getMenuCategories(), getFeatured(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getCatalogue({}), getSettings()]);
-  const studio = !!s.machine && picturesReady();
+  const studio = !!s.machine && studioMode() === "on";
   const [vehicles, parts, builds, spots, before] = await Promise.all([s.finder || studio ? getVehicleOptions() : [], s.machine && !studio ? machineParts() : [], studio ? getStudioProducts() : [], s.spotlight ? spotlights(s.spotlight, featured[0]?.slug) : [], s.transform?.media && s.transform.items[0]?.media_id ? getMedia(s.transform.items[0].media_id) : null]);
   const instagram = settings.instagram_username;
   const products = featured.length ? featured : latest.products.slice(0, 8);

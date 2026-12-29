@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { z } from "zod";
-import { makePicture, picturesReady } from "@/lib/ai-image";
+import { makePicture, studioMode } from "@/lib/ai-image";
 import { anglesFor, carPrompt, COLOURS, fitPrompt, fitsCar, partOf, type Angle } from "@/lib/car-studio";
 import { carNames, getCategories, getVehicleOptions, loadProduct } from "@/lib/data";
 import { SITE_URL } from "@/lib/env";
@@ -25,7 +25,7 @@ const jpeg = (raw: Buffer) => sharp(raw).flatten({ background: "#ffffff" }).resi
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin || !URL.canParse(origin) || new URL(origin).host !== request.headers.get("host")) return fail(403, "This request did not come from our website.");
-  if (!picturesReady()) return fail(503, "Car pictures are not available right now.");
+  if (!studioMode()) return fail(503, "Car pictures are not available right now.");
   const read = input.safeParse(await request.json().catch(() => null));
   if (!read.success) return fail(400, "Choose your car and colour first.");
   const { angle } = read.data, colour = COLOURS.find((c) => c.key === read.data.colour)!;

@@ -2,8 +2,9 @@ import "server-only";
 import { cleanKey } from "./secret";
 
 const MODEL = "gemini-3.1-flash-image";
-/** Pictures need a paid balance at Google, so they have their own switch: CAR_STUDIO=on. Until then the homepage keeps the 3D car. */
-export const picturesReady = () => process.env.CAR_STUDIO === "on" && !!process.env.GEMINI_API_KEY?.trim();
+/** Pictures need a paid balance at Google, so they have their own switch. CAR_STUDIO=on puts "Build Your Car" on the homepage in place of the 3D car,
+ *  CAR_STUDIO=test shows it only on the unlisted page /build-your-car-test. */
+export const studioMode = () => (process.env.GEMINI_API_KEY?.trim() && ["on", "test"].includes(process.env.CAR_STUDIO ?? "") ? (process.env.CAR_STUDIO as "on" | "test") : null);
 
 /** Asks Google's Gemini for one picture. The pictures given are JPEG. */
 export async function makePicture(prompt: string, pictures: Buffer[]): Promise<Buffer> {
