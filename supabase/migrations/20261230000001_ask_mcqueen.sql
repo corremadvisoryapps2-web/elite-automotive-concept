@@ -1,0 +1,3 @@
+-- The privacy text says what happens to questions typed into "Ask McQueen". Changes nothing else in it, and leaves it unpublished if it is.
+update public.policy_pages set body = replace(body, E'\n\n## Information collected automatically', E'\n- **Questions to "Ask McQueen":** your questions are sent to an artificial intelligence service (Google), which writes the answers and may use the text to improve its services. We do not store the conversation on our website. Please do not type personal details.\n\n## Information collected automatically')
+where slug = 'privacy-policy' and body not like '%Ask McQueen%';

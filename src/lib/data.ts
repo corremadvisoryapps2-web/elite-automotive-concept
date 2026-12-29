@@ -1,5 +1,7 @@
 import "server-only";
 import { cache } from "react";
+import { thumbUrl } from "./media";
+import { carsOf } from "./structured";
 import { publicDb, publicDbLive } from "./supabase/public";
 import type { Category, Media, ProductCard, PublicReview, Section, SectionItem, Settings } from "./types";
 
@@ -104,7 +106,7 @@ export type ProductDetail = {
   seo_title: string; seo_description: string; rating_avg: number; rating_count: number; updated_at: string;
   product_specifications: { id: string; label: string; value: string }[];
   product_compatibility: { id: string; year_from: number | null; year_to: number | null; notes: string; car_brands: { name: string; slug: string }; car_models: { name: string; slug: string; year_from: number | null; year_to: number | null } | null }[];
-  product_media: { role: import("./types").MediaRole; is_cover: boolean; media: Media }[];
+  product_media: { role: import("./types").MediaRole; sort_order: number; is_cover: boolean; media: Media }[];
 };
 export const getProduct = cache((slug: string) => loadProduct(publicDb, "slug", slug));
 
@@ -189,6 +191,15 @@ export async function getCarProducts(ids: string[]): Promise<ProductCard[]> {
   const cards = await toCards(must(await publicDb.from("products").select(CARD).in("id", ids).order("name")) as CardRow[]);
   return cards.sort((a, b) => a.categoryName.localeCompare(b.categoryName));
 }
+/** Every published product with what "Ask McQueen" may say about it, and the small card shown under an answer. */
+export const getAskProducts = cache(async () => {
+  const [{ byId }, result] = await Promise.all([getCategories(), publicDb.from("products").select(DETAIL).order("name").limit(500)]);
+  return (must(result) as unknown as ProductDetail[]).map((p) => {
+    const category = byId.get(p.category_id ?? "")?.name ?? "", { name, slug, display_price, display_sale_price } = p;
+    return { about: { ...p, category, cars: carsOf(p) }, card: { name, slug, photo: thumbUrl(pickCover(p.product_media), 240), price: display_price, sale: display_sale_price } };
+  });
+});
+export type AskCard = Awaited<ReturnType<typeof getAskProducts>>[number]["card"];
 export type VehicleOption = Awaited<ReturnType<typeof getVehicleOptions>>[number];
 
 // ───────── Reviews ─────────

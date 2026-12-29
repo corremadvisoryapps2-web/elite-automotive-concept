@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { GoogleAnalytics, VisitTracker } from "@/components/site/analytics";
 import { Announcement } from "@/components/site/announcement";
+import { AskMcQueen } from "@/components/site/ask";
 import { ContactProvider } from "@/components/site/contact";
 import { Footer } from "@/components/site/footer";
 import { Header } from "@/components/site/header";
 import { JsonLd } from "@/components/site/json-ld";
 import { logoOf } from "@/components/site/logo-data";
+import { askReady } from "@/lib/ai-text";
 import { getMenuCategories, getSections, getSettings } from "@/lib/data";
 import { thumbUrl } from "@/lib/media";
 import { SITE_URL } from "@/lib/env";
@@ -30,6 +32,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Header categories={nav} logo={logo} name={settings.company_name} finder={!!sections.finder} />
       <main id="main" className="min-h-[60vh]">{children}</main>
       <Footer settings={settings} categories={tree} logo={logo} />
+      {askReady() && <AskMcQueen />}
       <VisitTracker />
       {settings.ga4_id && <GoogleAnalytics id={settings.ga4_id} />}
       <JsonLd data={businessData(settings)} />

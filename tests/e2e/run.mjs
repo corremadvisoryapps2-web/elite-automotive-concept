@@ -1,7 +1,9 @@
 // Browser tests for the acceptance criteria. Needs: local Supabase (npm run db:start), a production build
 // started with COUNT_BOTS=1 npm start, and Playwright (npm i -D playwright && npx playwright install chromium).
 // They create and change data, so they refuse to run against anything but a local database.
+// "Ask McQueen" is tested against a stand-in for Google: start the website with GEMINI_API_KEY=test GEMINI_URL=http://127.0.0.1:4600.
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -441,6 +443,45 @@ const browsing = async () => {
   });
 };
 
+const askFlow = async () => {
+  let sent, answer;   // what the website asked Google, and what the stand-in replies
+  const google = http.createServer((req, res) => {
+    let raw = ""; req.on("data", (d) => (raw += d)); req.on("end", () => {
+      sent = { url: req.url, ...JSON.parse(raw) }; const a = answer(sent.contents.at(-1).parts[0].text);
+      setTimeout(() => { res.writeHead(typeof a === "number" ? a : 200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(a) }] } }] })); }, 300);
+    });
+  }).listen(4600, "127.0.0.1");
+  const send = async (q, text) => { await q.getByLabel("Your question").fill(text); await q.keyboard.press("Enter"); await q.getByText("McQueen is writing").waitFor({ state: "detached" }); return q.getByRole("list", { name: "Conversation" }); };
+  await check("Ask McQueen answers from our own products, on laptop and phone", async () => {
+    for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 780 }]) {
+      const q = await page({ viewport }); await q.goto(`${BASE}/products/${first.slug}`); await q.getByRole("button", { name: "Ask McQueen" }).click();
+      const box = q.getByRole("dialog", { name: "Ask McQueen" }); ok(await q.getByLabel("Your question").evaluate((e) => e === document.activeElement), "the question box is not focused");
+      answer = () => ({ answer: "**Yes**, this is a universal part. <img src=x onerror=alert(1)> [Offer](https://bad.example)", products: [first.slug, "not-a-real-product"], contact: true });
+      const talk = await send(q, "Will this fit my Polo?");
+      await talk.getByText("this is a universal part").waitFor(); eq(await talk.locator("a").count(), 1); eq(await talk.locator("img[src=x]").count(), 0); ok(await talk.getByRole("link", { name: new RegExp(first.name.slice(0, 12)) }).isVisible());
+      const told = sent.systemInstruction.parts[0].text; ok(told.includes(`looking at this product now: ${first.name}`)); ok(told.includes("7 to 15 days")); ok(!sent.url.includes("key"), "the key is in the address");
+      const b = await box.boundingBox(); ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= viewport.width && b.y + b.height <= viewport.height, "the window leaves the screen");
+      await box.getByRole("button", { name: "Talk to Our Team" }).click(); await q.locator("dialog[open]").waitFor(); await q.keyboard.press("Escape");
+      await q.getByLabel("Your question").focus(); await q.keyboard.press("Escape"); eq(await box.count(), 0); await q.getByRole("button", { name: "Ask McQueen" }).click(); await q.getByText("this is a universal part").waitFor(); await q.context().close();
+    }
+  });
+  await check("On phones the Ask McQueen button does not cover the first buttons of the homepage", async () => {
+    const q = await page({ viewport: { width: 390, height: 664 } }), b = q.getByRole("button", { name: "Ask McQueen" }); await q.goto(BASE); await q.locator("h1").waitFor(); eq(await b.isVisible(), false); await q.evaluate(() => scrollTo(0, 600)); await b.waitFor(); await q.context().close();
+  });
+  await check("Ask McQueen never shows an invented price, and hands over when the AI is down", async () => {
+    const q = await page(); await q.goto(BASE); await q.getByRole("button", { name: "Ask McQueen" }).click();
+    answer = () => ({ answer: "Special price only ₹1,234 today!", products: [], contact: false }); let talk = await send(q, "best price?"); await talk.getByText("do not want to give you a wrong amount").waitFor(); eq(await talk.getByText("1,234").count(), 0);
+    answer = () => 429; talk = await send(q, "hello again"); await talk.getByText("busy at the moment").waitFor(); ok(await talk.getByRole("button", { name: "Talk to Our Team" }).last().isVisible());
+    answer = () => ({ answer: "I am back.", products: [], contact: false }); await send(q, "still there?"); await q.getByText("I am back.").waitFor();
+  });
+  await check("Ask McQueen refuses other websites, long questions and too many questions", async () => {
+    const post = (turns, origin = BASE) => fetch(`${BASE}/api/ask`, { method: "POST", headers: { Origin: origin, "User-Agent": tag }, body: JSON.stringify({ turns }) }).then((r) => r.status), one = (text) => [{ role: "user", text }];
+    eq(await post(one("hi"), "https://bad.example"), 403); eq(await post(one("x".repeat(501))), 400); eq(await post([{ role: "assistant", text: "hi" }]), 400);
+    answer = () => ({ answer: "Hello.", products: [], contact: false }); const codes = []; for (let i = 0; i < 31; i++) codes.push(await post(one("hi"))); eq(codes.filter((c) => c === 200).length, 30); eq(codes.at(-1), 429);
+  });
+  google.close(); google.closeAllConnections();
+};
+
 const owner = await user("Owner", "super_admin");
 await db.from("rate_limits").delete().like("key", "%");
 await db.from("site_settings").update({ whatsapp_number: "", phone_number: "", instagram_username: "" }).eq("id", 1).throwOnError();   // contact tests start unconfigured
@@ -450,7 +491,7 @@ const run = (list) => Promise.all(Object.entries(list).filter(([k]) => !only.len
 await run({ publicSite, responsive, access, productsFlow });
 await run({ mediaFlow, reviewFlow, catalogueFlow });
 await run({ browsing, showroom });
-await run({ homeFlow });
+await run({ homeFlow, askFlow });
 await run({ contactFlow });
 await browser.close(); fs.rmSync(tmp, { recursive: true });
 for (const [pass, name, why] of results) console.log(`${pass ? "PASS" : "FAIL"}  ${name}${why ? `\n      ${why}` : ""}`);
