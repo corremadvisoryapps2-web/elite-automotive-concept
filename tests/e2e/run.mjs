@@ -29,8 +29,9 @@ async function check(name, fn) {
 }
 const ok = (v, msg) => { if (!v) throw new Error(msg ?? "expected a true value"); };
 const eq = (a, b) => { if (a !== b) throw new Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
-async function page(opts = {}) {
+async function page({ welcome, ...opts } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
+  if (!welcome) await ctx.addInitScript(() => { try { sessionStorage.setItem("eac-mcqueen", "1"); } catch { /* other pages */ } });   // the welcome card has its own test
   ctx.setDefaultTimeout(12_000);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => problems.push(`${p.url()}: ${e.message}`));
@@ -460,13 +461,22 @@ const askFlow = async () => {
       const talk = await send(q, "Will this fit my Polo?");
       await talk.getByText("this is a universal part").waitFor(); eq(await talk.locator("a").count(), 1); eq(await talk.locator("img[src=x]").count(), 0); ok(await talk.getByRole("link", { name: new RegExp(first.name.slice(0, 12)) }).isVisible());
       const told = sent.systemInstruction.parts[0].text; ok(told.includes(`looking at this product now: ${first.name}`)); ok(told.includes("7 to 15 days")); ok(!sent.url.includes("key"), "the key is in the address");
-      const b = await box.boundingBox(); ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= viewport.width && b.y + b.height <= viewport.height, "the window leaves the screen");
+      await box.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished))); const b = await box.boundingBox(); ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= viewport.width && b.y + b.height <= viewport.height, "the window leaves the screen");
       await box.getByRole("button", { name: "Talk to Our Team" }).click(); await q.locator("dialog[open]").waitFor(); await q.keyboard.press("Escape");
       await q.getByLabel("Your question").focus(); await q.keyboard.press("Escape"); eq(await box.count(), 0); await q.getByRole("button", { name: "Ask McQueen" }).click(); await q.getByText("this is a universal part").waitFor(); await q.context().close();
     }
   });
   await check("On phones the Ask McQueen button does not cover the first buttons of the homepage", async () => {
     const q = await page({ viewport: { width: 390, height: 664 } }), b = q.getByRole("button", { name: "Ask McQueen" }); await q.goto(BASE); await q.locator("h1").waitFor(); eq(await b.isVisible(), false); await q.evaluate(() => scrollTo(0, 600)); await b.waitFor(); await q.context().close();
+  });
+  await check("McQueen says hello once per visit, without blocking the page", async () => {
+    for (const viewport of [{ width: 1280, height: 720 }, { width: 360, height: 640 }]) {
+      const q = await page({ viewport, welcome: true }), card = q.getByRole("complementary", { name: "Welcome from McQueen" }); await q.goto(BASE); await card.waitFor(); await q.waitForTimeout(600);
+      const b = await card.boundingBox(); ok(b.x >= 0 && b.height <= viewport.height * (viewport.width < 640 ? 0.45 : 0.7) && b.x + b.width <= viewport.width && b.y + b.height <= viewport.height, `the card is at ${JSON.stringify(b)}`);
+      eq(await q.evaluate(() => document.activeElement === document.body), true); await q.mouse.move(200, 100); await q.mouse.wheel(0, 300); await q.waitForFunction(() => scrollY > 100);
+      await card.getByRole("button", { name: "Close welcome message" }).click(); await card.waitFor({ state: "detached" }); await q.goto(`${BASE}/products`); await q.waitForTimeout(3200); eq(await card.count(), 0); await q.context().close();
+    }
+    const q = await page({ welcome: true }); answer = () => ({ answer: "It has a valve.", products: [], contact: false }); await q.goto(BASE); await q.getByRole("button", { name: "What is a valvetronic exhaust?" }).click(); await q.getByText("It has a valve.").waitFor(); await q.context().close();
   });
   await check("Ask McQueen never shows an invented price, and hands over when the AI is down", async () => {
     const q = await page(); await q.goto(BASE); await q.getByRole("button", { name: "Ask McQueen" }).click();

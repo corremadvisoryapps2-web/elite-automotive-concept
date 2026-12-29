@@ -151,3 +151,19 @@ html:has(dialog[open]) { overflow: hidden; }
     .pick optgroup { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--color-carbon); font-size: .8125rem; color: var(--color-silver); }
   }
 }
+
+/* Ask McQueen: the little car, its chat window and its welcome card */
+.mcq { --mcq: #ff6a2b; --mcq-hi: #ff8a4f; }
+.mcq-btn { background: var(--mcq); color: #050505; transition: background-color .15s; }
+.mcq-btn:hover:not(:disabled) { background: var(--mcq-hi); }
+.mcq-chip { min-height: 2.75rem; padding: .5rem .9rem; border: 1px solid #8a4a30; border-radius: 1.4rem; background: #1d1512; color: #fff; font-size: .875rem; font-weight: 500; text-align: left; transition: background-color .15s, border-color .15s; }
+.mcq-chip:hover { border-color: var(--mcq); background: #33200f; }
+.mcq-road { background: radial-gradient(70% 120% at 18% 110%, rgb(255 106 43 / .5), transparent 70%), linear-gradient(100deg, #3a160c, #17110f 70%); }
+.mcq-body { animation: mcq-idle 1.6s ease-in-out infinite; }
+.mcq-eyes { transform-box: fill-box; transform-origin: center; animation: mcq-blink 4.5s infinite; }
+.mcq-arrive { animation: mcq-arrive .9s cubic-bezier(.2, 1.1, .4, 1) both; }
+.mcq-pop { animation: mcq-pop .35s ease-out both; }
+@keyframes mcq-idle { 50% { transform: translateY(2.5px); } }
+@keyframes mcq-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+@keyframes mcq-arrive { from { transform: translateX(120%) rotate(6deg); } 70% { transform: translateX(-4%) rotate(-3deg); } }
+@keyframes mcq-pop { from { opacity: 0; transform: translateY(1.5rem) scale(.96); } }
