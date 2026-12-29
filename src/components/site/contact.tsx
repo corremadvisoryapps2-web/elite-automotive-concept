@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUpRight, Phone } from "lucide-react";
+import { ArrowUpRight, Info, Phone } from "lucide-react";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { InstagramIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/modal";
@@ -24,6 +24,7 @@ export function ContactProvider({ info, siteUrl, children }: { info: ContactInfo
       {children}
       <Modal open={!!state} onClose={() => setState(null)} title={product?.outOfStock ? "Enquire about restock" : "Talk to our team"}>
         <p className="mb-5">{product ? <>Ask about <strong className="font-semibold text-white">{product.name}</strong>: price, availability, compatibility and delivery.</> : "Choose how you would like to reach us."}</p>
+        {product?.notice && <p className="mb-5 flex gap-3 border-l-2 border-electric bg-midnight px-4 py-3 text-sm leading-relaxed"><Info className="mt-0.5 size-4 shrink-0 text-electric" aria-hidden="true" />{product.notice}</p>}
         <ContactOptions product={product} />
       </Modal>
     </Ctx>

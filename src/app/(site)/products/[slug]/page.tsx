@@ -12,6 +12,8 @@ import { plainText, truncate } from "@/lib/format";
 import { imageUrl, thumbUrl } from "@/lib/media";
 import { pageMeta } from "@/lib/seo";
 import { productDescription, productQuestions, productTitle, returnPolicy } from "@/lib/structured";
+import { ValveExplainer } from "@/components/site/valve-explainer";
+import { hasValve } from "@/lib/compliance";
 import { HelpSection } from "@/components/site/questions";
 import { CATEGORY_HELP } from "@/content/categories";
 
@@ -40,8 +42,9 @@ export default async function ProductPage({ params }: Props) {
   return (
     <>
       <Breadcrumbs trail={[...[parent, category].filter((c) => !!c).map((c) => ({ name: c.name, href: `/category/${c.slug}` })), { name: p.name, href: `/products/${p.slug}` }]} />
-      <ProductDetailView product={p} categoryName={category?.name ?? ""} settings={settings} reviews={reviews} />
-      <HelpSection id="questions" title="Questions About This Product" faqs={productQuestions(p)} guides={CATEGORY_HELP[category?.slug ?? ""]?.guides} />
+      <ProductDetailView product={p} categoryName={category?.name ?? ""} category={category?.slug} settings={settings} reviews={reviews} />
+      {hasValve(category?.slug ?? "") && <ValveExplainer />}
+      <HelpSection id="questions" title="Questions About This Product" faqs={productQuestions(p, category?.slug)} guides={CATEGORY_HELP[category?.slug ?? ""]?.guides} />
       {build.length > 0 && <section aria-labelledby="build" className="paper"><div className="wrap py-14 lg:py-20"><h2 id="build" className="h-section">Complete Your Build.</h2><p className="mt-3 mb-8">More parts for the same car. Contact our team to confirm the fit.</p><ProductGrid products={build} /></div></section>}
       {similar.length > 0 && <section aria-labelledby="related" className="border-t border-carbon bg-graphite/50"><div className="wrap py-14"><h2 id="related" className="mb-8 font-heading text-3xl font-bold">Similar products</h2><ProductGrid products={similar} /></div></section>}
       <RecentlyViewed current={{ slug: p.slug, name: p.name, photo: thumbUrl(photosOf(p)[0], 300) }} />

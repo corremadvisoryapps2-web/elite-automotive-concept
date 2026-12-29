@@ -8,6 +8,8 @@ import { getCategories, getCategoryCounts, getMenuCategories } from "@/lib/data"
 import { imageUrl } from "@/lib/media";
 import { pageMeta } from "@/lib/seo";
 import { CATEGORY_HELP } from "@/content/categories";
+import { ValveExplainer } from "@/components/site/valve-explainer";
+import { hasValve } from "@/lib/compliance";
 import { HelpSection } from "@/components/site/questions";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: SearchParams };
@@ -46,6 +48,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         </div>
       </header>
       <CatalogueView path={`/category/${c.slug}`} searchParams={searchParams} category={c.slug} />
+      {hasValve(c.slug) && <ValveExplainer />}
       {CATEGORY_HELP[c.slug] && <HelpSection id="help" {...CATEGORY_HELP[c.slug]} title={`${c.name}: What to Know`} />}
     </>
   );

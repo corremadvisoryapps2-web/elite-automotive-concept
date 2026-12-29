@@ -1,4 +1,5 @@
 import "server-only";
+import { compliance, ROAD_USE } from "./compliance";
 import { cache } from "react";
 import { thumbUrl } from "./media";
 import { carsOf } from "./structured";
@@ -81,6 +82,7 @@ export async function getFeatured(limit = 8): Promise<ProductCard[]> {
 
 const DETAIL = `id, name, sku, slug, category_id, short_description, description, material, colour, finish, dimensions, package_contents,
   installation_info, road_use_note, warranty_info, shipping_info, stock_status, status, is_universal, cod_available, is_featured, is_new_arrival,
+  road_use_status, road_use_evidence, intended_use, noise_emission_info, certifications, authenticity_info, country_of_origin,
   display_price, display_sale_price, seo_title, seo_description, rating_avg, rating_count, updated_at,
   product_specifications(id, label, value, sort_order),
   product_compatibility(id, year_from, year_to, notes, car_brands(name, slug), car_models(name, slug, year_from, year_to)),
@@ -102,6 +104,7 @@ export async function loadProduct(db: any, column: "slug" | "id", value: string)
 export type ProductDetail = {
   id: string; name: string; sku: string; slug: string; category_id: string | null; short_description: string; description: string;
   material: string; colour: string; finish: string; dimensions: string; package_contents: string; installation_info: string;
+  road_use_status: string; road_use_evidence: string; intended_use: string; noise_emission_info: string; certifications: string; authenticity_info: string; country_of_origin: string;
   road_use_note: string; warranty_info: string; shipping_info: string; stock_status: ProductCard["stock_status"]; status: string;
   is_universal: boolean; cod_available: boolean; is_featured: boolean; is_new_arrival: boolean; display_price: number | null; display_sale_price: number | null;
   seo_title: string; seo_description: string; rating_avg: number; rating_count: number; updated_at: string;
@@ -196,8 +199,8 @@ export async function getCarProducts(ids: string[]): Promise<ProductCard[]> {
 export const getAskProducts = cache(async () => {
   const [{ byId }, result] = await Promise.all([getCategories(), publicDb.from("products").select(DETAIL).order("name").limit(500)]);
   return (must(result) as unknown as ProductDetail[]).map((p) => {
-    const category = byId.get(p.category_id ?? "")?.name ?? "", { name, slug, display_price, display_sale_price } = p;
-    return { about: { ...p, category, cars: carsOf(p) }, card: { name, slug, photo: thumbUrl(pickCover(p.product_media), 240), price: display_price, sale: display_sale_price } };
+    const cat = byId.get(p.category_id ?? ""), category = cat?.name ?? "", facts = compliance(p, cat?.slug ?? "", ""), { name, slug, display_price, display_sale_price } = p;
+    return { about: { ...p, category, cars: carsOf(p), road: facts.status ? ROAD_USE[facts.status].label : "No road-use approval claimed" }, card: { name, slug, photo: thumbUrl(pickCover(p.product_media), 240), price: display_price, sale: display_sale_price } };
   });
 });
 export type AskCard = Awaited<ReturnType<typeof getAskProducts>>[number]["card"];

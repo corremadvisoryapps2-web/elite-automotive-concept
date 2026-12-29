@@ -123,7 +123,7 @@ const publicSite = async () => {
 };
 const responsive = async () => {
   for (const [name, opts] of [["phone (390px)", { ...devices["iPhone 13"], defaultBrowserType: undefined }], ["small phone (320px)", { viewport: { width: 320, height: 640 } }], ["tablet (820px)", { viewport: { width: 820, height: 1180 } }], ["desktop (1440px)", { viewport: { width: 1440, height: 900 } }]]) await check(`Every page fits on ${name}`, async () => {
-    const bad = []; await Promise.all(["/", "/products", `/products/${first.slug}`, "/category/exterior-styling", "/new-arrivals", "/about", "/contact", "/faq", "/shipping-policy", "/admin/login"].map(async (u) => { const p = await page(opts); await p.goto(BASE + u); const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (over > 0) bad.push(`${u} +${over}px`); await p.context().close(); }));
+    const bad = []; await Promise.all(["/", "/products", `/products/${first.slug}`, "/category/exterior-styling", "/new-arrivals", "/about", "/contact", "/faq", "/shipping-policy", "/warranty-policy", "/modification-disclaimer", "/installation-and-usage-policy", "/category/valvetronic-exhaust-systems", "/admin/login"].map(async (u) => { const p = await page(opts); await p.goto(BASE + u); const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (over > 0) bad.push(`${u} +${over}px`); await p.context().close(); }));
     ok(!bad.length, bad.join(", "));
   });
   await check("Phones: photos change by swiping, forms do not zoom in, a phone held sideways shows the buttons", async () => {
@@ -279,7 +279,7 @@ const homeFlow = async () => {
   const refresh = async () => { await p.goto(`${BASE}/admin/homepage`); const d = p.locator("details").filter({ hasText: "Trust strip" }); await d.locator("summary").click(); await d.getByRole("button", { name: "Save" }).click(); await toast(p, "website is updated"); await q.goto(BASE); };
   const cat = async (slug) => (await db.from("gallery_categories").select("id").eq("slug", slug).single()).data.id;
   await check("Homepage shows only genuine videos and no product twice", async () => {
-    await refresh(); for (const id of ["transform", "gallery"]) eq(await q.locator(`#${id}`).count(), 0); eq(await q.getByLabel(/^Play(?!: (Our reviews on Google|Exhaust cutout kit sound|Valvetronic exhaust on a))/).count(), 0); eq(await q.getByText("Placeholder.").count(), 0);
+    await refresh(); for (const id of ["transform", "gallery"]) eq(await q.locator(`#${id}`).count(), 0); eq(await q.getByLabel(/^Play(?!: (Our reviews on Google|Exhaust sound clip|Valvetronic exhaust on a))/).count(), 0); eq(await q.getByText("Placeholder.").count(), 0);
     eq(new Set(await q.locator("#main article h3, #spotlight").allInnerTexts()).size, await q.locator("#main article h3, #spotlight").count());   // no product or category twice
   });
   if (VIDEO) await check("Exhaust sound player plays and mutes", async () => {
@@ -296,7 +296,7 @@ const homeFlow = async () => {
       eq((await st()).paused, true); await show(); await is(false); eq((await st()).muted, true); eq(await p.evaluate(() => [...document.querySelectorAll("video[data-sound]")].filter((e) => !e.paused).length), 1);
       await away(); await is(true); await show(); await is(false); await p.getByRole("button", { name: /Hear this exhaust/ }).waitFor(); await p.waitForTimeout(500); /* the prompt has finished sliding in */ await p.getByRole("button", { name: /Hear this exhaust/ }).click(); await p.getByText("Sound is on.").waitFor(); const on = await st(); eq([on.paused, on.muted].join(), "false,false"); eq(await p.getByRole("button", { name: /Hear this exhaust/ }).count(), 0);
       await away(); await is(true); await show(); await is(false); eq((await st()).muted, false); await p.getByRole("button", { name: /^Pause:/ }).first().click(); await is(true); await away(); await p.waitForTimeout(300); await show(); await p.waitForTimeout(600); eq((await st()).paused, true);
-      eq(await p.locator("video[data-sound]").count(), 1); await p.getByRole("button", { name: "See more videos" }).click(); await p.locator("video[data-sound]").nth(3).waitFor(); await p.getByRole("button", { name: "Play: Exhaust cutout kit sound" }).click(); await p.waitForFunction(() => { const [a, b] = document.querySelectorAll("video[data-sound]"); return a.paused && !b.paused && !b.muted; });
+      eq(await p.locator("video[data-sound]").count(), 1); await p.getByRole("button", { name: "See more videos" }).click(); await p.locator("video[data-sound]").nth(3).waitFor(); await p.getByRole("button", { name: "Play: Exhaust sound clip" }).click(); await p.waitForFunction(() => { const [a, b] = document.querySelectorAll("video[data-sound]"); return a.paused && !b.paused && !b.muted; });
       await p.getByRole("button", { name: "Show fewer videos" }).click(); await p.waitForFunction(() => document.querySelectorAll("video[data-sound]").length === 1);
     }
   });
@@ -319,7 +319,7 @@ const contactFlow = async () => {
   await check("Contact details saved in Settings appear on the website", async () => { await p.goto(`${BASE}/admin/settings`); await p.getByLabel("WhatsApp number").fill("98000 00000"); await p.getByLabel("Calling number").fill("98000 00001"); await p.getByLabel("Instagram username").fill("@test.account"); await p.getByRole("button", { name: "Save Settings" }).click(); await toast(p, "Settings saved"); await p.reload(); eq(await p.getByLabel("WhatsApp number").inputValue(), "+919800000000"); });
   const q = await page(); await q.route(/wa\.me|ig\.me|instagram\.com/, (r) => r.fulfill({ body: "ok" })); await q.context().route(/wa\.me|ig\.me|instagram\.com/, (r) => r.fulfill({ body: "ok" }));
   await check("Contact popup: exact WhatsApp message, Instagram and phone links", async () => {
-    await q.goto(`${BASE}/products/${first.slug}`); await q.locator("main").getByRole("button", { name: "Contact Us" }).first().click(); const d = q.locator("dialog[open]"); const wa = new URL(await d.getByRole("link", { name: /WhatsApp/ }).getAttribute("href")); eq(wa.origin + wa.pathname, "https://wa.me/919800000000"); eq(wa.searchParams.get("text"), `Hello Elite Automotive Concepts, I am interested in ${first.name}.\n\nPlease share the price, availability, vehicle compatibility and delivery details.\n\nProduct Link: ${env.NEXT_PUBLIC_SITE_URL}/products/${first.slug}`); eq(await d.getByRole("link", { name: "DM Us on Instagram" }).getAttribute("href"), "https://ig.me/m/test.account"); eq(await d.getByRole("link", { name: "Call Us" }).getAttribute("href"), "tel:+919800000001"); await d.getByRole("link", { name: "Visit our profile" }).waitFor();
+    await q.goto(`${BASE}/products/${first.slug}`); await q.locator("main").getByRole("button", { name: "Contact Us" }).first().click(); const d = q.locator("dialog[open]"); const wa = new URL(await d.getByRole("link", { name: /WhatsApp/ }).getAttribute("href")); eq(wa.origin + wa.pathname, "https://wa.me/919800000000"); eq(wa.searchParams.get("text"), `Hello Elite Automotive Concepts, I am interested in ${first.name}.\n\nPlease share the price, availability, vehicle compatibility and delivery details.\n\nMy car (brand, model, variant, year): \n\nProduct Link: ${env.NEXT_PUBLIC_SITE_URL}/products/${first.slug}`); eq(await d.getByRole("link", { name: "DM Us on Instagram" }).getAttribute("href"), "https://ig.me/m/test.account"); eq(await d.getByRole("link", { name: "Call Us" }).getAttribute("href"), "tel:+919800000001"); await d.getByRole("link", { name: "Visit our profile" }).waitFor();
   });
   await check("Clicks are counted separately per channel and shown on the dashboard", async () => {
     const n = async (c) => (await db.from("contact_clicks").select("id", { count: "exact", head: true }).eq("product_id", first.id).eq("channel", c)).count; const before = [await n("whatsapp"), await n("instagram"), await n("phone")]; const d = q.locator("dialog[open]");
@@ -542,6 +542,40 @@ const askFlow = async () => {
   google.close(); google.closeAllConnections();
 };
 
+const complianceFlow = async () => {
+  const SLUG = "borla-valvetronic-exhaust-dual-black-chrome", STYLING = "akrapovic-dual-exhaust-tip-carbon-fibre";
+  await check("Exhaust page: status before the enquiry, all seven answers, and the valve drawing works", async () => {
+    const p = await page(); await p.goto(`${BASE}/products/${SLUG}`);
+    const labels = p.getByRole("list", { name: "Fitment and compliance" }); await labels.getByText("Road-Use Approval Not Verified").waitFor(); await labels.getByText("Professional Installation Recommended").waitFor();
+    eq(await p.locator("#compliance dt").allTextContents().then((x) => x.slice(0, 7).join("|")), "Vehicle compatibility|Intended use|Road-use approval|Noise and emissions|Installation|Warranty|Certifications");
+    await p.getByRole("button", { name: "Closed" }).click(); await p.getByText("Quieter is not the same as approved").waitFor();
+    await p.locator("main").getByRole("button", { name: "Contact Us" }).first().click(); await p.locator("dialog[open]").getByText("does not make the exhaust road legal").waitFor(); await p.context().close();
+  });
+  await check("Styling parts show the panel, but no label and no notice", async () => {
+    const p = await page(); await p.goto(`${BASE}/products/${STYLING}`); eq(await p.getByRole("list", { name: "Fitment and compliance" }).count(), 0); eq(await p.locator("#compliance dt").count() >= 7, true);
+    await p.locator("main").getByRole("button", { name: "Contact Us" }).first().click(); eq(await p.locator("dialog[open]").getByText(/Road-use/).count(), 0); await p.context().close();
+  });
+  await check("Admin: “Road-Use Approved” is refused without proof, saved with it, and shown to customers", async () => {
+    const { data: it } = await db.from("products").select("id").eq("slug", STYLING).single(), p = await admin(owner);
+    try {
+      await p.goto(`${BASE}/admin/products/${it.id}`); await p.getByLabel("Road-use status").selectOption("approved"); const save = p.getByRole("button", { name: /^(Save|Update|Publish)/ }).first();
+      await save.click(); await p.getByText("write which document proves it").first().waitFor();
+      await p.getByLabel("Proof of road-use approval").fill("TEST AGENCY report 12345, 1 Dec 2026"); await p.getByLabel("Country of origin").fill("Testland"); await save.click();
+      for (let i = 0; i < 20 && (await db.from("products").select("road_use_status").eq("id", it.id).single()).data.road_use_status !== "approved"; i++) await p.waitForTimeout(300);
+      const q = await page(); await q.goto(`${BASE}/products/${STYLING}`); await q.reload(); await q.getByRole("list", { name: "Fitment and compliance" }).getByText("Road-Use Approved").waitFor();
+      const facts = await q.locator("#compliance").textContent(); ok(facts.includes("report 12345") && facts.includes("Testland")); await q.context().close();
+    } finally { await db.from("products").update({ road_use_status: "", road_use_evidence: "", country_of_origin: "" }).eq("id", it.id); await p.context().close(); }
+  });
+  await check("Complaints contact and importer appear only after the owner fills them in", async () => {
+    const p = await page(); await p.goto(`${BASE}/contact`); eq(await p.getByRole("heading", { name: "Complaints" }).count(), 0); await p.context().close();
+    const a = await admin(owner);
+    try {
+      await a.goto(`${BASE}/admin/settings`); await a.getByLabel("Grievance contact").fill("Test Person"); await a.getByLabel("Importer", { exact: true }).fill("Test Importer"); await a.getByRole("button", { name: "Save Settings" }).click(); await toast(a, "Settings saved");
+      const q = await page(); await q.goto(`${BASE}/contact`); await q.reload(); await q.getByRole("heading", { name: "Complaints" }).waitFor(); await q.goto(`${BASE}/products/${SLUG}`); await q.reload(); ok((await q.locator("#compliance").textContent()).includes("Test Importer")); await q.context().close();
+    } finally { await db.from("site_settings").update({ grievance_contact: "", importer_details: "" }).eq("id", 1); await a.context().close(); }
+  });
+};
+
 const owner = await user("Owner", "super_admin");
 await db.from("rate_limits").delete().like("key", "%");
 await db.from("site_settings").update({ whatsapp_number: "", phone_number: "", instagram_username: "" }).eq("id", 1).throwOnError();   // contact tests start unconfigured
@@ -553,6 +587,7 @@ await run({ mediaFlow, reviewFlow, catalogueFlow });
 await run({ browsing, showroom });
 await run({ homeFlow, askFlow });
 await run({ contactFlow });
+await run({ complianceFlow });
 await run({ studioFlow });
 await browser.close(); fs.rmSync(tmp, { recursive: true });
 for (const [pass, name, why] of results) console.log(`${pass ? "PASS" : "FAIL"}  ${name}${why ? `\n      ${why}` : ""}`);

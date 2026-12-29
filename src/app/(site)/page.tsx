@@ -31,7 +31,7 @@ import { pageMeta } from "@/lib/seo";
 export const revalidate = 3600;
 export const metadata: Metadata = pageMeta({
   absolute: true, path: "", title: "Elite Automotive Concepts – Imported Car Accessories India",
-  description: "Explore imported car accessories, bumpers, body kits, exhausts, steering wheels, spoilers and more at Elite Automotive Concepts. PAN India shipping, assured quality and partial COD for retail customers.",
+  description: "Explore imported car accessories, bumpers, body kits, exhausts, steering wheels, spoilers and more at Elite Automotive Concepts. PAN India shipping, help with fitment and partial COD for retail customers.",
 });
 
 /** First-screen photos with a matching cut-out of the car, so the headline can pass behind it. */

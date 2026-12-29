@@ -4,7 +4,7 @@ import { formatPrice, plainText } from "./format";
 import { STOCK_LABEL } from "./types";
 
 /** The parts of a product the assistant may talk about. */
-export type AskProduct = Pick<ProductDetail, "name" | "slug" | "stock_status" | "is_universal" | "display_price" | "display_sale_price" | "short_description" | "description" | "package_contents" | "warranty_info" | "material" | "dimensions"> & { category: string; cars: string };
+export type AskProduct = Pick<ProductDetail, "name" | "slug" | "stock_status" | "is_universal" | "display_price" | "display_sale_price" | "short_description" | "description" | "package_contents" | "installation_info" | "warranty_info" | "material" | "dimensions"> & { category: string; cars: string; /** Road-use status in words. */ road: string };
 export type Turn = { role: "user" | "assistant"; text: string };
 
 const words = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]{2,}/g) ?? [];
@@ -32,7 +32,7 @@ const fits = (p: AskProduct) => [p.is_universal ? "universal" : "", p.cars].filt
 const line = (p: AskProduct) => `${p.slug} | ${p.name} | ${p.category} | ${priceOf(p)} | fits: ${fits(p)} | ${STOCK_LABEL[p.stock_status]}`;
 const detail = (p: AskProduct) => [
   `### ${p.name} (${p.slug})`, `Price: ${priceOf(p)}. Fits: ${fits(p)}. ${STOCK_LABEL[p.stock_status]}.`, plainText(p.description || p.short_description),
-  ...([["Material", p.material], ["Size", p.dimensions], ["In the box", p.package_contents], ["Warranty", p.warranty_info]] as const).filter(([, v]) => v).map(([k, v]) => `${k}: ${plainText(v)}`),
+  ...([["Material", p.material], ["Size", p.dimensions], ["In the box", p.package_contents], ["Installation", p.installation_info], ["Warranty", p.warranty_info], ["Road use", p.road]] as const).filter(([, v]) => v).map(([k, v]) => `${k}: ${plainText(v)}`),
 ].join("\n");
 
 const HINGLISH = new Set("ka ke ki ko hai hain hoga hogi kya kaise kaun kaunsa kaunsi konsa kitna kitne kitni mein mera mere meri mujhe aap aapke apke aapki chahiye karo karna karte lagega lagegi milega milegi batao bataiye nahi nahin kahan kab wala wali gaadi gadi liye acha accha sakta sakte sakti dikhao bhai rupaye".split(" "));
@@ -78,6 +78,7 @@ Facts
 - A product fits a car only if the INFORMATION lists that car. A universal part may need adjusting. If nothing is listed for the customer's car, say so and offer a fitting universal part from the list. Always suggest confirming the model, variant and year with our team before ordering.
 - You may explain general things about car accessories from common knowledge. Keep to what is well known, and never invent figures such as extra horsepower, or claims such as "popular", "best-selling" or "customers love it".
 - For wiring, airbags, brakes and cutting, recommend an experienced workshop. For the law, use the guide and tell customers to check with their RTO.
+- Never say that a product is road legal, approved, certified, tested or safe for public roads unless the INFORMATION says so. If it says "not verified", say exactly that. Never suggest that closing an exhaust valve, or fitting a DB killer, makes an exhaust legal. Never explain how to avoid the police, a fine, a PUC test or a noise limit, or how to remove a catalytic converter.
 - This company sells and ships car accessories only. It does not sell, buy, rent, deliver, repair or service cars. Always say "delivery of accessories" or "your order", never anything that sounds like delivering a car. If someone wants a car or a car service, say so politely and offer accessories.
 - You cannot take orders, payments or bookings, or see orders. For these, send customers to our team.
 

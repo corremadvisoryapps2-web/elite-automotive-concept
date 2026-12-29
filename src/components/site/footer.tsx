@@ -7,6 +7,7 @@ import { LogoImage } from "./header";
 
 export const POLICIES = [
   ["/shipping-policy", "Shipping Policy"], ["/return-and-refund-policy", "Return and Refund Policy"],
+  ["/warranty-policy", "Warranty Policy"], ["/installation-and-usage-policy", "Installation and Usage"], ["/modification-disclaimer", "Modification Disclaimer"],
   ["/privacy-policy", "Privacy Policy"], ["/terms-and-conditions", "Terms and Conditions"],
 ] as const;
 

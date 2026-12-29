@@ -1,5 +1,6 @@
 import "server-only";
 import { formatYears, formatPrice, plainText, truncate } from "./format";
+import { compliance } from "./compliance";
 import { instagramProfileUrl, mapUrl } from "./contact";
 import type { ProductDetail } from "./data";
 import { SITE_URL } from "./env";
@@ -47,7 +48,8 @@ export const productDescription = (p: ProductDetail) => {
 };
 
 /** Real questions customers ask, answered only from what is saved for this product. */
-export function productQuestions(p: ProductDetail): Question[] {
+export function productQuestions(p: ProductDetail, category = ""): Question[] {
+  const status = compliance(p, category, "").status;
   const cars = carsOf(p), price = p.display_sale_price ?? p.display_price, box = p.package_contents.split("\n").filter((l) => /^- /.test(l)).map((l) => l.slice(2).trim());
   return [
     [`Which cars does the ${p.name} fit?`, p.is_universal
@@ -58,6 +60,7 @@ export function productQuestions(p: ProductDetail): Question[] {
       : [`How do I get the price of the ${p.name}?`, "Press Contact Us on this page and send us a WhatsApp message with your car's details. We reply with the current price and the shipping charge."],
     ...(box.length > 1 ? [["What comes in the box?", `${box.join(", ")}.`] as Question] : []),
     ...(p.warranty_info ? [["Is there a warranty?", p.warranty_info] as Question] : []),
+    ...(status ? [[`Is the ${p.name} road legal in India?`, { approved: `It is listed as road-use approved. ${p.road_use_evidence}`, track_only: "It is sold for motorsport and track use only, and not for public roads.", not_verified: "We have not verified a road-use approval for this product, so we do not call it road legal. It depends on your car and the rules that apply to it. Ask your RTO before fitting." }[status]] as Question] : []),
     ["How long does delivery take?", `Delivery across India usually takes 7 to 15 days after your order is confirmed.${p.cod_available ? " Retail customers can use partial COD." : ""} See our [Shipping Policy](/shipping-policy).`],
   ];
 }

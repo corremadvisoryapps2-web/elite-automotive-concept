@@ -69,7 +69,7 @@ export async function saveSettings(_: ActionState, form: FormData) {
       whatsapp_number: z.string().regex(/^([1-9]\d{7,14})?$/, "Enter the WhatsApp number with country code, for example +91 followed by ten digits."),
       phone_number: z.string().regex(/^(\+?\d{6,15})?$/, "Enter a valid calling number."),
       instagram_username: z.string().regex(/^[A-Za-z0-9._]{0,30}$/, "Enter only the Instagram username."),
-      email: z.union([z.literal(""), z.email("Enter a valid business email.")]), address: text(500, "Address"), business_hours: text(500, "Business hours"),
+      email: z.union([z.literal(""), z.email("Enter a valid business email.")]), address: text(500, "Address"), business_hours: text(500, "Business hours"), grievance_contact: text(500, "Grievance contact"), importer_details: text(500, "Importer details"),
       shipping_info: text(2000, "Shipping information"), cod_conditions: text(2000, "COD conditions"),
       ga4_id: z.string().trim().toUpperCase().regex(/^(G-[A-Z0-9]{4,20})?$/, "The Google Analytics ID looks like G-XXXXXXXXXX."),
       google_site_verification: z.string().trim().regex(/^[A-Za-z0-9_-]{0,100}$/, "Paste only the code from the content=\"…\" part."),

@@ -1,10 +1,13 @@
-import { Check, ChevronDown, CircleAlert, ShieldCheck, Star } from "lucide-react";
+import { Check, ChevronDown, ShieldCheck, Star } from "lucide-react";
 import type { ReactNode } from "react";
+import { compliance, hasValve } from "@/lib/compliance";
+import { carsOf } from "@/lib/structured";
 import { RichText } from "@/components/ui/rich-text";
 import { Stars } from "@/components/ui/stars";
 import type { ProductDetail } from "@/lib/data";
 import { formatYears } from "@/lib/format";
 import { MEDIA_ROLE_LABEL, type PublicReview, type Settings } from "@/lib/types";
+import { ComplianceBadges, ComplianceNotice, ComplianceTable } from "./compliance";
 import { ContactButton } from "./contact";
 import { DiscountTag, Price, StockBadge } from "./product-card";
 import { ProductPhotos } from "./product-photos";
@@ -21,14 +24,15 @@ const Block = ({ title, open, children }: { title: string; open?: boolean; child
 );
 
 /** Shared by the public product page and the admin preview. Anything left empty in the admin panel is not shown. */
-export function ProductDetailView({ product: p, categoryName, settings, reviews, preview }: { product: ProductDetail; categoryName: string; settings: Pick<Settings, "shipping_info" | "cod_conditions">; reviews: { reviews: PublicReview[]; counts: number[] }; preview?: boolean }) {
+export function ProductDetailView({ product: p, categoryName, category = "", settings, reviews, preview }: { product: ProductDetail; categoryName: string; /** Address of the category, which decides the standard compliance wording. */ category?: string; settings: Pick<Settings, "shipping_info" | "cod_conditions" | "importer_details">; reviews: { reviews: PublicReview[]; counts: number[] }; preview?: boolean }) {
   const photos = p.product_media.filter((m) => m.role === "photo" && m.media?.kind === "image").map((m) => m.media);
   const videos = p.product_media.filter((m) => m.media && m.media.kind !== "image");
   const out = p.stock_status === "out_of_stock";
   const sale = p.display_sale_price === null ? null : Number(p.display_sale_price);
-  const contact = { id: p.id, name: p.name, slug: p.slug, outOfStock: out };
+  const facts = compliance(p, category, carsOf(p));
+  const contact = { id: p.id, name: p.name, slug: p.slug, outOfStock: out, notice: facts.notice };
   const cta = out ? "Enquire About Restock" : "Contact Us";
-  const facts = ([["SKU", p.sku], ["Category", categoryName], ["Material", p.material], ["Colour", p.colour], ["Finish", p.finish], ["Dimensions", p.dimensions]] as const).filter(([, v]) => v);
+  const details = ([["SKU", p.sku], ["Category", categoryName], ["Material", p.material], ["Colour", p.colour], ["Finish", p.finish], ["Dimensions", p.dimensions]] as const).filter(([, v]) => v);
   const total = reviews.counts.reduce((a, b) => a + b, 0);
   const shipping = p.shipping_info || settings.shipping_info;
   return (
@@ -44,14 +48,16 @@ export function ProductDetailView({ product: p, categoryName, settings, reviews,
             {p.display_price !== null ? <p className="flex flex-wrap items-center gap-x-3 gap-y-2"><Price large price={Number(p.display_price)} sale={sale} /><DiscountTag price={Number(p.display_price)} sale={sale} /></p> : <p className="font-heading text-2xl font-bold text-white">Contact Us for Pricing</p>}
             <StockBadge status={p.stock_status} className="text-base" />
           </div>
+          <ComplianceBadges facts={facts} />
           <ContactButton product={contact} className="btn btn-primary min-h-14 w-full text-lg">{cta}</ContactButton>
+          <ComplianceNotice facts={facts} />
           <ul className="mt-6 space-y-2">
             <li className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-electric" aria-hidden="true" />{p.is_universal ? "Universal fit. Confirm compatibility with our team before ordering." : p.product_compatibility.length ? "Vehicle-specific. Check the compatible cars below." : "Share your car's details with our team to confirm the fit before ordering."}</li>
             {p.warranty_info && <li className="flex gap-2.5"><ShieldCheck className="mt-1 size-4 shrink-0 text-electric" aria-hidden="true" />{p.warranty_info.split(/\n|(?<=\.)\s/)[0]}</li>}
             {p.cod_available && <li className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-electric" aria-hidden="true" /><span>Partial COD available for retail customers.{settings.cod_conditions && <span className="block text-sm whitespace-pre-line">{settings.cod_conditions}</span>}</span></li>}
           </ul>
           <dl className="mt-6 divide-y divide-carbon border-t border-carbon">
-            {facts.map(([k, v]) => <div key={k} className="grid grid-cols-[8rem_1fr] gap-4 py-2.5"><dt className="text-sm leading-6">{k}</dt><dd className="break-words whitespace-pre-line text-white">{v}</dd></div>)}
+            {details.map(([k, v]) => <div key={k} className="grid grid-cols-[8rem_1fr] gap-4 py-2.5"><dt className="text-sm leading-6">{k}</dt><dd className="break-words whitespace-pre-line text-white">{v}</dd></div>)}
           </dl>
         </div>
       </div>
@@ -73,12 +79,10 @@ export function ProductDetailView({ product: p, categoryName, settings, reviews,
           </Block>
         )}
         {videos.length > 0 && (
-          <Block title="Videos" open><div className="grid gap-6 sm:grid-cols-2">{videos.map(({ role, media }) => <figure key={media.id}><VideoPlayer media={media} title={media.title || `${p.name}: ${MEDIA_ROLE_LABEL[role]}`} /><figcaption className="mt-2 text-sm">{MEDIA_ROLE_LABEL[role]}{media.title && `: ${media.title}`}</figcaption></figure>)}</div></Block>
+          <Block title="Videos" open><div className="grid gap-6 sm:grid-cols-2">{videos.map(({ role, media }) => <figure key={media.id}><VideoPlayer media={media} title={media.title || `${p.name}: ${MEDIA_ROLE_LABEL[role]}`} /><figcaption className="mt-2 text-sm">{MEDIA_ROLE_LABEL[role]}{media.title && `: ${media.title}`}</figcaption></figure>)}</div>{(hasValve(category) || videos.some((v) => v.role === "exhaust_sound")) && <p className="mt-4 text-sm leading-relaxed">Recordings show the character of the sound. They are not a noise test, and your car will sound different.</p>}</Block>
         )}
         {p.package_contents && <Block title="In the box"><RichText text={p.package_contents} /></Block>}
-        {p.installation_info && <Block title="Installation"><RichText text={p.installation_info} /></Block>}
-        {p.road_use_note && <Block title="Road-use information"><div className="flex gap-3"><CircleAlert className="mt-0.5 size-5 shrink-0 text-limited" aria-hidden="true" /><RichText text={p.road_use_note} /></div></Block>}
-        {p.warranty_info && <Block title="Warranty"><RichText text={p.warranty_info} /></Block>}
+        <div id="compliance" className="scroll-mt-24"><Block title="Fitment & Compliance" open={facts.sensitive}><ComplianceTable facts={facts} importer={settings.importer_details} /></Block></div>
         {shipping && <Block title="Shipping"><RichText text={shipping} /></Block>}
       </div>
 

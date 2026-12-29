@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { saveProduct, type ProductInput } from "@/lib/actions/products";
+import { ROAD_USE } from "@/lib/compliance";
 import { slugify } from "@/lib/format";
 import { MEDIA_ROLE_LABEL, STOCK_LABEL, type Media, type MediaRole } from "@/lib/types";
 import { MediaPicker, Thumb } from "./media";
@@ -46,10 +47,10 @@ export function ProductEditor({ initial, categories, brands, canUpload }: { init
     });
   };
 
-  const input = (k: "name" | "sku" | "slug" | "material" | "colour" | "finish" | "dimensions" | "seo_title", label: string, hint?: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+  const input = (k: "name" | "sku" | "slug" | "material" | "colour" | "finish" | "dimensions" | "country_of_origin" | "seo_title", label: string, hint?: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <div><label className="label" htmlFor={`p-${k}`}>{label}</label><input id={`p-${k}`} className="field" value={String(p[k] ?? "")} aria-describedby={hint ? `p-${k}-h` : undefined} onChange={(e) => set(k, e.target.value)} {...extra} />{hint && <p id={`p-${k}-h`} className="hint">{hint}</p>}</div>
   );
-  const area = (k: "short_description" | "description" | "package_contents" | "installation_info" | "road_use_note" | "warranty_info" | "shipping_info" | "seo_description", label: string, rows: number, hint?: string, max?: number) => (
+  const area = (k: "short_description" | "description" | "package_contents" | "installation_info" | "road_use_note" | "road_use_evidence" | "intended_use" | "noise_emission_info" | "certifications" | "authenticity_info" | "warranty_info" | "shipping_info" | "seo_description", label: string, rows: number, hint?: string, max?: number) => (
     <div><label className="label" htmlFor={`p-${k}`}>{label}{max && <span className="ml-2 font-normal text-silver">{(p[k] ?? "").length}/{max}</span>}</label><textarea id={`p-${k}`} rows={rows} maxLength={max} className="field" value={p[k]} aria-describedby={hint ? `p-${k}-h` : undefined} onChange={(e) => set(k, e.target.value)} />{hint && <p id={`p-${k}-h`} className="hint">{hint}</p>}</div>
   );
   const parent = categories.find((c) => c.id === p.category_id || c.children.some((s) => s.id === p.category_id));
@@ -107,8 +108,18 @@ export function ProductEditor({ initial, categories, brands, canUpload }: { init
                 <ul className="space-y-2">{p.specifications.map((s, i) => row(<div className="flex flex-wrap items-center gap-2 sm:flex-nowrap"><input aria-label={`Specification ${i + 1} name`} placeholder="Name, e.g. Outlet size" maxLength={80} className="field sm:!w-2/5" value={s.label} onChange={(e) => set("specifications", p.specifications.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} /><input aria-label={`Specification ${i + 1} value`} placeholder="Value" maxLength={500} className="field" value={s.value} onChange={(e) => set("specifications", p.specifications.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))} /><MoveButtons index={i} count={p.specifications.length} name={`specification ${i + 1}`} onMove={(to) => set("specifications", moved(p.specifications, i, to))} /><button type="button" className="btn btn-quiet size-10 min-h-10 !p-0" aria-label={`Remove specification ${i + 1}`} onClick={() => set("specifications", p.specifications.filter((_, j) => j !== i))}><Trash2 className="size-4" /></button></div>, i))}</ul>
                 <button type="button" className="btn btn-outline mt-2" onClick={() => set("specifications", [...p.specifications, { label: "", value: "" }])}><Plus className="size-4" aria-hidden="true" />Add Specification</button></div>
               {area("package_contents", "Package contents", 4)}{area("installation_info", "Installation instructions", 4)}
-              {area("road_use_note", "Road-use information", 2, "Legal or safety notes for performance parts. Only state what you have verified.")}
               {area("warranty_info", "Warranty", 2)}{area("shipping_info", "Shipping information", 2, "Leave blank to use the general shipping text from Settings.")}
+            </div>
+          </Panel>
+
+          <Panel title="Fitment and compliance" text="Leave anything blank to use the standard wording for this category. Only state what you can prove.">
+            <div className="space-y-4">
+              <div><label className="label" htmlFor="p-road">Road-use status</label><select id="p-road" className="field" value={p.road_use_status} onChange={(e) => set("road_use_status", e.target.value as EditorProduct["road_use_status"])}><option value="">Automatic, by category</option>{Object.entries(ROAD_USE).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select>{p.road_use_status && <p className="hint">{ROAD_USE[p.road_use_status].hint}</p>}</div>
+              {p.road_use_status === "approved" && area("road_use_evidence", "Proof of road-use approval", 2, "Write the authority, document number and date. Customers see this.")}
+              {area("road_use_note", "Extra road-use note", 2)}
+              {area("intended_use", "Intended use", 2)}{area("noise_emission_info", "Noise and emissions", 2, "For example the test report number and result.")}
+              {area("certifications", "Certifications", 2, "Only certificates you hold.")}{area("authenticity_info", "Authenticity", 2, "For branded products: what proves that it is genuine, such as a distributor invoice.")}
+              {input("country_of_origin", "Country of origin", undefined, { maxLength: 100 })}
             </div>
           </Panel>
 

@@ -20,7 +20,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx value={show}>
       {children}
-      <div aria-live="polite" className="fixed right-4 bottom-4 left-4 z-50 sm:left-auto sm:w-96">
+      <div aria-live="polite" className="fixed right-4 bottom-36 left-4 z-50 sm:bottom-20 sm:left-auto sm:w-96">
         {toast && (
           <div key={toast.key} role={toast.ok ? "status" : "alert"} className={`card flex items-start gap-3 border-l-4 p-4 text-sm text-white shadow-2xl ${toast.ok ? "border-l-in-stock" : "border-l-out-stock"}`}>
             {toast.ok ? <CircleCheck className="size-5 shrink-0 text-in-stock" aria-hidden="true" /> : <CircleAlert className="size-5 shrink-0 text-out-stock" aria-hidden="true" />}

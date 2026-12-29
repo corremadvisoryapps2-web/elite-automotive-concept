@@ -49,7 +49,7 @@
 /* Section spacing and headings */
 @utility section { @apply py-16 sm:py-24; }
 @utility h-section { @apply font-heading text-5xl leading-[0.92] font-bold uppercase sm:text-6xl; }
-@utility h-page { @apply font-heading text-6xl leading-[0.9] font-bold uppercase sm:text-7xl; }
+@utility h-page { @apply font-heading text-[clamp(3.25rem,18vw,3.75rem)] leading-[0.9] font-bold uppercase sm:text-7xl; }
 /* One line that visitors swipe sideways on phones, up to the edge of the screen */
 @utility swipe { @apply -mx-5 flex snap-x gap-2 overflow-x-auto px-5 [scrollbar-width:none]; scroll-padding-inline: 1.25rem; & > * { @apply shrink-0 snap-start; } }
 /* On computers a homepage section should fit below the menu in one screen, whatever the height of the screen.
@@ -115,6 +115,7 @@ dialog[open] { animation: rise 0.18s ease-out; }
 /* The page behind an open popup stays still. */
 html:has(dialog[open]) { overflow: hidden; }
 @keyframes tag-swing { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg); } }
+@keyframes flow { to { stroke-dashoffset: -22; } }
 @keyframes scan { from { top: -33%; } to { top: 100%; } }
 @keyframes fade { from { opacity: 0; } }
 

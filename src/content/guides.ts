@@ -10,8 +10,8 @@ export const GUIDES: Guide[] = [
   {
     slug: "what-is-a-valvetronic-exhaust", category: "valvetronic-exhaust-systems", published: "2026-12-28", updated: "2026-12-28",
     title: "What Is a Valvetronic Exhaust and How Does It Work?", seoTitle: "What Is a Valvetronic Exhaust? How It Works",
-    description: "A valvetronic exhaust has a remote-controlled valve that makes your car louder or quieter. How it works, what is in the box, and which cars it suits.",
-    answer: "A valvetronic exhaust is a muffler with a valve inside it that you open or close with a remote. With the valve open, exhaust gas takes a more direct path and the sound is fuller. With the valve closed, the gas goes through the silenced path and the car is quieter.",
+    description: "A valvetronic exhaust has a remote-controlled valve that changes the sound of your car. How it works, what is in the box, and which cars it suits.",
+    answer: "A valvetronic exhaust is a muffler with a valve inside it that you open or close with a remote. With the valve open, exhaust gas takes a more direct path and the sound is fuller. With the valve closed, the gas goes through the silenced path and the car is quieter. A closed valve does not make the exhaust road legal.",
     body: `## How the valve works
 
 The muffler has two ways out for the exhaust gas. One is silenced. The other is more direct, and a round metal flap opens or closes it.
@@ -57,7 +57,7 @@ It is a job for an exhaust professional. The muffler is welded or clamped into t
 Share your car's brand, model, year, fuel type and pipe diameter with our team. A photo from under the rear of the car helps the most.`,
     faqs: [
       ["Does a valvetronic exhaust increase power?", "Do not buy one only for power. Its purpose is to let you control the sound. Any change in performance depends on the engine and the rest of the exhaust, and we do not promise a figure."],
-      ["Can I drive with the valve closed all the time?", "Yes. With the valve closed, the car is quieter, and that is how many owners use it in the city and near homes."],
+      ["Can I drive with the valve closed all the time?", "The valve can stay closed for as long as you like, and the car is quieter that way. That is not an approval. The car must meet the noise, emission and vehicle rules in both positions, so ask your RTO before fitting."],
       ["Does it work on diesel cars?", "The supplier recommends most of our valvetronic exhausts for petrol and CNG cars. Ask our team before you order one for a diesel car."],
       ["Is there a warranty?", "Yes. We give a 1 year warranty on every valvetronic exhaust."],
     ],
@@ -103,7 +103,7 @@ Retail customers can use partial COD. You pay part of the amount in advance to c
   {
     slug: "are-modified-exhausts-legal-in-india", category: "valvetronic-exhaust-systems", published: "2026-12-28", updated: "2026-12-28",
     title: "Are Modified Car Exhausts Legal in India?", seoTitle: "Are Modified Car Exhausts Legal in India?",
-    description: "What Indian rules say about silencers, noise and vehicle changes, why a loud exhaust can lead to a challan, and how to lower your risk.",
+    description: "What Indian rules say about silencers, noise and vehicle changes, why a loud exhaust can lead to a challan, and what to check before you decide.",
     answer: "Indian law does not allow a car to be driven without a working silencer, and the car must stay within the noise limits that apply to it. A louder aftermarket exhaust can lead to a challan. A valve does not make an exhaust legal by itself, because the car must meet the rules whenever it is on the road.",
     body: `## What the rules cover
 
@@ -117,13 +117,13 @@ The limits have been amended more than once, so check the present text or ask yo
 
 A closed valve makes the car quieter, which is more considerate in cities, near hospitals and at night. It does not give the car any approval. The police can still look at the exhaust, and the rules apply with the valve open too.
 
-## How to lower your risk
+## Before you decide
 
-- Keep the valve closed on public roads, and open it only where a louder car is allowed, such as a track or a private event.
+- Ask your RTO whether the change is allowed for your car before you fit anything.
+- Use a louder setting only where it is allowed, such as a track day or a private event.
 - Never remove the catalytic converter. It cleans the exhaust gas, and the car also needs to pass its PUC test.
 - Keep your original exhaust, so you can fit it back.
 - Tell your insurer about the change. An undeclared modification can cause trouble with a claim.
-- Ask your RTO before fitting if you are not sure.
 
 ## Exhaust tips are different
 
@@ -169,7 +169,7 @@ A part made for your car follows its shape and usually needs less work. A univer
 
 ## Looking after ABS parts
 
-Most of these parts are made of ABS, a tough plastic. Wash them by hand, use a soft cloth and check the screws from time to time. If a front splitter hits a speed breaker, look for cracks before you drive fast again.`,
+Most of these parts are made of ABS, a tough plastic. Wash them by hand, use a soft cloth and check the screws from time to time. If a front splitter hits a speed breaker, look for cracks and loose screws before you drive again.`,
     faqs: [
       ["Will a front splitter touch speed breakers?", "It can. A splitter sits lower than the bumper, so check the ground clearance with your fitter and take high speed breakers slowly."],
       ["Do I need to drill holes?", "It depends on the part. Many universal parts use screws. Some, such as slim lip spoilers, use strong double-sided tape. Ask our team before you order."],

@@ -19,6 +19,8 @@ const productSchema = z.object({
   short_description: text(300, "Short description"), description: text(20000, "Detailed description"),
   material: text(200, "Material"), colour: text(200, "Colour"), finish: text(200, "Finish"), dimensions: text(500, "Dimensions"),
   package_contents: text(3000, "Package contents"), installation_info: text(5000, "Installation"), road_use_note: text(2000, "Road-use information"),
+  road_use_status: z.enum(["", "approved", "track_only", "not_verified"]), road_use_evidence: text(1000, "Road-use proof"), intended_use: text(500, "Intended use"), noise_emission_info: text(1000, "Noise and emissions"),
+  certifications: text(1000, "Certifications"), authenticity_info: text(1000, "Authenticity"), country_of_origin: text(100, "Country of origin"),
   warranty_info: text(2000, "Warranty"), shipping_info: text(2000, "Shipping"),
   stock_status: z.enum(["in_stock", "limited_stock", "out_of_stock"]), status: z.enum(["draft", "published", "archived"]),
   is_universal: z.boolean(), cod_available: z.boolean(), is_featured: z.boolean(), is_new_arrival: z.boolean(), show_price: z.boolean(),
@@ -35,6 +37,7 @@ export async function saveProduct(input: ProductInput) {
   return run(async () => {
     const { db } = await authorise("products");
     const p = productSchema.parse(input);
+    if (p.road_use_status === "approved" && p.road_use_evidence.length < 10) throw new ActionError("To use “Road-Use Approved”, write which document proves it: the authority, the document number and the date.");
     if (p.status === "published") {
       if (!p.category_id) throw new ActionError("Choose a category before publishing.");
       if (!p.short_description) throw new ActionError("Add a short description before publishing.");

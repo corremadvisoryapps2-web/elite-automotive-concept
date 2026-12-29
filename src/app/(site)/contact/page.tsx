@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Clock, Mail, MapPin } from "lucide-react";
+import { Clock, Mail, MapPin, MessageSquareWarning } from "lucide-react";
 import Link from "next/link";
 import { Breadcrumbs, PageIntro } from "@/components/site/breadcrumbs";
 import { ContactOptions } from "@/components/site/contact";
@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMeta({ title: "Contact Us", path: "/contac
 export default async function ContactPage() {
   const [s, sections] = await Promise.all([getSettings(), getSections("contact")]);
   const details = [
-    { icon: Mail, label: "Email", value: s.email, href: `mailto:${s.email}` }, { icon: MapPin, label: "Address", value: s.address, href: mapUrl(s) }, { icon: Clock, label: "Business hours", value: s.business_hours },
+    { icon: Mail, label: "Email", value: s.email, href: `mailto:${s.email}` }, { icon: MapPin, label: "Address", value: s.address, href: mapUrl(s) }, { icon: Clock, label: "Business hours", value: s.business_hours }, { icon: MessageSquareWarning, label: "Complaints", value: s.grievance_contact },
   ].filter((d) => d.value);
   return (
     <>

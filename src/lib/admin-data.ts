@@ -19,7 +19,7 @@ export async function editorProduct(db: Db, id: string): Promise<EditorProduct |
   if (!p) return null;
   return {
     id: p.id, name: p.name, sku: p.sku, slug: p.slug, category_id: p.category_id ?? "", short_description: p.short_description, description: p.description, material: p.material, colour: p.colour, finish: p.finish,
-    dimensions: p.dimensions, package_contents: p.package_contents, installation_info: p.installation_info, road_use_note: p.road_use_note, warranty_info: p.warranty_info, shipping_info: p.shipping_info,
+    dimensions: p.dimensions, package_contents: p.package_contents, installation_info: p.installation_info, road_use_note: p.road_use_note, road_use_status: p.road_use_status as EditorProduct["road_use_status"], road_use_evidence: p.road_use_evidence, intended_use: p.intended_use, noise_emission_info: p.noise_emission_info, certifications: p.certifications, authenticity_info: p.authenticity_info, country_of_origin: p.country_of_origin, warranty_info: p.warranty_info, shipping_info: p.shipping_info,
     stock_status: p.stock_status, status: p.status, is_universal: p.is_universal, cod_available: p.cod_available, is_featured: p.is_featured, is_new_arrival: p.is_new_arrival, price: p.price ?? "", sale_price: p.sale_price ?? "", show_price: p.show_price, seo_title: p.seo_title, seo_description: p.seo_description,
     specifications: p.specs.sort((a, b) => a.sort_order - b.sort_order).map(({ label, value }) => ({ label, value })),
     compatibility: p.compat.map((c) => ({ brand_id: c.brand_id, model_id: c.model_id ?? "", year_from: c.year_from ?? "", year_to: c.year_to ?? "", notes: c.notes })),

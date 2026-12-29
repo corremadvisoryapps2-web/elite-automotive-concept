@@ -5,7 +5,7 @@ export const CATEGORY_HELP: Record<string, { title: string; description: string;
   "exhaust-and-performance": {
     title: "Car Exhausts and Performance Parts in India", description: "Valvetronic exhausts, exhaust tips, valve kits and air filters. 1 year warranty on valvetronic exhausts. Ships across India, with partial COD.",
     body: "## Choose by what you want to change\n\n- **The sound, from a remote:** a [valvetronic exhaust](/category/valvetronic-exhaust-systems).\n- **The sound, with your present muffler:** a [remote-controlled valve kit](/category/remote-controlled-exhaust-valve-kits).\n- **Only the look:** a [single tip](/category/single-tip-exhausts) or [dual tip](/category/dual-tip-exhausts).\n- **The intake:** an [air filter or intake kit](/category/air-filters).",
-    faqs: [["Which exhaust can I make quiet at night?", "A valvetronic exhaust. Close the valve with the remote and the car is quieter."], ["Do you give a warranty?", "Yes, 1 year on every valvetronic exhaust."]], guides: ["what-is-a-valvetronic-exhaust", "valvetronic-exhaust-price-in-india", "are-modified-exhausts-legal-in-india"],
+    faqs: [["Which exhaust lets me change the sound?", "A valvetronic exhaust. The remote opens the valve for a fuller note or closes it for a quieter one. A closed valve does not make an exhaust road legal, so check the rules for your car."], ["Do you give a warranty?", "Yes, 1 year on every valvetronic exhaust."]], guides: ["what-is-a-valvetronic-exhaust", "valvetronic-exhaust-price-in-india", "are-modified-exhausts-legal-in-india"],
   },
   "valvetronic-exhaust-systems": {
     title: "Valvetronic Exhaust for Cars in India", description: "Remote-controlled valvetronic exhausts in single tip, dual tip and T shape. 2 remotes in the box, 1 year warranty, ships across India with partial COD.",
@@ -25,7 +25,7 @@ export const CATEGORY_HELP: Record<string, { title: string; description: string;
   "single-tip-exhausts": {
     title: "Single Exhaust Tips and Mufflers in India", description: "Single exhaust tips in carbon fibre, coloured forged carbon and burnt blue, plus a free flow muffler with DB killer. Ships across India.",
     body: "## Tip or muffler?\n\nA tip is the visible end piece and changes the look. A [free flow muffler](/products/hks-free-flow-muffler-db-killer) replaces the silencer and changes the sound. Check which one you need, and measure your pipe before you order.",
-    faqs: [["What is a DB killer?", "It is an insert that sits in the outlet and reduces the sound level. On our free flow muffler it can be removed."], ["How do I find the right tip size?", "Measure the outside width of your tailpipe on a cold exhaust and share it with our team."]], guides: ["how-to-choose-an-exhaust-tip", "are-modified-exhausts-legal-in-india"],
+    faqs: [["What is a DB killer?", "It is an insert that sits in the outlet and reduces the sound level. On our free flow muffler it can be removed, which makes the car louder. Keep it in place on public roads. It is not proof that the car meets the noise limit."], ["How do I find the right tip size?", "Measure the outside width of your tailpipe on a cold exhaust and share it with our team."]], guides: ["how-to-choose-an-exhaust-tip", "are-modified-exhausts-legal-in-india"],
   },
   "air-filters": {
     title: "Car Air Filters and Intake Kits in India", description: "Cone air filters, mushroom filters, carbon fibre intakes and complete intake kits for cars. Universal fit. Ships across India, with partial COD.",
