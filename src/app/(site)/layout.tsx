@@ -29,7 +29,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
     <ContactProvider siteUrl={SITE_URL} info={{ whatsapp: settings.whatsapp_number, instagram: settings.instagram_username, phone: settings.phone_number }}>
       <a href="#main" className="btn btn-primary fixed top-2 left-2 z-50 -translate-y-20 focus:translate-y-0">Skip to content</a>
       <Announcement items={announcement} />
-      <Header categories={nav} logo={logo} name={settings.company_name} finder={!!sections.finder} garage={builds.length > 0} />
+      <Header categories={nav} logo={logo} name={settings.company_name} garage={builds.length > 0} />
       <main id="main" className="min-h-[60vh]">{children}</main>
       <Footer settings={settings} categories={tree} logo={logo} garage={builds.length > 0} />
       {askReady() && <AskMcQueen />}

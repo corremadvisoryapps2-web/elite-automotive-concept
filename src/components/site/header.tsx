@@ -17,7 +17,7 @@ export function LogoImage({ logo, name, className }: { logo: Logo; name: string;
   return <img src={logo.src} width={logo.width} height={logo.height} alt={name} className={`w-auto ${logo.src.includes("logo-clear") ? "" : "logo"} ${className}`} />;
 }
 
-export function Header({ categories, logo, name, finder, garage }: { categories: NavCategory[]; logo: Logo; name: string; /** The homepage has the car finder. */ finder?: boolean; /** There is at least one customer car. */ garage?: boolean }) {
+export function Header({ categories, logo, name, garage }: { categories: NavCategory[]; logo: Logo; name: string; /** There is at least one customer car. */ garage?: boolean }) {
   const path = usePath();
   const [menu, setMenu] = useState(false);
   const [mega, setMega] = useState(false);
@@ -79,7 +79,6 @@ export function Header({ categories, logo, name, finder, garage }: { categories:
               </div>
             )}
           </div>
-          {finder && <Link href="/#find-your-fit" className="flex min-h-11 items-center border-b-2 border-transparent px-1 text-sm font-medium whitespace-nowrap text-white transition-colors hover:text-electric">Find Your Fit</Link>}
           {item("/collections", "Collections")}
           {item("/build-your-car", "Build Your Car")}
           <span className="hidden xl:contents">{garage ? item("/garage", "The Elite Garage") : item("/about", "About Us")}</span>
@@ -105,7 +104,7 @@ export function Header({ categories, logo, name, finder, garage }: { categories:
       {menu && (
         <nav id="mobile-menu" aria-label="Mobile" className="absolute inset-x-0 top-full h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-carbon bg-midnight lg:hidden">
           <div className="wrap flex flex-col pt-2 pb-24">
-            {[["/", "Home"], ["/products", "All Products"], ["/build-your-car", "Build Your Car"], ["/collections", "Collections"], ...(finder ? [["/#find-your-fit", "Find Your Fit"]] : [])].map(([h, l]) => <MobileLink key={h} href={h} label={l} active={active(h)} close={() => setMenu(false)} />)}
+            {[["/", "Home"], ["/products", "All Products"], ["/build-your-car", "Build Your Car"], ["/collections", "Collections"]].map(([h, l]) => <MobileLink key={h} href={h} label={l} active={active(h)} close={() => setMenu(false)} />)}
             {categories.map((c) => (
               <details key={c.slug} className="group border-b border-carbon">
                 <summary className="flex min-h-16 list-none items-center justify-between font-heading text-3xl font-bold text-white uppercase [&::-webkit-details-marker]:hidden">

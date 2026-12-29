@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ArrowRight, Gift } from "lucide-react";
 import Link from "next/link";
 import { Compare } from "@/components/home/compare";
-import { FindYourFit } from "@/components/home/find-your-fit";
+import { CarStart } from "@/components/home/car-start";
 import { Spotlight, type SpotlightProduct } from "@/components/home/spotlight";
 import { ExploreMachine, type MachinePart } from "@/components/machine/explore";
 import { PARTS } from "@/components/machine/parts";
@@ -183,7 +183,7 @@ export default async function HomePage() {
       {s.finder && vehicles.length > 0 && (
         <section id="find-your-fit" aria-labelledby="finder" className="paper border-t border-carbon -scroll-mt-6 lg:-scroll-mt-4">
           <div className="mx-auto max-w-[100rem] px-5 py-12 sm:px-8 lg:py-24">
-            <FindYourFit heading={s.finder.heading} vehicles={vehicles} label={s.finder.cta_label || "Show Parts"} categories={tree.map((c) => ({ name: c.name, slug: c.slug, children: c.children.map((x) => ({ name: x.name, slug: x.slug })) }))} />
+            <CarStart heading={s.finder.heading} vehicles={vehicles.filter((v) => v.models.length)} label={s.finder.cta_label || "Show My Car"} />
             {s.finder.body && <p className="mt-6 max-w-xl leading-relaxed whitespace-pre-line">{s.finder.body}</p>}
           </div>
         </section>

@@ -252,7 +252,7 @@ Send them to our team on WhatsApp with your car's brand, model, variant and year
 Open it before you go to the workshop. Take a video while you open it, check every piece, and hold the part against the car before any drilling or painting. If something is wrong, contact us as soon as you can. We exchange a product that is defective or wrong, as explained in our [Return and Refund Policy](/return-and-refund-policy).`,
     faqs: [
       ["Can I return a part that does not fit?", "We do not accept returns, except where the law requires it, so please confirm the fit with our team first. We exchange a product if it is defective or you received the wrong one."],
-      ["Where can I find parts for my car?", "Use Find Your Fit on our home page, or open the Shop by Car page. Both show parts made for your car."],
+      ["Where can I find parts for my car?", "Choose your car in Build Your Car. It shows the parts that are listed for it. The Shop by Car page lists them too."],
       ["Do you fit the parts?", "Installation depends on the product. Ask our team for guidance, and use an experienced workshop for exhausts, steering wheels and lamps."],
     ],
   },

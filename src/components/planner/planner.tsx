@@ -29,7 +29,9 @@ export function Planner({ vehicles, parts, siteUrl, gift, ai }: { vehicles: Vehi
   const search = useSearchParams(), mine = useMyCar();
   const [first] = useState(() => readPlan(search.toString(), vehicles, parts.map((p) => p.id)));
   const [car, setCar] = useState<Car | null>(first.car), [colour, setColour] = useState(first.colour), [picks, setPicks] = useState<string[]>(first.parts);
-  const [draft, setDraft] = useState({ brand: first.car?.brand ?? mine?.brand ?? "", model: first.car?.model ?? mine?.model ?? "", year: String(first.car?.year ?? mine?.year ?? ""), variant: first.car?.variant ?? mine?.variant ?? "" });
+  /** The homepage can send a brand without a model. */
+  const asked = vehicles.find((v) => v.slug === search.get("brand"))?.slug;
+  const [draft, setDraft] = useState({ brand: first.car?.brand ?? asked ?? mine?.brand ?? "", model: first.car?.model ?? (asked ? "" : mine?.model) ?? "", year: String(first.car?.year ?? mine?.year ?? ""), variant: first.car?.variant ?? mine?.variant ?? "" });
   const [open, setOpen] = useState<string | null>(null), [photos, setPhotos] = useState<PlannerPart | null>(null), [saved, setSaved] = useState<Saved[]>(readSaved), [said, setSaid] = useState(""), [picture, setPicture] = useState<string | null>(null);
   const panel = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null);
 
@@ -92,7 +94,7 @@ export function Planner({ vehicles, parts, siteUrl, gift, ai }: { vehicles: Vehi
               </div>
               {swatches}
               <button disabled={!draft.model} className="btn btn-primary min-h-14 w-full text-lg">{ai ? "Show My Car" : "Choose Parts"}<ArrowRight className="size-5" aria-hidden="true" /></button>
-              <p className="text-sm">Car not in the list? <ContactButton className="font-semibold text-electric underline underline-offset-4">Ask our team</ContactButton></p>
+              <p className="text-sm">Car not in the list? <ContactButton className="font-semibold text-electric underline underline-offset-4">Ask our team</ContactButton>, or see <Link href="/products?fit=universal" className="font-semibold text-electric underline underline-offset-4">universal fit items</Link>.</p>
               {saved.length > 0 && <div className="border-t border-carbon pt-5"><h3 className="font-heading text-xl font-bold">Your saved builds</h3><ul className="mt-2 divide-y divide-carbon">{saved.map((s) => <li key={s.query} className="flex items-center gap-2"><button type="button" onClick={() => load(s)} className="flex min-h-12 flex-1 items-center justify-between gap-3 text-left text-white hover:text-electric"><span>{s.name}</span><span className="text-sm text-silver">{s.parts} {s.parts === 1 ? "part" : "parts"}</span></button><button type="button" aria-label={`Delete the saved ${s.name} build`} onClick={() => store(saved.filter((x) => x.query !== s.query))} className="btn btn-quiet size-11 !p-0"><Trash2 className="size-4" /></button></li>)}</ul></div>}
             </form>
           ) : (
@@ -104,6 +106,7 @@ export function Planner({ vehicles, parts, siteUrl, gift, ai }: { vehicles: Vehi
                     <li key={g.key}><button type="button" onClick={() => show(g.key)} className="group flex min-h-12 w-full items-center gap-3 py-1.5 text-left"><span className="min-w-0 flex-1"><span className="block font-heading text-xl leading-tight font-semibold text-white group-hover:text-electric">{g.name}</span>{on.length > 0 && <span className="block truncate text-sm">{on.map((p) => p.name).join(", ")}</span>}</span>{on.length > 0 ? <Check className="size-5 shrink-0 text-electric" aria-label="Chosen" /> : <span className="text-sm">{g.parts.length}</span>}<ChevronRight className="size-5 shrink-0" aria-hidden="true" /></button></li>); })}</ul>
                   <div className="mt-5">{swatches}</div>
                   <p className="mt-5 text-sm leading-relaxed">Looking for alloy wheels or another part? Add it in the note when you ask for your quotation, or <ContactButton className="font-semibold text-electric underline underline-offset-4">ask our team</ContactButton>.</p>
+                  <p className="mt-3 text-sm"><Link href={`/products?${new URLSearchParams({ brand: car.brand, model: car.model, ...(car.year && { year: String(car.year) }) })}`} className="inline-flex min-h-11 items-center font-semibold text-electric underline underline-offset-4">See all parts for this car as a list</Link></p>
                 </div>
               ) : (
                 <div className="pt-3"><button type="button" onClick={() => show(null)} className="-ml-1 inline-flex min-h-11 items-center gap-2 font-semibold text-electric"><ArrowLeft className="size-5" aria-hidden="true" />All parts</button>

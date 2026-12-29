@@ -136,7 +136,7 @@ html:has(dialog[open]) { overflow: hidden; }
   }
 }
 
-/* The big words of Find Your Fit are select boxes. Their lists use normal text, not the size of the words. */
+/* The big words of the car sentence on the homepage are select boxes. Their lists use normal text, not the size of the words. */
 .pick { appearance: none; }
 .pick :is(option, optgroup) { background: #fff; color: #050505; font: 500 1rem/1.5 var(--font-sans); text-transform: none; }
 .pick optgroup { font-weight: 700; }

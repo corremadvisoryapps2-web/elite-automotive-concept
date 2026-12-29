@@ -132,7 +132,7 @@ const responsive = async () => {
     const cdp = await p.context().newCDPSession(p), touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] }); await p.waitForTimeout(500);
     await touch("touchStart", 300); for (const x of [240, 180, 120]) await touch("touchMove", x); await p.waitForTimeout(200); /* no flick: browsers ignore a tap while one glides */ await touch("touchEnd"); await p.getByText("2 / 3").waitFor(); eq(await p.locator("dialog[open]").count(), 0); await p.waitForTimeout(700); await photo.tap(); await p.getByRole("dialog", { name: "Photo viewer" }).waitFor();
     for (const u of ["/", "/products", "/contact"]) { await p.goto(BASE + u); const small = await p.locator("main select, main input:not([type=range], [type=radio], [type=checkbox]), main textarea").evaluateAll((l) => l.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.name || e.id)); eq(small.length, 0); }
-    const side = await page({ ...phone, viewport: { width: 750, height: 342 } }); await side.goto(BASE); for (const name of ["Explore the Collection", "Find Your Fit"]) { const b = await side.locator("section[aria-label=Highlights] [inert='false'], section[aria-label=Highlights]").first().getByRole("link", { name }).first().boundingBox(); ok(b.y + b.height <= 342, `${name} is below the screen`); }
+    const side = await page({ ...phone, viewport: { width: 750, height: 342 } }); await side.goto(BASE); for (const name of ["Explore the Collection", "Build Your Car"]) { const b = await side.locator("section[aria-label=Highlights] [inert='false'], section[aria-label=Highlights]").first().getByRole("link", { name }).first().boundingBox(); ok(b.y + b.height <= 342, `${name} is below the screen`); }
   });
   await check("Phone menu opens and navigates", async () => { const p = await page({ ...devices["iPhone 13"], defaultBrowserType: undefined }); await p.goto(BASE); await p.getByLabel("Open menu").click(); await p.locator("#mobile-menu").getByRole("link", { name: "New Arrivals" }).click(); await p.waitForURL("**/new-arrivals"); });
   await check("Instagram is easy to reach: at the top of every page and in its own homepage section", async () => {
@@ -339,13 +339,19 @@ const showroom = async () => {
       for (const tab of await box.getByRole("group", { name: "Spotlight products" }).getByRole("button").all()) { await tab.click(); ok((await box.boundingBox()).height <= height - 76, `${await tab.innerText()} is too tall at ${width}`); }
     }
   });
-  await check("Find Your Fit offers cars sold in India, luxury cars and universal fit items", async () => {
-    const p = await page({ viewport: { width: 390, height: 844 } }); await p.goto(BASE); const f = p.locator("#find-your-fit"), brand = f.getByLabel("Car brand"), show = () => f.getByRole("button", { name: "Show Parts" }).click();
-    for (const [group, names] of [["Cars", ["Hyundai", "Tata", "Kia", "Mahindra"]], ["Luxury and performance cars", ["Mercedes-Benz", "Porsche", "Audi", "Rolls-Royce"]]]) { const list = await brand.locator(`optgroup[label="${group}"] option`).allTextContents(); ok(names.every((n) => list.includes(n)), `${group}: ${list}`); }
-    await brand.selectOption({ label: "Hyundai" }); await f.getByLabel("Car model").selectOption({ label: "Creta" }); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-    await show(); await p.waitForURL(/brand=hyundai&model=creta/); await p.getByText("made only for Hyundai Creta").waitFor(); ok(await p.locator("article").count() > 5); eq(await p.locator("article").filter({ hasNotText: "Universal fit" }).count(), 0);
-    await p.getByRole("button", { name: "Ask About My Car" }).click(); await p.locator("dialog[open]").waitFor();
-    await p.goto(BASE); await brand.selectOption({ label: "Universal fit items" }); await f.getByLabel("Product category").selectOption({ label: "Splitters" }); await show(); await p.waitForURL(/fit=universal.*sub=splitters/); await p.locator("article").getByText("Universal fit").first().waitFor();
+  await check("Homepage car chooser offers cars sold in India and luxury cars, and opens Build Your Car with the chosen car", async () => {
+    for (const width of [1280, 360]) {
+      const p = await page({ viewport: { width, height: 844 } }); await p.goto(BASE); const f = p.locator("#find-your-fit"), brand = f.getByLabel("Car brand"), next = f.getByRole("button", { name: "Show My Car" }); eq(await f.getByLabel("Car model").count(), 0);
+      for (const [group, names] of [["Cars", ["Hyundai", "Tata", "Kia", "Mahindra"]], ["Luxury and performance cars", ["Mercedes-Benz", "Porsche", "Audi", "Rolls-Royce"]]]) { const list = await brand.locator(`optgroup[label="${group}"] option`).allTextContents(); ok(names.every((n) => list.includes(n)), `${group}: ${list}`); }
+      await brand.selectOption({ label: "Hyundai" }); await f.getByLabel("Car model").selectOption({ label: "Creta" }); await brand.selectOption({ label: "Volkswagen" }); eq(await f.getByLabel("Car model").inputValue(), "");
+      await f.getByLabel("Car model").selectOption({ label: "Polo" }); await f.getByLabel("Year").selectOption("2018"); await f.getByLabel("Car colour").selectOption({ label: "Red" }); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+      await next.click(); await p.waitForURL(/build-your-car\?/); await p.getByText("Volkswagen Polo 2018").first().waitFor(); await p.getByRole("heading", { name: "2. Your parts" }).waitFor(); ok(await p.getByRole("radio", { name: "Red" }).isChecked());
+      await p.getByRole("link", { name: "See all parts for this car as a list" }).click(); await p.waitForURL(/products\?brand=volkswagen&model=polo&year=2018/); await p.locator("article").first().waitFor();
+      await p.goto(BASE); await brand.selectOption({ label: "Kia" }); await next.click(); await p.waitForURL(/build-your-car\?brand=kia/); eq(await p.locator("#plan-brand").inputValue(), "kia"); eq(await p.locator("#plan-model").inputValue(), "");
+      await p.goto(BASE); await f.getByRole("link", { name: "Universal Fit Items" }).click(); await p.waitForURL(/fit=universal/); await p.locator("article").getByText("Universal fit").first().waitFor();
+      await p.goto(BASE); await f.getByRole("button", { name: "My car is not listed" }).click(); await p.locator("dialog[open]").waitFor(); eq(await p.getByRole("link", { name: "Find Your Fit" }).count(), 0); await p.context().close();
+    }
+    const p = await page(); await p.goto(`${BASE}/products?brand=hyundai&model=creta`); await p.getByText("made only for Hyundai Creta").waitFor(); eq(await p.locator("article").filter({ hasNotText: "Universal fit" }).count(), 0); await p.getByRole("button", { name: "Ask About My Car" }).click(); await p.locator("dialog[open]").waitFor();
     await p.goto(`${BASE}/products?brand=volkswagen`); await p.getByText("Parts made for your car come first").waitFor();
   });
   await check("Customers can search their car on the homepage and in the filters", async () => {
@@ -361,7 +367,7 @@ const showroom = async () => {
       await side.click(); await p.getByRole("option", { name: "Volkswagen Polo", exact: true }).click(); await p.waitForURL(/brand=volkswagen&model=polo/);
     }
   });
-  await check("Find Your Fit opens a neat list that stays on the screen and works with the keyboard", async () => {
+  await check("Homepage car chooser opens a neat list that stays on the screen and works with the keyboard", async () => {
     const p = await page({ viewport: { width: 1366, height: 650 } }); await p.goto(`${BASE}/#find-your-fit`); const brand = p.locator("#find-your-fit").getByLabel("Car brand"); await p.waitForTimeout(600);
     const [black, blue] = await p.locator("#find-your-fit form").evaluate((f) => { const s = f.querySelector("select").parentElement; return [s.previousElementSibling, s].map((e) => e.getBoundingClientRect().top); }); ok(Math.abs(black - blue) < 14, `the words are not on one line: ${black} and ${blue}`);
     await brand.click(); const size = await brand.evaluate((s) => { const o = s.options[2], r = o.getBoundingClientRect(); return { font: parseFloat(getComputedStyle(o).fontSize), height: r.height, right: r.right, columns: new Set([...s.options].slice(2, 14).map((x) => Math.round(x.getBoundingClientRect().left))).size }; });
@@ -369,21 +375,11 @@ const showroom = async () => {
     await p.keyboard.type("Hyu"); await p.keyboard.press("Enter"); eq(await brand.inputValue(), "hyundai"); await p.locator("#find-your-fit").getByLabel("Car model").waitFor();
     const phone = await page({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await phone.goto(BASE); ok(await phone.locator("#find-your-fit").getByLabel("Car brand").evaluate((s) => getComputedStyle(s).appearance !== "base-select" && parseFloat(getComputedStyle(s.options[1]).fontSize) === 16));
   });
-  await check("Find Your Fit sits right below the valvetronic warranty, and the menu link lands on it", async () => {
+  await check("Homepage car chooser sits right below the valvetronic warranty, and its old link still works", async () => {
     for (const width of [390, 1366]) {
       const p = await page({ viewport: { width, height: 844 } }); await p.goto(`${BASE}/#find-your-fit`); await p.waitForTimeout(500);
       const [gap, top, bar] = await p.evaluate(() => { const y = (s) => document.querySelector(s).getBoundingClientRect(); return [y("#find-your-fit").top - y("[aria-labelledby=valvetronic]").bottom, y("#find-your-fit").top, y("header").bottom]; });
       ok(Math.abs(gap) < 2, `gap of ${gap}px`); ok(Math.abs(top - bar) < 6, `starts at ${top}, header ends at ${bar}`);
-    }
-  });
-  await check("Find Your Fit: brand, model, year and category lead to the matching products", async () => {
-    for (const width of [1280, 360]) {
-      const p = await page({ viewport: { width, height: 800 } }); await p.goto(BASE); const f = p.locator("#find-your-fit"); eq(await f.getByLabel("Car model").count(), 0);
-      await f.getByLabel("Car brand").selectOption({ label: "Maruti Suzuki" }); await f.getByLabel("Car model").selectOption({ index: 1 }); const model = await f.getByLabel("Car model").inputValue(); await f.getByLabel("Year").selectOption({ index: 1 }); await f.getByLabel("Product category").selectOption({ label: "Spoilers" });
-      await f.getByText("Contact our team to confirm compatibility with your vehicle.").waitFor(); eq(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-      await f.getByRole("button", { name: "Show Parts" }).click(); await p.waitForURL(/\/products\?/); const q = new URL(p.url()).searchParams; eq([q.get("brand"), q.get("model"), q.get("sub")].join(), `maruti-suzuki,${model},spoilers`); ok(/^20\d\d$/.test(q.get("year"))); await p.locator("article").first().waitFor();
-      await p.goto(BASE); await p.locator("#find-your-fit").getByLabel("Car brand").selectOption({ label: "Maruti Suzuki" }); await p.locator("#find-your-fit").getByLabel("Car brand").selectOption({ label: "Lamborghini" }); eq(await p.locator("#find-your-fit").getByLabel("Car model").inputValue(), ""); await p.locator("#find-your-fit").getByRole("button", { name: "Universal Fit Items" }).click(); await p.waitForURL(/fit=universal/);
-      await p.goto(BASE); await p.locator("#find-your-fit").getByRole("button", { name: "My car is not listed" }).click(); await p.locator("dialog[open]").waitFor();
     }
   });
   await check("Explore the Machine works with pictures: every part opens real products, and enquiries name the product", async () => {
@@ -481,7 +477,7 @@ const studioFlow = async () => {
     eq(await send({ ...good, parts: [kit] }), 400); eq(await send({ ...good, parts: [spoiler] }), 400); eq(await send({ ...good, parts: Array(9).fill(kit) }), 400); eq(asked.length, before);
   });
   if (AI.endsWith("-test")) await check("Customers see the concept car while the AI pictures are only being tested", async () => {
-    const q = await page(); await q.goto(`${BASE}/build-your-car`); ok(await q.getByRole("button", { name: "Choose Parts" }).isVisible()); ok(await q.getByRole("button", { name: "Turn it in 3D" }).isVisible()); await q.context().close();
+    const q = await page(); await q.goto(`${BASE}/build-your-car`); await q.getByRole("button", { name: "Choose Parts" }).waitFor(); await q.getByRole("button", { name: "Turn it in 3D" }).waitFor(); await q.context().close();
   });
   await clear(); google.close();
 };
