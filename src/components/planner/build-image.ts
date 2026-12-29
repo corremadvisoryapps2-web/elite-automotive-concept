@@ -35,7 +35,7 @@ export async function buildImage(plan: Plan, items: Item[], siteUrl: string): Pr
     g.textAlign = "right"; write(priceText(i), W - M, y + 50, `600 30px ${H}`, "#ffffff", 280, 34, 1); g.textAlign = "left"; y += ROW;
   });
   g.fillStyle = "#00b4e6"; g.fillRect(M, y, W - 2 * M, 4);
-  y = write(cost.total > 0 ? `${cost.from ? "Estimate from " : "Estimate "}${formatPrice(cost.total)}` : "To be quoted", M, y + 80, `700 64px ${H}`, "#ffffff", W - 2 * M, 60, 1);
+  y = write(cost.total > 0 ? `${cost.from || cost.toQuote || cost.fittingToQuote ? "Estimate from " : "Estimate "}${formatPrice(cost.total)}` : "To be quoted", M, y + 80, `700 64px ${H}`, "#ffffff", W - 2 * M, 60, 1);
   y = write(`${cost.toQuote ? `${cost.toQuote} ${cost.toQuote === 1 ? "part is" : "parts are"} priced on request. ` : ""}This is an estimate, not a quotation. Shipping is not included. Fit and road-use rules must be confirmed before you order.`, M, y - 6, `400 24px ${T}`, "#c0c7ce", W - 2 * M, 34);
   y = write(siteUrl.replace(/^https?:\/\//, ""), M, y + 24, `600 30px ${T}`, "#00b4e6", W - 2 * M, 40, 1);
   // Cuts off the space that was not needed.

@@ -113,7 +113,7 @@ export function Planner({ vehicles, parts, siteUrl, gift }: { vehicles: VehicleO
                     </li>); })}</ul>
                 </div>
               )}
-              {items.length > 0 && <button type="button" onClick={toBuild} className="btn btn-primary mt-6 hidden min-h-14 w-full justify-between text-lg lg:flex lg:sticky lg:bottom-6"><span>{items.length} {items.length === 1 ? "part" : "parts"}{cost.total > 0 && `, from ${formatPrice(cost.total)}`}</span><span className="flex items-center gap-2">See My Build<ArrowRight className="size-5" aria-hidden="true" /></span></button>}
+              {items.length > 0 && <button type="button" onClick={toBuild} className="btn btn-primary mt-6 hidden min-h-14 w-full justify-between text-lg lg:flex lg:sticky lg:bottom-24"><span>{items.length} {items.length === 1 ? "part" : "parts"}{cost.total > 0 && `, from ${formatPrice(cost.total)}`}</span><span className="flex items-center gap-2">See My Build<ArrowRight className="size-5" aria-hidden="true" /></span></button>}
             </>
           )}
           <p role="status" className="mt-4 text-sm text-white empty:hidden">{said}</p>
