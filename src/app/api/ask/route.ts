@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { answer, askReady, Busy } from "@/lib/ai-text";
-import { knowledge, RULES, tidy, unknownAmounts } from "@/lib/ask";
+import { knowledge, language, RULES, tidy, unknownAmounts } from "@/lib/ask";
 import { formatPhone } from "@/lib/contact";
 import { getAskProducts, getFaqs, getPolicy, getSettings } from "@/lib/data";
 import { rateLimit, visitorHash } from "@/lib/request";
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
         ...(s.address ? [`Address: ${s.address.replace(/\s*\n\s*/g, " ")}`] : []), ...(s.business_hours ? [`Hours: ${s.business_hours}`] : []), ...(s.phone_number ? [`Phone: ${formatPhone(s.phone_number)}`] : []), ...(s.email ? [`Email: ${s.email}`] : []),
       ],
     });
-    const made = await answer(`${RULES}\n\nINFORMATION\n${facts}`, turns);
+    const made = await answer(`${RULES}\n\nINFORMATION\n${facts}\n\nLANGUAGE OF YOUR ANSWER: ${language(asked)}.`, turns);
     const cards = [...new Set(made.products)].map((slug) => products.find((p) => p.card.slug === slug)?.card).filter((c) => !!c).slice(0, 3);
     // A wrong price is the most expensive mistake it could make, so an amount we never wrote is not shown.
     if (unknownAmounts(made.answer, `${facts}\n${asked.join("\n")}`).length) return Response.json({ answer: "I do not want to give you a wrong amount. Our team will confirm the exact price for you.", products: cards, contact: true });

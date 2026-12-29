@@ -3,7 +3,8 @@ import { z } from "zod";
 import { SCHEMA, type Turn } from "./ask";
 import { cleanKey } from "./secret";
 
-const MODEL = "gemini-3.5-flash-lite";
+/** The second one steps in when the first is overloaded. */
+const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 /** Google's limit for this key is reached, or the service is overloaded. */
 export class Busy extends Error {}
 /** The button is shown only when the private setting exists. */
@@ -11,10 +12,17 @@ export const askReady = () => !!process.env.GEMINI_API_KEY?.trim();
 
 const reply = z.object({ answer: z.string().trim().min(1), products: z.array(z.string()).catch([]), contact: z.boolean().catch(false) });
 
-/** Asks Google's Gemini for one answer, in the shape the website expects. */
+/** Asks for one answer, and tries the second model when the first is busy or answers in the wrong shape. */
 export async function answer(system: string, turns: Turn[]) {
-  const res = await fetch(`${process.env.GEMINI_URL || "https://generativelanguage.googleapis.com"}/v1beta/models/${MODEL}:generateContent`, {
-    method: "POST", cache: "no-store", signal: AbortSignal.timeout(25_000),
+  try { return await ask(MODELS[0], system, turns); } catch (first) {
+    try { return await ask(MODELS[1], system, turns); } catch (second) { throw second instanceof Busy ? second : first; }
+  }
+}
+
+/** Asks Google's Gemini for one answer, in the shape the website expects. */
+async function ask(model: string, system: string, turns: Turn[]) {
+  const res = await fetch(`${process.env.GEMINI_URL || "https://generativelanguage.googleapis.com"}/v1beta/models/${model}:generateContent`, {
+    method: "POST", cache: "no-store", signal: AbortSignal.timeout(12_000),
     headers: { "Content-Type": "application/json", "x-goog-api-key": cleanKey("GEMINI_API_KEY", process.env.GEMINI_API_KEY) },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
