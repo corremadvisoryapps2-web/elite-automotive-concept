@@ -145,7 +145,7 @@ export default async function HomePage() {
         <section aria-labelledby="collections" className="fit-y py-14 lg:flex lg:h-(--free) lg:flex-col">
           <div className="mx-auto flex w-full max-w-[100rem] flex-1 flex-col px-5 sm:px-8 lg:min-h-0">
             <div className="mb-10 flex flex-col gap-4 lg:mb-6 lg:flex-row lg:items-end lg:justify-between"><div><h2 id="collections" className="h-display lg:!text-[clamp(3rem,min(5.6vw,10svh),6rem)]">{s.collections.heading}</h2>{s.collections.body && <p className="mt-4 max-w-xl text-lg leading-relaxed whitespace-pre-line lg:mt-2">{s.collections.body}</p>}</div><SmartLink href={s.collections.cta_href} label={s.collections.cta_label} className="inline-flex min-h-11 items-center self-start font-semibold text-white underline decoration-2 underline-offset-8 hover:text-electric lg:self-auto" /></div>
-            <CollectionIndex list={collections} swipe />
+            <CollectionIndex list={collections} />
           </div>
         </section>
       )}

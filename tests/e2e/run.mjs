@@ -164,12 +164,12 @@ const responsive = async () => {
 };
 const access = async () => {
   await check("Every admin page sends strangers to the login page", async () => {
-    for (const u of ["", "/products", "/products/new", "/products/prices", "/products/missing", "/garage", "/collections", "/enquiries", `/products/${first.id}`, "/reviews", "/media", "/categories", "/vehicles", "/homepage", "/pages", "/settings", "/users", "/activity"]) { const r = await fetch(`${BASE}/admin${u}`, { redirect: "manual" }); const t = await r.text(); ok((r.headers.get("location") ?? "").includes("/admin/login") || t.includes("/admin/login"), u); ok(!t.includes("EAC-0"), `${u} leaks data`); }
+    for (const u of ["", "/products", "/products/new", "/products/prices", "/products/missing", "/garage", "/collections", "/enquiries", `/products/${first.id}`, "/reviews", "/media", "/categories", "/vehicles", "/homepage", "/pages", "/settings", "/users", "/car-pictures", "/activity"]) { const r = await fetch(`${BASE}/admin${u}`, { redirect: "manual" }); const t = await r.text(); ok((r.headers.get("location") ?? "").includes("/admin/login") || t.includes("/admin/login"), u); ok(!t.includes("EAC-0"), `${u} leaks data`); }
   });
   await check("Wrong password is refused, and repeated guesses are locked out", async () => { const p = await page(); const email = await user("Locked", "catalogue_manager"); for (let i = 0; i < 6; i++) { await signIn(p, email, "wrong-password1"); await p.locator("form [role=alert]").waitFor(); } ok(/Too many attempts/.test(await p.locator("form [role=alert]").innerText())); });
   await check("Limited staff see only their own areas", async () => {
     const p = await admin(await user("Stocker", "catalogue_manager", ["stock"])); eq(await p.locator("#admin-nav nav").getByRole("link", { name: "Settings" }).count(), 0);
-    for (const u of ["settings", "users", "reviews", "media", "products/new", "enquiries", "collections", "products/missing"]) { await p.goto(`${BASE}/admin/${u}`); await p.waitForURL("**/admin?denied=1"); }
+    for (const u of ["settings", "users", "reviews", "media", "products/new", "enquiries", "collections", "products/missing", "car-pictures"]) { await p.goto(`${BASE}/admin/${u}`); await p.waitForURL("**/admin?denied=1"); }
     await p.goto(`${BASE}/admin/products?q=EAC-01014`); eq(await p.getByRole("button", { name: /Delete/ }).count(), 0); await p.getByLabel(/Stock status of/).selectOption("limited_stock"); await toast(p, /./);
     eq((await db.from("products").select("stock_status").eq("sku", "EAC-01014").single()).data.stock_status, "limited_stock");
   });
@@ -450,7 +450,7 @@ const studioFlow = async () => {
   }).listen(4600, "127.0.0.1");
   const store = db.storage.from("media");
   const clear = async () => { for (const d of (await store.list("cars", { limit: 1000 })).data ?? []) { const files = d.id ? [`cars/${d.name}`] : ((await store.list(`cars/${d.name}`, { limit: 1000 })).data ?? []).map((f) => `cars/${d.name}/${f.name}`); if (files.length) await store.remove(files); } };
-  await clear();
+  await clear(); const { data: limits } = await db.from("studio_settings").select("daily_limit, visitor_limit").single(); await db.from("studio_settings").update({ daily_limit: 100, visitor_limit: 100 }).eq("id", 1).throwOnError();
   const choose = async (q, brand, model, year) => { await q.locator("#plan-brand").selectOption(brand); await q.locator("#plan-model").selectOption(model); await q.locator("#plan-year").selectOption(year); await q.getByRole("radio", { name: "Blue" }).check({ force: true }); await q.getByRole("button", { name: "Show My Car" }).click(); };
   const see = async (q, type) => { await q.getByLabel("Type of part").selectOption(type); await q.getByRole("button", { name: /^See on My Car: / }).first().click(); };
   await check("AI car: the car, year and colour the visitor chose, with their parts, and every picture is paid only once", async () => {
@@ -480,7 +480,17 @@ const studioFlow = async () => {
   if (AI.endsWith("-test")) await check("Customers see the concept car while the AI pictures are only being tested", async () => {
     const q = await page(); await q.goto(`${BASE}/build-your-car`); await q.getByRole("button", { name: "Choose Parts" }).waitFor(); await q.getByRole("button", { name: "Turn it in 3D" }).waitFor(); await q.context().close();
   });
-  await clear(); google.close();
+  await check("Super Admin sets the daily limit of AI pictures, and it works at once", async () => {
+    const send = (model) => fetch(`${BASE}/api/car-studio`, { method: "POST", headers: { origin: BASE }, body: JSON.stringify({ brand: "hyundai", model, colour: "red", angle: "front" }) }), a = await admin(owner); await db.from("rate_limits").delete().like("key", "car-studio:%");
+    const set = async (n, one = "50") => { await a.goto(`${BASE}/admin`); await a.locator("#admin-nav nav").getByRole("link", { name: "AI car pictures" }).click(); await a.getByLabel("All customers together").fill(n); await a.getByLabel("One customer").fill(one); await a.getByRole("button", { name: "Save Limit" }).click(); };
+    await set("2"); await toast(a, /At most 2 new pictures/); eq((await send("creta")).status, 200); eq((await send("i20")).status, 200); for (let i = 0; i < 4; i++) eq((await send("venue")).status, 429); eq((await send("creta")).status, 200); await a.reload(); await a.getByText("2 of 2").waitFor();
+    await set("3"); await toast(a, /At most 3 new pictures/); eq((await send("venue")).status, 200); eq((await send("verna")).status, 429);
+    await a.getByRole("button", { name: "Stop" }).click(); await a.getByRole("button", { name: "Save Limit" }).click(); await toast(a, /No new pictures/); const off = await send("verna"); eq(off.status, 429); ok((await off.json()).message.includes("switched off")); eq((await send("creta")).status, 200);
+    await a.setViewportSize({ width: 360, height: 740 }); eq(await a.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    const stranger = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } }); { ok((await stranger.from("studio_settings").select("*")).error, "visitors can read the limit"); ok((await stranger.from("studio_settings").update({ daily_limit: 500 }).eq("id", 1).select()).error, "visitors can change the limit"); }
+    eq((await db.from("studio_settings").select("daily_limit").single()).data.daily_limit, 0); await a.context().close();
+  });
+  await db.from("studio_settings").update(limits).eq("id", 1); await db.from("rate_limits").delete().like("key", "car-studio:%"); await clear(); google.close();
 };
 
 const askFlow = async () => {

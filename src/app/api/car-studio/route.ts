@@ -8,12 +8,10 @@ import { SITE_URL } from "@/lib/env";
 import { fileUrl, imageUrl } from "@/lib/media";
 import { rateLimit, visitorHash } from "@/lib/request";
 import { publicDb } from "@/lib/supabase/public";
+import { DAY, EVERYONE, studioLimits } from "@/lib/studio-limit";
 import { serviceDb } from "@/lib/supabase/service";
 
 export const maxDuration = 200;
-const DAY = 86_400;
-/** New pictures a day. Pictures that exist already are free and do not count. The second number keeps the bill small. */
-const PER_VISITOR = 12, PER_DAY = Number(process.env.CAR_STUDIO_DAILY_LIMIT) || 60;
 
 const input = z.object({
   brand: z.string().max(80), model: z.string().max(80), year: z.number().int().min(1950).max(new Date().getFullYear() + 1).optional(),
@@ -51,8 +49,11 @@ export async function POST(request: Request) {
     const keep = async (name: string, make: () => Promise<Buffer>) => {
       const path = `${folder}/${name}.webp`, old = await kept(name);
       if (old) return { path, picture: old };
-      if (!(await rateLimit(`car-studio:${await visitorHash()}`, PER_VISITOR, DAY))) throw new Limit("You have made all your new pictures for today. Please come back tomorrow, or talk to our team.");
-      if (!(await rateLimit("car-studio:everyone", PER_DAY, DAY))) throw new Limit("All new pictures for today are used. Please come back tomorrow, or talk to our team.");
+      // Pictures that exist already are free and do not count.
+      const limit = await studioLimits();
+      if (!limit.daily) throw new Limit("New pictures are switched off right now. Please talk to our team.");
+      if (!(await rateLimit(`car-studio:${await visitorHash()}`, limit.visitor, DAY))) throw new Limit("You have made all your new pictures for today. Please come back tomorrow, or talk to our team.");
+      if (!(await rateLimit(EVERYONE, limit.daily, DAY))) throw new Limit("All new pictures for today are used. Please come back tomorrow, or talk to our team.");
       const picture = await sharp(await make()).resize({ width: 1536, withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
       const { error } = await store.upload(path, picture, { contentType: "image/webp", cacheControl: "31536000", upsert: true });
       if (error) throw new Error(`The picture was not kept: ${error.message}`);

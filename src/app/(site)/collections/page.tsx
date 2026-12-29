@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
-import { CollectionIndex } from "@/components/site/collection-index";
+import { CollectionCards } from "@/components/site/collection-cards";
 import { getCollections } from "@/lib/data";
 import { imageUrl } from "@/lib/media";
 import { pageMeta } from "@/lib/seo";
@@ -14,7 +14,7 @@ export default async function CollectionsPage() {
   const list = await getCollections();
   return (
     <><Breadcrumbs wide trail={[{ name: "Collections", href: "/collections" }]} />
-      <div className="mx-auto flex max-w-[100rem] flex-col px-5 pt-6 pb-20 sm:px-8 lg:min-h-[max(40rem,calc(100svh-6rem))] lg:pb-12"><div className="mb-10 lg:mb-8 lg:flex lg:items-end lg:justify-between lg:gap-10"><h1 className="h-display">Collections.</h1><p className="mt-4 max-w-md text-lg leading-relaxed">Each one starts with a feeling, not a category. Choose the car you want to come home to.</p></div>
-        {list.length ? <CollectionIndex list={list} heading="h2" /> : <p>New collections are coming soon.</p>}</div></>
+      <div className="mx-auto max-w-[100rem] px-5 pt-4 pb-20 sm:px-8"><div className="mb-8"><h1 className="font-heading text-4xl leading-none font-bold uppercase lg:text-5xl">Collections</h1><p className="mt-3 text-lg leading-relaxed">Each one starts with a feeling, not a category. Choose the car you want to come home to.</p></div>
+        {list.length ? <CollectionCards list={list} /> : <p>New collections are coming soon.</p>}</div></>
   );
 }

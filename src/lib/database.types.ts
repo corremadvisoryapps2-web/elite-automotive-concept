@@ -441,6 +441,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"studio_settings": {
+                  Row: {
+                    "daily_limit": number,"id": number,"updated_at": string,"visitor_limit": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "daily_limit"?: number,"id"?: number,"updated_at"?: string,"visitor_limit"?: number
+                  }
+                  Update: {
+                    "daily_limit"?: number,"id"?: number,"updated_at"?: string,"visitor_limit"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"rate_limits": {
                   Row: {
                     "hits": number,"key": string,"window_start": string

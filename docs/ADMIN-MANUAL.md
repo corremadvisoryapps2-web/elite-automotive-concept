@@ -46,6 +46,7 @@ Press **Mark Verified Purchase** only after checking your own sales records.
 | Homepage | Change the words, pictures and buttons of every section, or hide one. Update your Google rating under Customer reviews. The first featured product becomes the large spotlight. |
 | Exhaust videos on the homepage | A video added to an exhaust product appears under “See more videos”. To change the large video, replace its file in Media. |
 | Pages & policies | Edit the About and Contact pages, FAQs and policies. |
+| AI car pictures | Super Admin only. How many new pictures of customers' cars may be made in a day, and how many are used. |
 | Settings | Contact details, logo, footer, shipping and COD text, Google codes. |
 | Admin users | Super Admin only. Add staff, choose what each person can manage, create password links, deactivate leavers. |
 | Activity log | Super Admin only. Who changed what, and when. |
@@ -64,7 +65,7 @@ Under **Admin users** press **Add Admin User**, choose a role and tick what they
 ## Collections, Build Your Car and quotation requests
 
 - **Collections:** Admin → Collections. Change the photo, story, products and look of each page, or hide it.
-- **Build Your Car:** shows every published product that has a photo and fits the chosen car. The fit comes from the product's list of cars, so keep that list correct. The estimate uses **Price ₹** and **Fitting ₹** (Admin → Products → Fill In Prices). An empty field shows as "to be quoted". The car picture is made by Google AI. Each new picture costs about ₹6 from the prepaid credit at Google AI Studio (Billing), and is then kept, so it is free the next time. The website makes at most 15 new pictures a day. When the credit is finished, visitors see the concept car and can still choose parts.
+- **Build Your Car:** shows every published product that has a photo and fits the chosen car. The fit comes from the product's list of cars, so keep that list correct. The estimate uses **Price ₹** and **Fitting ₹** (Admin → Products → Fill In Prices). An empty field shows as "to be quoted". The car picture is made by Google AI. Each new picture costs about ₹6 from the prepaid credit at Google AI Studio (Billing), and is then kept, so it is free the next time. The Super Admin sets the most new pictures a day in **AI car pictures**; 0 stops new pictures. When the credit is finished, visitors see the concept car and can still choose parts.
 - **Quotation requests:** Admin → Quotation requests. There is no email or phone alert, so look here every day. Delete a request when you no longer need it: it holds private details.
 - **Missing Information:** Admin → Products → Missing Information lists what each product still needs.
 - **The Elite Garage:** three hidden placeholders are ready. Add real photos, the car and the owner's permission, then tick "Show on website".
