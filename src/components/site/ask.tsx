@@ -56,9 +56,9 @@ export function AskMcQueen() {
 
   if (!open && hello) {
     return (
-      <aside aria-label="Welcome from McQueen" className="mcq mcq-pop fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-3xl border border-[#8a4a30] bg-[#17110f] shadow-[0_1.5rem_4rem_rgb(5_5_5/0.7)] sm:right-4 sm:left-auto sm:w-96 lg:right-6 lg:bottom-6">
+      <aside aria-label="Welcome from McQueen" className="mcq mcq-pop fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 rounded-3xl border border-[#1f6f92] bg-[#0a141c] shadow-[0_1.5rem_4rem_rgb(5_5_5/0.7)] sm:right-4 sm:left-auto sm:w-96 lg:right-6 lg:bottom-6">
         <div className="mcq-road relative flex items-end gap-3 overflow-hidden rounded-t-3xl px-5 pt-3 pb-2 max-sm:items-center sm:pt-5 sm:pb-3">
-          <McQueenCar className="mcq-arrive w-22 shrink-0 sm:w-28" />
+          <McQueenCar className="mcq-arrive w-28 shrink-0 sm:w-34" />
           <p className="pr-8 font-heading sm:pb-3 text-3xl leading-[0.95] font-bold text-white">Hi, I&apos;m McQueen!</p>
           <button type="button" onClick={() => setHello(false)} aria-label="Close welcome message" className="absolute top-2 right-2 grid size-11 place-items-center rounded-full text-white hover:bg-white/15"><X className="size-5" /></button>
         </div>
@@ -72,31 +72,31 @@ export function AskMcQueen() {
   }
   if (!open) {
     return (
-      <button ref={launcher} type="button" onClick={start} className={`mcq mcq-btn fixed right-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-13 items-center gap-2 rounded-full py-1 pr-5 pl-2 font-semibold shadow-[0_0.5rem_1.5rem_rgb(5_5_5/0.45)] lg:right-6 lg:bottom-6 ${path === "/" && top ? "max-sm:hidden" : ""}`}>
-        <span className="grid size-11 place-items-center rounded-full bg-[#17110f]"><McQueenCar className="w-9" /></span>Ask McQueen
+      <button ref={launcher} type="button" onClick={start} className={`mcq fixed right-4 border-2 border-(--mcq) bg-[#0a141c] text-white transition-colors hover:bg-[#103247] bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-13 items-center gap-2 rounded-full py-1 pr-5 pl-2 font-semibold shadow-[0_0.5rem_1.5rem_rgb(5_5_5/0.45)] lg:right-6 lg:bottom-6 ${path === "/" && top ? "max-sm:hidden" : ""}`}>
+        <McQueenCar className="w-14" />Ask McQueen
       </button>
     );
   }
   return (
     <section role="dialog" aria-label="Ask McQueen" onKeyDown={(e) => { if (e.key === "Escape") close(); }}
-      className="mcq mcq-pop fixed inset-0 z-40 flex h-dvh flex-col overflow-hidden bg-[#0d0b0a] sm:inset-auto sm:right-4 sm:bottom-4 sm:h-[min(42rem,calc(100dvh-6.5rem))] sm:w-104 sm:rounded-3xl sm:border sm:border-[#8a4a30] sm:shadow-[0_1.5rem_4rem_rgb(5_5_5/0.7)] lg:right-6 lg:bottom-6">
+      className="mcq mcq-pop fixed inset-0 z-40 flex h-dvh flex-col overflow-hidden bg-[#070c11] sm:inset-auto sm:right-4 sm:bottom-4 sm:h-[min(42rem,calc(100dvh-6.5rem))] sm:w-104 sm:rounded-3xl sm:border sm:border-[#1f6f92] sm:shadow-[0_1.5rem_4rem_rgb(5_5_5/0.7)] lg:right-6 lg:bottom-6">
       <div className="mcq-road flex items-center justify-between gap-3 py-2 pr-2 pl-4">
-        <div className="flex items-center gap-3.5"><McQueenCar className="mcq-arrive w-19" />
+        <div className="flex items-center gap-3.5"><McQueenCar className="mcq-arrive w-22" />
           <div><h2 className="font-heading text-3xl leading-none font-bold">Ask McQueen</h2><p className="mt-1 text-sm leading-tight text-white">AI car accessories helper</p></div></div>
         <button type="button" onClick={close} aria-label="Close chat" className="grid size-11 shrink-0 place-items-center rounded-full text-white hover:bg-white/15"><X className="size-5" /></button>
       </div>
 
       <ol aria-live="polite" aria-label="Conversation" tabIndex={0} className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 text-[0.9375rem]">
-        <li className="max-w-[88%] rounded-2xl rounded-tl-sm bg-[#211a17] p-3.5 text-white">{HELLO}</li>
+        <li className="max-w-[88%] rounded-2xl rounded-tl-sm bg-[#14222d] p-3.5 text-white">{HELLO}</li>
         {!list.length && <li className="flex flex-wrap gap-2 pt-1">{(here ? ON_PRODUCT : IDEAS).map((i) => <button key={i} type="button" onClick={() => ask(i)} className="mcq-chip">{i}</button>)}</li>}
         {list.map((m, i) => (
           <li key={i} ref={i === list.length - 1 ? last : undefined} className={m.role === "user" ? "flex justify-end" : "space-y-3"}>
             {m.role === "user" ? <p className="mcq-btn max-w-[88%] rounded-2xl rounded-tr-sm p-3.5 break-words whitespace-pre-line"><span className="sr-only">You: </span>{m.text}</p> : (
               <>
-                <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-[#211a17] p-3.5 break-words text-white"><span className="sr-only">McQueen: </span><RichText text={m.text} className="!space-y-2.5" /></div>
+                <div className="max-w-[88%] rounded-2xl rounded-tl-sm bg-[#14222d] p-3.5 break-words text-white"><span className="sr-only">McQueen: </span><RichText text={m.text} className="!space-y-2.5" /></div>
                 {!!m.products?.length && (
                   <ul className="space-y-2">{m.products.map((p) => (
-                    <li key={p.slug}><Link href={`/products/${p.slug}`} onClick={() => { if (innerWidth < 640) setOpen(false); }} className="group flex items-center gap-3 overflow-hidden rounded-2xl border border-[#4a3a33] bg-[#17110f] pr-3 hover:border-(--mcq)">
+                    <li key={p.slug}><Link href={`/products/${p.slug}`} onClick={() => { if (innerWidth < 640) setOpen(false); }} className="group flex items-center gap-3 overflow-hidden rounded-2xl border border-[#25485c] bg-[#0a141c] pr-3 hover:border-(--mcq)">
                       {p.photo ? <img src={p.photo} alt="" loading="lazy" className="size-20 shrink-0 object-cover" /> : <span className="size-20 shrink-0 bg-carbon" />}
                       <span className="min-w-0 py-2"><span className="line-clamp-2 leading-snug font-medium text-white group-hover:text-(--mcq-hi)">{p.name}</span>{p.price !== null ? <Price price={Number(p.price)} sale={p.sale === null ? null : Number(p.sale)} /> : <span className="text-sm">Price on request</span>}</span>
                     </Link></li>
@@ -107,10 +107,10 @@ export function AskMcQueen() {
             )}
           </li>
         ))}
-        {busy && <li className="flex w-fit items-center gap-1.5 rounded-2xl rounded-tl-sm bg-[#211a17] p-4"><span className="sr-only">McQueen is writing</span>{[0, 1, 2].map((d) => <span key={d} aria-hidden="true" className="size-2 animate-pulse rounded-full bg-(--mcq)" style={{ animationDelay: `${d * 160}ms` }} />)}</li>}
+        {busy && <li className="flex w-fit items-center gap-1.5 rounded-2xl rounded-tl-sm bg-[#14222d] p-4"><span className="sr-only">McQueen is writing</span>{[0, 1, 2].map((d) => <span key={d} aria-hidden="true" className="size-2 animate-pulse rounded-full bg-(--mcq)" style={{ animationDelay: `${d * 160}ms` }} />)}</li>}
       </ol>
 
-      <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="border-t border-[#3a2c26] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="border-t border-[#1b3442] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="flex items-end gap-2">
           <label htmlFor="ask-text" className="sr-only">Your question</label>
           <textarea ref={input} id="ask-text" rows={1} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="send" placeholder="Type your question"

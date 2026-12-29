@@ -153,12 +153,12 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 
 /* Ask McQueen: the little car, its chat window and its welcome card */
-.mcq { --mcq: #ff6a2b; --mcq-hi: #ff8a4f; }
+.mcq { --mcq: #00b4e6; --mcq-hi: #33c8f2; }
 .mcq-btn { background: var(--mcq); color: #050505; transition: background-color .15s; }
 .mcq-btn:hover:not(:disabled) { background: var(--mcq-hi); }
-.mcq-chip { min-height: 2.75rem; padding: .5rem .9rem; border: 1px solid #8a4a30; border-radius: 1.4rem; background: #1d1512; color: #fff; font-size: .875rem; font-weight: 500; text-align: left; transition: background-color .15s, border-color .15s; }
-.mcq-chip:hover { border-color: var(--mcq); background: #33200f; }
-.mcq-road { background: radial-gradient(70% 120% at 18% 110%, rgb(255 106 43 / .5), transparent 70%), linear-gradient(100deg, #3a160c, #17110f 70%); }
+.mcq-chip { min-height: 2.75rem; padding: .5rem .9rem; border: 1px solid #1f6f92; border-radius: 1.4rem; background: #0c1a24; color: #fff; font-size: .875rem; font-weight: 500; text-align: left; transition: background-color .15s, border-color .15s; }
+.mcq-chip:hover { border-color: var(--mcq); background: #103247; }
+.mcq-road { background: radial-gradient(70% 120% at 18% 110%, rgb(0 180 230 / .45), transparent 70%), linear-gradient(100deg, #06324a, #0a141c 75%); border-bottom: 3px solid #d32f35; }
 .mcq-body { animation: mcq-idle 1.6s ease-in-out infinite; }
 .mcq-eyes { transform-box: fill-box; transform-origin: center; animation: mcq-blink 4.5s infinite; }
 .mcq-arrive { animation: mcq-arrive .9s cubic-bezier(.2, 1.1, .4, 1) both; }
