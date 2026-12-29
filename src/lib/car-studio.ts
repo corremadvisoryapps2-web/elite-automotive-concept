@@ -49,7 +49,7 @@ export const seenFrom = <T extends { id: string; category: string; name: string 
 /** More parts than this in one picture makes the result poor. */
 export const MAX_FITTED = 5;
 
-const STUDIO = "Photorealistic studio photo on a pure black background, with soft light from above. The whole car can be seen, in the middle, and fills most of the width. No people, no watermark.";
+const STUDIO = "Photorealistic studio photo on a pure black background, lit evenly. Every edge of the picture is pure black: no visible lamp, no light spot, no wall and no lit floor. The whole car can be seen, in the middle, and fills most of the width. No people, no watermark.";
 export const carPrompt = (car: { name: string; model: string; year?: number }, colour: string, angle: Angle, from: "camera" | "colour" | "front") => {
   const what = `standard ${car.year ? `${car.year} ` : ""}${car.name}${car.year ? ", exactly as it was sold in India in that year" : ", latest version sold in India"}`, plate = `The number plate is plain black and only says "${car.model.toUpperCase()}${car.year ? ` ${car.year}` : ""}".`;
   if (angle === "inside") return `Make a photorealistic picture of the inside of a ${what}, right-hand drive. Show ${ANGLES.inside.view}. No people, no text, no watermark.`;

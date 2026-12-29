@@ -10,6 +10,10 @@ import { emit } from "@/lib/track";
 import type { Chosen } from "./summary";
 
 const VIEWS = Object.keys(ANGLES) as Angle[];
+/** Real cars are taller and shorter than the concept car, so some marks sit elsewhere. Measured on real pictures. */
+const REAL: typeof SPOTS.wide = { ...SPOTS.wide, bonnet: [29, 45], lights: [37, 57], fog: [37, 72], bumper: [25, 73.5], splitter: [28, 81], spoiler: [25, 36], diffuser: [30, 76], exhaust: [37, 83] };
+/** The edges fade out, so a grey floor or a lamp in the picture does not end in a hard line. */
+const FADE = { maskImage: "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 16%, #000 88%, transparent)", maskComposite: "intersect" };
 
 /** The visitor's own car as an AI picture. It is made when the car, colour or side changes. The chosen parts are fitted when the visitor asks for it, because every new picture costs money. */
 export function AiStage({ car, colour, items, keys, active, chosen, onPick, onPicture }: { car: Car; colour: string; items: Chosen[]; /** Places with parts for this car. */ keys: string[]; active: string | null; chosen: string[]; onPick: (key: string) => void; /** The picture on show, for the summary. */ onPicture: (url: string | null) => void }) {
@@ -51,9 +55,9 @@ export function AiStage({ car, colour, items, keys, active, chosen, onPick, onPi
         onPointerDown={(e) => { if (!(e.target as Element).closest("button")) { drag.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); } }}
         onPointerUp={(e) => { const from = drag.current; drag.current = null; if (from !== null && Math.abs(e.clientX - from) > 50) step(e.clientX < from ? 1 : -1); }} onPointerCancel={() => { drag.current = null; }}>
         {/* The black background of the picture disappears into the page. */}
-        {url ? <img key={url} src={url} width={1536} height={1024} alt={`${name} in ${paint}, ${ANGLES[angle].label.toLowerCase()} view${url === fitted ? `, with ${here.map((p) => p.name).join(" and ")}` : ""}`} draggable={false} className={`absolute inset-0 size-full animate-[fade_.5s] object-contain ${angle === "inside" ? "" : "mix-blend-lighten"}`} />
+        {url ? <img key={url} src={url} width={1536} height={1024} alt={`${name} in ${paint}, ${ANGLES[angle].label.toLowerCase()} view${url === fitted ? `, with ${here.map((p) => p.name).join(" and ")}` : ""}`} draggable={false} style={angle === "inside" ? undefined : FADE} className={`absolute inset-0 size-full animate-[fade_.5s] object-contain ${angle === "inside" ? "" : "mix-blend-lighten"}`} />
           : <img src={`/machine/paint/${colour}-${angle === "inside" ? "side" : angle}-wide.webp`} alt={failed ? `Concept car in ${paint}` : ""} draggable={false} className={`absolute inset-0 size-full object-contain ${failed ? "" : "opacity-30"}`} />}
-        {!waiting && angle !== "inside" && <div className="pointer-events-none absolute inset-x-0 top-1/2 aspect-video -translate-y-1/2">{PARTS.filter((p) => keys.includes(p.key) && p.view === angle).map((p) => { const on = p.key === active, done = chosen.includes(p.key), [x, y] = SPOTS.wide[p.key]; return (
+        {!waiting && angle !== "inside" && <div className="pointer-events-none absolute inset-x-0 top-1/2 aspect-video -translate-y-1/2">{PARTS.filter((p) => keys.includes(p.key) && p.view === angle).map((p) => { const on = p.key === active, done = chosen.includes(p.key), [x, y] = REAL[p.key]; return (
           <button key={p.key} type="button" aria-pressed={on} aria-label={`${p.name}${done ? ", chosen" : ""}`} onClick={() => onPick(p.key)} style={{ left: `${x}%`, top: `${y}%` }} className="group pointer-events-auto absolute z-10 grid size-11 -translate-1/2 place-items-center">
             <span className={`grid place-items-center rounded-full border-2 transition-all duration-200 ${done ? "size-7 border-white bg-white text-midnight" : on ? "size-6 border-electric bg-electric" : "size-4 border-white bg-midnight/60 group-hover:size-6 group-hover:border-electric"}`}>{done && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}</span>
             <span className={`pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 bg-midnight px-2 py-1 text-sm font-semibold whitespace-nowrap text-white ${on ? "hidden sm:block" : "hidden group-hover:block group-focus-visible:block"}`}>{p.name}</span>
