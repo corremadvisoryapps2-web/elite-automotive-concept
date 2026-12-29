@@ -6,6 +6,7 @@ import { InstagramIcon } from "@/components/ui/icons";
 import { usePath } from "@/lib/use-path";
 import { ContactButton } from "./contact";
 import { InstagramLink } from "./instagram-link";
+import { WishlistLink } from "./save-button";
 import { SearchBox } from "./search-box";
 
 export type NavCategory = { name: string; slug: string; photo?: string | null; children: { name: string; slug: string }[] };
@@ -16,7 +17,7 @@ export function LogoImage({ logo, name, className }: { logo: Logo; name: string;
   return <img src={logo.src} width={logo.width} height={logo.height} alt={name} className={`w-auto ${logo.src.includes("logo-clear") ? "" : "logo"} ${className}`} />;
 }
 
-export function Header({ categories, logo, name, finder }: { categories: NavCategory[]; logo: Logo; name: string; /** The homepage has the car finder. */ finder?: boolean }) {
+export function Header({ categories, logo, name, finder, garage }: { categories: NavCategory[]; logo: Logo; name: string; /** The homepage has the car finder. */ finder?: boolean; /** There is at least one customer car. */ garage?: boolean }) {
   const path = usePath();
   const [menu, setMenu] = useState(false);
   const [mega, setMega] = useState(false);
@@ -53,7 +54,7 @@ export function Header({ categories, logo, name, finder }: { categories: NavCate
   return (
     <header className={`sticky top-0 z-30 transition-colors duration-300 ${path === "/" && top && !menu && !mega && !search ? "bg-transparent" : "bg-midnight"}`}>
       <div className="mx-auto w-full max-w-[100rem] px-5 sm:px-8 flex h-18 items-center justify-between gap-2 sm:gap-4 lg:h-20">
-        <Link href="/" className="shrink-0" aria-label={`${name}, home`}><LogoImage logo={logo} name="" className="h-12 max-w-52 object-contain sm:h-14 lg:h-16" /></Link>
+        <Link href="/" className="shrink-0" aria-label={`${name}, home`}><LogoImage logo={logo} name="" className="h-12 max-w-52 object-contain max-[359px]:h-9 sm:h-14 lg:h-16" /></Link>
 
         <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:gap-9">
           {item("/products", "All Products")}
@@ -80,6 +81,7 @@ export function Header({ categories, logo, name, finder }: { categories: NavCate
           </div>
           {finder && <Link href="/#find-your-fit" className="flex min-h-11 items-center border-b-2 border-transparent px-1 text-sm font-medium whitespace-nowrap text-white transition-colors hover:text-electric">Find Your Fit</Link>}
           {item("/new-arrivals", "New Arrivals")}
+          {garage && item("/garage", "The Elite Garage")}
           {item("/about", "About Us")}
         </nav>
 
@@ -88,6 +90,7 @@ export function Header({ categories, logo, name, finder }: { categories: NavCate
           <button type="button" onClick={() => { setSearch(!search); setMenu(false); }} aria-expanded={search} aria-label="Search products" className="btn btn-quiet size-11 !p-0">
             {search ? <X className="size-5" /> : <Search className="size-5" />}
           </button>
+          <WishlistLink className="btn btn-quiet size-11 !p-0" />
           <ContactButton className="btn btn-enquire ml-2 hidden sm:inline-flex" />
           <button type="button" onClick={() => { setMenu(!menu); setSearch(false); }} aria-expanded={menu} aria-controls="mobile-menu" aria-label={menu ? "Close menu" : "Open menu"} className="btn btn-quiet size-11 !p-0 lg:hidden">
             {menu ? <X className="size-6" /> : <Menu className="size-6" />}
@@ -114,7 +117,7 @@ export function Header({ categories, logo, name, finder }: { categories: NavCate
                 </div>
               </details>
             ))}
-            {[["/new-arrivals", "New Arrivals"], ["/about", "About Us"], ["/contact", "Contact Us"]].map(([h, l]) => <MobileLink key={h} href={h} label={l} active={active(h)} close={() => setMenu(false)} />)}
+            {[["/new-arrivals", "New Arrivals"], ...(garage ? [["/garage", "The Elite Garage"]] : []), ["/cars", "Shop by Car"], ["/guides", "Guides"], ["/about", "About Us"], ["/contact", "Contact Us"]].map(([h, l]) => <MobileLink key={h} href={h} label={l} active={active(h)} close={() => setMenu(false)} />)}
             <ContactButton className="btn btn-primary mt-6 min-h-13 text-base" />
             <InstagramLink className="btn btn-outline mt-3 min-h-13 text-base"><InstagramIcon className="size-5" />Follow on Instagram</InstagramLink>
           </div>

@@ -1,8 +1,10 @@
 export type ContactInfo = { whatsapp: string; instagram: string; phone: string };
 export type ContactProduct = { id: string; name: string; slug: string; outOfStock?: boolean; /** Road-use line shown before the customer writes to us. */ notice?: string };
+/** A request that is not about one product: its own title and a ready message for WhatsApp. */
+export type ContactAsk = { title: string; intro: string; message: string };
 
-export function whatsappUrl(number: string, siteUrl: string, product?: ContactProduct | null): string {
-  const text = product
+export function whatsappUrl(number: string, siteUrl: string, product?: ContactProduct | null, message?: string): string {
+  const text = message ? message : product
     ? `Hello Elite Automotive Concepts, I am interested in ${product.name}.\n\nPlease share the price, availability, vehicle compatibility and delivery details.\n\nMy car (brand, model, variant, year): \n\nProduct Link: ${siteUrl}/products/${product.slug}`
     : "Hello Elite Automotive Concepts, I would like help finding the right accessory for my car.";
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;

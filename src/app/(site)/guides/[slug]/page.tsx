@@ -41,7 +41,7 @@ export default async function GuidePage({ params }: Props) {
             <caption className="pb-4 text-left font-heading text-2xl font-bold text-white">Our current prices</caption>
             <thead><tr className="border-b border-carbon text-sm"><th scope="col" className="py-2 pr-4 font-medium">Product</th><th scope="col" className="py-2 text-right font-medium">Price</th></tr></thead>
             <tbody className="divide-y divide-carbon">{products.map((p) => { const price = p.display_sale_price ?? p.display_price; return (
-              <tr key={p.id}><td className="py-3 pr-4"><Link href={`/products/${p.slug}`} className="text-white underline underline-offset-4 hover:text-electric">{p.name}</Link></td><td className="py-3 text-right whitespace-nowrap text-white">{price === null ? "Ask us" : formatPrice(Number(price))}</td></tr>); })}</tbody>
+              <tr key={p.id}><td className="py-3 pr-4"><Link href={`/products/${p.slug}`} className="text-white underline underline-offset-4 hover:text-electric">{p.name}</Link></td><td className="py-3 text-right whitespace-nowrap text-white">{price === null ? "Ask us" : `${p.price_is_from ? "From " : ""}${formatPrice(Number(price))}`}</td></tr>); })}</tbody>
           </table>
         )}
         <RichText text={g.body} className="mt-10 max-w-3xl text-lg" />

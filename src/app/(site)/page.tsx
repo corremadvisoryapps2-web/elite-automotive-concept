@@ -9,12 +9,13 @@ import { ExploreMachine, type MachinePart } from "@/components/machine/explore";
 import { PARTS } from "@/components/machine/parts";
 import { EnquiryBar } from "@/components/home/enquiry-bar";
 import { GiftTag } from "@/components/home/gift-tag";
-import { GiftWrap } from "@/components/home/gift-wrap";
-import { HeroSlides, type HeroSlide } from "@/components/home/hero-slides";
+import { Story, type Chapter } from "@/components/home/story";
 import { SilentVideo } from "@/components/home/silent-video";
 import { ExhaustClips } from "@/components/home/exhaust-clips";
+import { RoadUseNote } from "@/components/site/compliance";
 import { ContactBand } from "@/components/site/contact-band";
 import { ContactButton } from "@/components/site/contact";
+import { BuildCard, ShareCarButton } from "@/components/site/garage";
 import { EmptyState, Photo, ProductCard, ProductGrid } from "@/components/site/product-card";
 import { InstagramLink } from "@/components/site/instagram-link";
 import { LocationMap } from "@/components/site/location";
@@ -22,7 +23,7 @@ import { ReviewItem } from "@/components/site/review-list";
 import { SmartLink } from "@/components/site/smart-link";
 import { InstagramIcon } from "@/components/ui/icons";
 import { MediaImage } from "@/components/ui/media-image";
-import { getCatalogue, getMenuCategories, getFeatured, getExhaustClips, getLatestReviews, getMedia, getProduct, getStudioProducts, getVehicleOptions, getSections, getSettings } from "@/lib/data";
+import { getBuilds, getCatalogue, getMenuCategories, getFeatured, getExhaustClips, getLatestReviews, getMedia, getProduct, getStudioProducts, getVehicleOptions, getSections, getSettings } from "@/lib/data";
 import { studioMode } from "@/lib/ai-image";
 import { fileUrl, thumbUrl } from "@/lib/media";
 import type { Media, Section } from "@/lib/types";
@@ -38,16 +39,16 @@ export const metadata: Metadata = pageMeta({
 const CUTOUT: Record<string, string> = { "/catalogue/urus-hero": "/catalogue/urus-hero-front.webp" };
 const Arrow = () => <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1.5" aria-hidden="true" />;
 
-/** Words and buttons of one slide on the first screen. The background is passed in. */
-function HeroText({ section: s, main, layered, children }: { section: Section; main?: boolean; /** Puts the first line behind the car on wide screens. */ layered?: boolean; children: React.ReactNode }) {
-  const H = main ? "h1" : "h2", [first, ...others] = s.heading.split("\n");
+/** Words and buttons of the first screen. The background is passed in. */
+function HeroText({ section: s, layered, children }: { section: Section; /** Puts the first line behind the car on wide screens. */ layered?: boolean; children: React.ReactNode }) {
+  const [first, ...others] = s.heading.split("\n");
   return (
     <>
       {children}
       <div className="mx-auto w-full max-w-[100rem] px-5 pt-40 pb-8 sm:px-8 flat:pt-22 flat:pb-5 lg:pb-12">
-        <H className="font-heading text-[clamp(2.4rem,13.4vw,7rem)] leading-[0.84] font-bold tracking-[-0.015em] whitespace-pre-line uppercase flat:text-[20svh] lg:text-[min(9.4vw,18svh)]">{layered && others.length ? <><span className="hero-behind lg:absolute lg:top-22 lg:left-(--edge) lg:-z-2 lg:text-[min(calc((56vw-var(--edge))/5.1),24svh)]">{first}</span>{"\n"}{others.join("\n")}</> : s.heading}</H>
+        <h1 className="font-heading text-[clamp(2.4rem,13.4vw,7rem)] leading-[0.84] font-bold tracking-[-0.015em] whitespace-pre-line uppercase flat:text-[20svh] lg:text-[min(9.4vw,18svh)]">{layered && others.length ? <><span className="hero-behind lg:absolute lg:top-22 lg:left-(--edge) lg:-z-2 lg:text-[min(calc((56vw-var(--edge))/5.1),24svh)]">{first}</span>{"\n"}{others.join("\n")}</> : s.heading}</h1>
         <div className="mt-6 flex flex-col gap-6 flat:mt-4 flat:flex-row flat:items-center flat:justify-between lg:mt-8 lg:flex-row lg:items-center lg:justify-between">
-          <p className={`max-w-md whitespace-pre-line text-white ${main ? "leading-relaxed" : "text-xl font-medium lg:text-2xl"}`}>{s.body}</p>
+          <p className="max-w-md leading-relaxed whitespace-pre-line text-white">{s.body}</p>
           <div className="grid gap-3 sm:flex">
             <SmartLink href={s.cta_href} label={s.cta_label} className="btn btn-primary min-h-14 px-8 text-base flat:min-h-11 flat:px-5 flat:whitespace-nowrap" />
             <SmartLink href={s.cta2_href} label={s.cta2_label} className="btn btn-enquire min-h-14 bg-midnight/40 px-8 text-base flat:min-h-11 flat:px-5 flat:whitespace-nowrap" />
@@ -69,6 +70,14 @@ async function machineParts(): Promise<MachinePart[]> {
   return all.filter((p) => p.count > 0);
 }
 
+/** The brand story uses close-up photos of real products. A chapter without a photo keeps its words. */
+async function chapters(section: Section): Promise<Chapter[]> {
+  return Promise.all(section.items.map(async (i) => {
+    const photos = (i.product ? (await getProduct(i.product))?.product_media : [])?.filter((m) => m.role === "photo" && m.media?.kind === "image") ?? [];
+    return { title: i.title, text: i.text ?? "", media: photos[(i.photo ?? 1) - 1]?.media ?? photos[0]?.media ?? null };
+  }));
+}
+
 /** The spotlight products set in the admin panel, or the first featured product. */
 async function spotlights(section: Section, fallback?: string): Promise<SpotlightProduct[]> {
   const items = section.items.filter((i) => i.product);
@@ -82,7 +91,7 @@ async function spotlights(section: Section, fallback?: string): Promise<Spotligh
 export default async function HomePage() {
   const [s, tree, featured, clips, reviews, newest, latest, settings] = await Promise.all([getSections("home"), getMenuCategories(), getFeatured(), getExhaustClips(), getLatestReviews(4), getCatalogue({ isNew: true }), getCatalogue({}), getSettings()]);
   const studio = !!s.machine && studioMode() === "on";
-  const [vehicles, parts, builds, spots, before] = await Promise.all([s.finder || studio ? getVehicleOptions() : [], s.machine && !studio ? machineParts() : [], studio ? getStudioProducts() : [], s.spotlight ? spotlights(s.spotlight, featured[0]?.slug) : [], s.transform?.media && s.transform.items[0]?.media_id ? getMedia(s.transform.items[0].media_id) : null]);
+  const [vehicles, parts, builds, spots, story, cars, before] = await Promise.all([s.finder || studio ? getVehicleOptions() : [], s.machine && !studio ? machineParts() : [], studio ? getStudioProducts() : [], s.spotlight ? spotlights(s.spotlight, featured[0]?.slug) : [], s.story ? chapters(s.story) : [], s.garage ? getBuilds() : [], s.transform?.media && s.transform.items[0]?.media_id ? getMedia(s.transform.items[0].media_id) : null]);
   const instagram = settings.instagram_username;
   const products = featured.length ? featured : latest.products.slice(0, 8);
 
@@ -98,33 +107,22 @@ export default async function HomePage() {
   const grid = [...fresh, ...more].slice(0, 5);
   const exhaust = tree.find((c) => c.slug === "exhaust-and-performance");
   const reviewVideo = s.reviews?.media && s.reviews.media.kind !== "image" ? s.reviews.media : null;
-  const hero = s.hero, gift = s.hero_gift, warranty = s.hero_warranty, [lead, ...others] = reviews, [first, ...otherCats] = tree;
+  const hero = s.hero, gift = s.hero_gift, [lead, ...others] = reviews, [first, ...otherCats] = tree;
   const cutout = hero?.media?.kind === "image" ? CUTOUT[hero.media.path ?? ""] : undefined;
-  const heroSlides: HeroSlide[] = [
-    ...(hero ? [{ key: "hero", label: "Main banner", content: (
-      <HeroText section={hero} main layered={!!cutout}>
-        <div className="absolute inset-0 -z-10">
-          {hero.media?.kind === "image" && <MediaImage media={hero.media} priority alt={hero.media.alt} sizes="(min-width: 1024px) 100vw, 180vw" className="h-[62%] w-full object-cover object-[72%_50%] sm:h-full sm:object-[70%_50%] lg:object-[70%_8%]" />}
-          {hero.media?.kind === "video" && <video autoPlay muted loop playsInline poster={hero.media.poster_path ? fileUrl(hero.media.poster_path) : undefined} src={fileUrl(hero.media.path!)} aria-hidden="true" className="size-full object-cover motion-reduce:hidden" />}
-          <div className="scrim-hero absolute inset-0" />
-        </div>
-        {cutout && <picture className="pointer-events-none absolute inset-0 -z-1 hidden lg:block"><source media="(min-width: 1024px)" srcSet={cutout} /><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" aria-hidden="true" className="size-full object-cover object-[70%_8%]" /></picture>}
-      </HeroText>
-    ) }] : []),
-    ...(gift ? [{ key: "gift", label: "Free gift", content: <HeroText section={gift}><GiftWrap /></HeroText> }] : []),
-    ...(warranty ? [{ key: "warranty", label: "Warranty", content: (
-      <HeroText section={warranty}>
-        <div className="absolute inset-0 -z-10">
-          {warranty.media && <div className="absolute inset-x-0 top-0 h-[62%] lg:left-auto lg:h-full lg:w-[58%]"><Photo media={warranty.media} alt={warranty.media.alt} sizes="(min-width: 1024px) 58vw, 100vw" className="size-full object-cover object-[50%_55%] lg:object-[50%_70%]" /><div className="absolute inset-0 bg-[linear-gradient(0deg,#050505,#050505b3_22%,transparent_55%),linear-gradient(180deg,#050505d9,transparent_8rem)] lg:bg-[linear-gradient(90deg,#050505,transparent_55%),linear-gradient(180deg,#050505b3,transparent_8rem)]" /></div>}
-          <div className="scrim-hero absolute inset-0" />
-        </div>
-      </HeroText>
-    ) }] : []),
-  ];
-
   return (
     <>
-      {heroSlides.length > 0 && <HeroSlides slides={heroSlides} />}
+      {hero && (
+        <section aria-label="Highlights" className="relative isolate -mt-18 flex min-h-[calc(100svh-5rem)] flex-col justify-end overflow-hidden bg-midnight lg:-mt-20 lg:min-h-[calc(100svh-4.5rem)]">
+          <HeroText section={hero} layered={!!cutout}>
+            <div className="absolute inset-0 -z-10">
+              {hero.media?.kind === "image" && <MediaImage media={hero.media} priority alt={hero.media.alt} sizes="(min-width: 1024px) 100vw, 180vw" className="h-[62%] w-full object-cover object-[72%_50%] sm:h-full sm:object-[70%_50%] lg:object-[70%_8%]" />}
+              {hero.media?.kind === "video" && <video autoPlay muted loop playsInline poster={hero.media.poster_path ? fileUrl(hero.media.poster_path) : undefined} src={fileUrl(hero.media.path!)} aria-hidden="true" className="size-full object-cover motion-reduce:hidden" />}
+              <div className="scrim-hero absolute inset-0" />
+            </div>
+            {cutout && <picture className="pointer-events-none absolute inset-0 -z-1 hidden lg:block"><source media="(min-width: 1024px)" srcSet={cutout} /><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" aria-hidden="true" className="size-full object-cover object-[70%_8%]" /></picture>}
+          </HeroText>
+        </section>
+      )}
 
       {s.trust && s.trust.items.length > 0 && (
         <section aria-label="Why customers trust us" className="border-y border-carbon">
@@ -155,6 +153,8 @@ export default async function HomePage() {
         </section>
       )}
 
+      {s.story && <Story section={s.story} chapters={story} />}
+
       {s.instagram && instagram && (
         <section aria-labelledby="instagram" className="bg-metallic">
           <div className="mx-auto flex max-w-[100rem] flex-col gap-7 px-5 py-10 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:py-14">
@@ -179,6 +179,7 @@ export default async function HomePage() {
                 <SmartLink href={s.valvetronic.cta_href} label={s.valvetronic.cta_label} className="btn btn-primary min-h-14 px-8 text-base" />
                 <ContactButton className="btn btn-enquire min-h-14 px-8 text-base">Enquire</ContactButton>
               </div>
+              <div className="mt-8"><RoadUseNote /></div>
             </div>
           </div>
         </section>
@@ -226,7 +227,7 @@ export default async function HomePage() {
       {s.featured && (
         <section aria-labelledby="featured" className="paper">
           <div className={`wrap max-lg:pb-14 fit-y ${spots.length ? "max-lg:pt-6" : "max-lg:pt-14"}`}>
-            <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between lg:mb-6">
+            <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between lg:mb-5">
               <div><h2 id="featured" className="h-section lg:!text-5xl">{s.featured.heading}</h2>{s.featured.body && <p className="mt-4 lg:mt-2 max-w-xl leading-relaxed whitespace-pre-line">{s.featured.body}</p>}</div>
               {grid.length > 0 && <SmartLink href={s.featured.cta_href} label={s.featured.cta_label} className="inline-flex min-h-11 items-center self-start font-semibold text-white underline decoration-2 underline-offset-8 hover:text-electric sm:self-auto" />}
             </div>
@@ -240,7 +241,21 @@ export default async function HomePage() {
           <ExhaustClips clips={clips} link={exhaust && <Link href={`/category/${exhaust.slug}`} className="btn btn-outline">See Exhaust Products</Link>}>
             <h2 id="sound" className="h-display">{s.sound.heading}</h2>
             {s.sound.body && <p className="mt-6 max-w-sm leading-relaxed whitespace-pre-line">{s.sound.body}</p>}
+            <div className="mt-6 max-w-sm"><RoadUseNote /></div>
           </ExhaustClips>
+        </section>
+      )}
+
+      {/* Real customer cars only. Stays off the page until the owner publishes the first one. */}
+      {s.garage && cars.length > 0 && (
+        <section aria-labelledby="garage" className="paper">
+          <div className="wrap max-lg:py-14 fit-y lg:flex lg:h-(--free) lg:flex-col">
+            <div className="mb-10 lg:mb-6 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"><div><h2 id="garage" className="h-display">{s.garage.heading}</h2>{s.garage.body && <p className="mt-5 lg:mt-3 max-w-lg text-lg leading-relaxed whitespace-pre-line">{s.garage.body}</p>}</div><div className="flex flex-wrap gap-3"><SmartLink href={s.garage.cta_href} label={s.garage.cta_label} className="btn btn-primary min-h-13 px-7" /><ShareCarButton className="btn btn-enquire min-h-13 px-7" /></div></div>
+            <div className={`grid gap-10 lg:flex lg:min-h-0 lg:flex-1 lg:gap-8 ${cars.length === 2 ? "sm:grid-cols-2" : ""}`}>
+              <BuildCard build={cars[0]} fill large={cars.length !== 2} heading="h3" />
+              {cars.length > 1 && <div className={`grid gap-10 lg:flex lg:min-h-0 lg:flex-col lg:gap-6 ${cars.length > 2 ? "max-lg:sm:grid-cols-2 lg:w-1/3" : "lg:flex-1"}`}>{cars.slice(1, 3).map((b) => <BuildCard key={b.id} build={b} fill heading="h3" />)}</div>}
+            </div>
+          </div>
         </section>
       )}
 

@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ShieldCheck, Star } from "lucide-react";
+import { Check, ChevronDown, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { compliance, hasValve } from "@/lib/compliance";
 import { carsOf } from "@/lib/structured";
@@ -11,6 +11,7 @@ import { ComplianceBadges, ComplianceNotice, ComplianceTable } from "./complianc
 import { ContactButton } from "./contact";
 import { DiscountTag, Price, StockBadge } from "./product-card";
 import { ProductPhotos } from "./product-photos";
+import { SaveButton } from "./save-button";
 import { ReviewForm } from "./review-form";
 import { ReviewItem } from "./review-list";
 import { VideoPlayer } from "./video";
@@ -32,7 +33,8 @@ export function ProductDetailView({ product: p, categoryName, category = "", set
   const facts = compliance(p, category, carsOf(p));
   const contact = { id: p.id, name: p.name, slug: p.slug, outOfStock: out, notice: facts.notice };
   const cta = out ? "Enquire About Restock" : "Contact Us";
-  const details = ([["SKU", p.sku], ["Category", categoryName], ["Material", p.material], ["Colour", p.colour], ["Finish", p.finish], ["Dimensions", p.dimensions]] as const).filter(([, v]) => v);
+  const details = ([["Material", p.material], ["Colour", p.colour], ["Finish", p.finish], ["Dimensions", p.dimensions],
+    ["Fitting cost", p.installation_cost || "Not included. Your workshop charges separately."], ["Delivery", "Usually 7 to 15 days after your order is confirmed. Shipping depends on size and location."], ["Warranty", p.warranty_info.split(/\n|(?<=\.)\s/)[0] || "Defective or wrong products are exchanged."], ["Category", categoryName], ["SKU", p.sku]] as const).filter(([, v]) => v);
   const total = reviews.counts.reduce((a, b) => a + b, 0);
   const shipping = p.shipping_info || settings.shipping_info;
   return (
@@ -45,15 +47,16 @@ export function ProductDetailView({ product: p, categoryName, category = "", set
           {total > 0 && <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-sm hover:text-electric"><Stars rating={Number(p.rating_avg)} />{Number(p.rating_avg).toFixed(1)} from {total} {total === 1 ? "review" : "reviews"}</a>}
           <p className="mt-4 text-lg leading-relaxed">{p.short_description}</p>
           <div className="my-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-y border-carbon py-4">
-            {p.display_price !== null ? <p className="flex flex-wrap items-center gap-x-3 gap-y-2"><Price large price={Number(p.display_price)} sale={sale} /><DiscountTag price={Number(p.display_price)} sale={sale} /></p> : <p className="font-heading text-2xl font-bold text-white">Contact Us for Pricing</p>}
+            {p.display_price !== null ? <p className="flex flex-wrap items-center gap-x-3 gap-y-2"><Price large price={Number(p.display_price)} sale={sale} from={p.price_is_from} /><DiscountTag price={Number(p.display_price)} sale={sale} /></p> : <p className="font-heading text-2xl font-bold text-white">Contact Us for Pricing</p>}
             <StockBadge status={p.stock_status} className="text-base" />
           </div>
           <ComplianceBadges facts={facts} />
           <ContactButton product={contact} className="btn btn-primary min-h-14 w-full text-lg">{cta}</ContactButton>
+          {!preview && <SaveButton id={p.id} name={p.name} label className="btn btn-outline mt-3 min-h-12 w-full" />}
+          {p.price_is_from && p.display_price !== null && <p className="mt-3 text-sm leading-relaxed">This is a starting price. The final price depends on your car. Our team confirms it before you order.</p>}
           <ComplianceNotice facts={facts} />
           <ul className="mt-6 space-y-2">
             <li className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-electric" aria-hidden="true" />{p.is_universal ? "Universal fit. Confirm compatibility with our team before ordering." : p.product_compatibility.length ? "Vehicle-specific. Check the compatible cars below." : "Share your car's details with our team to confirm the fit before ordering."}</li>
-            {p.warranty_info && <li className="flex gap-2.5"><ShieldCheck className="mt-1 size-4 shrink-0 text-electric" aria-hidden="true" />{p.warranty_info.split(/\n|(?<=\.)\s/)[0]}</li>}
             {p.cod_available && <li className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-electric" aria-hidden="true" /><span>Partial COD available for retail customers.{settings.cod_conditions && <span className="block text-sm whitespace-pre-line">{settings.cod_conditions}</span>}</span></li>}
           </ul>
           <dl className="mt-6 divide-y divide-carbon border-t border-carbon">

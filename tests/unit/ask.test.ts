@@ -3,7 +3,7 @@ vi.mock("server-only", () => ({}));
 import { knowledge, language, rank, tidy, unknownAmounts, type AskProduct } from "@/lib/ask";
 import { answer, askReady, Busy } from "@/lib/ai-text";
 
-const item = (name: string, more: Partial<AskProduct> = {}): AskProduct => ({ name, slug: name.toLowerCase().replace(/ /g, "-"), category: "Splitters", cars: "", stock_status: "in_stock", is_universal: false, display_price: null, display_sale_price: null, short_description: "", description: "", package_contents: "", installation_info: "", road: "", warranty_info: "", material: "", dimensions: "", ...more });
+const item = (name: string, more: Partial<AskProduct> = {}): AskProduct => ({ name, slug: name.toLowerCase().replace(/ /g, "-"), category: "Splitters", cars: "", stock_status: "in_stock", is_universal: false, display_price: null, display_sale_price: null, price_is_from: false, installation_cost: "", short_description: "", description: "", package_contents: "", installation_info: "", road: "", warranty_info: "", material: "", dimensions: "", ...more });
 const shop = [item("Katana Gear Knob", { is_universal: true }), item("Polo Front Splitter", { cars: "Volkswagen Polo" }), item("Borla Exhaust", { display_price: 18000, display_sale_price: 13999 })];
 const facts = (question: string, here?: string) => knowledge({ products: shop, question, here, company: ["Delivers in 7 to 15 days"], faqs: [], policies: [] });
 

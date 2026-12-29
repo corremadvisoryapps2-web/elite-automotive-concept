@@ -1,4 +1,4 @@
-/** The free gift offer as a big gift tag hanging on a ribbon. Uses the words of the free gift slide, so both always match. */
+/** The free gift offer as a big gift tag hanging on a ribbon. The one place on the homepage that promotes it. */
 export function GiftTag({ heading, body }: { heading: string; body: string }) {
   // "Free gift worth ₹500" becomes small words with a very large amount.
   const [before, amount, after] = heading.replace(/\s+/g, " ").split(/(₹\s?[\d,]+)/);

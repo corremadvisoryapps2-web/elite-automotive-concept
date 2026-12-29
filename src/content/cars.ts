@@ -6,3 +6,12 @@ export const CAR_INTRO: Record<string, string> = {
   "honda-civic": "Our Civic parts cover two generations. For the 2010 Civic, there is the Mugen RR style kit with LED style headlights and tail lights. For the 2020 Civic, there is a complete wide body kit.\n\nThese are bigger projects that need painting and an experienced body shop. Speak to our team about the exact parts in each kit.",
   "skoda-slavia": "The Slavia shares several parts with the Volkswagen Virtus. Choose a ducktail or an M4 style lip for the boot, and Batman style mirror caps in gloss black or carbon finish.\n\nUniversal parts such as splitters, side skirts and diffusers can also suit the Slavia. Share your variant and a photo with our team to confirm.",
 };
+
+/** Groups the parts of a car page into areas, with one piece of advice for each. Categories that are not listed come last. */
+export const AREAS: { title: string; text: string; categories: string[] }[] = [
+  { title: "Front and Sides", text: "Choose the splitter, side skirts and mirror caps in the same finish. Try the fit before you drill.", categories: ["Splitters", "Side Skirts", "Mirror Caps, Grilles and Trims"] },
+  { title: "Rear", text: "A diffuser and a spoiler balance a new front. Keep the reversing sensors, lamps and number plate clear.", categories: ["Rear Diffusers", "Spoilers"] },
+  { title: "Lights", text: "Have the wiring and beam height checked by a professional, and check the lighting rules first.", categories: ["Headlights and Tail Lights", "Fog Lamps"] },
+  { title: "Cabin", text: "A steering wheel is a safety part. It must be fitted by someone who is trained to work with airbags.", categories: ["Steering Wheels", "BMW Steering Wheels", "Interior Trims", "Gear Knobs"] },
+  { title: "Body Kits and Bonnets", text: "The biggest change, and the most work. Plan for paint and an experienced body shop, and ask your RTO first.", categories: ["Full Car Body Kits", "Car Bumpers", "Carbon Fibre Bonnets"] },
+];

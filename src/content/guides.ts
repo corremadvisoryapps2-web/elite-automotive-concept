@@ -296,5 +296,183 @@ A tip will not do that. Look at a [valvetronic exhaust](/category/valvetronic-ex
       ["Can I fit a tip at home?", "Often, yes. Most tips use a clamp, bolt or screws. Work only on a cold exhaust, and ask a workshop if the pipe is hard to reach."],
     ],
   },
+  {
+    slug: "car-modification-laws-in-india", category: "exterior-styling", published: "2026-12-29", updated: "2026-12-29",
+    title: "Car Modification Laws in India: What Is Allowed?", seoTitle: "Car Modification Laws in India: What Is Allowed?",
+    description: "What Indian law says about exhausts, lights, body kits, bonnets and steering wheels, with links to each rule and a checklist to use before you buy.",
+    answer: "You can change how a car looks, but you may not alter it so that it no longer matches the maker's details on the registration certificate. The car must also keep meeting the noise, emission and lighting rules. Small styling parts carry the lowest risk. Exhausts, lamps, body changes and steering wheels need a check with your RTO first.",
+    body: `## The main rule: Section 52
+
+Section 52 of the Motor Vehicles Act, 1988 says that an owner may not alter a vehicle so that the particulars in the registration certificate differ from those originally specified by the manufacturer. In 2019, the Supreme Court read this rule strictly in a case about changes to the structure of vehicles.
+
+So the first question for any part is simple: does it change something written on the registration certificate, or something the maker specified for it?
+
+## Part by part
+
+- **Exhausts:** Rule 120 of the Central Motor Vehicles Rules requires a silencer and sets noise standards. A valve or a remote does not give an exhaust any approval. Read [our guide to modified exhausts](/guides/are-modified-exhausts-legal-in-india).
+- **Headlamps, tail lamps and fog lamps:** Rule 108 does not allow a red light to the front. Light to the rear must be red, with exceptions such as indicators, reversing lamps and number plate lamps. Brightness and beam height matter too.
+- **Air intakes:** Rule 115 sets emission standards. Your car must still pass its PUC test.
+- **Body kits and bonnets:** these are the larger changes. Ask your RTO before you buy, because a change in the car's details can need approval.
+- **Steering wheels:** the airbag, horn and warning light must work after fitting.
+- **Splitters, mirror caps, tips and lip spoilers:** these are styling parts. Fix them firmly, avoid sharp edges, and keep lamps, mirrors, sensors and number plates clear.
+
+## What the fines are
+
+- **Section 182A(4):** an owner who alters a vehicle in a way that is not permitted can face up to six months in prison, or a fine of ₹5,000 for each alteration, or both.
+- **Section 190(2):** driving a vehicle that breaks the standards for road safety, noise or air pollution can lead to up to three months in prison, or a fine of up to ₹10,000, or both, for a first offence. The licence can also be suspended for three months.
+
+## Checklist before you buy
+
+- Read your registration certificate and note what it lists.
+- Ask your RTO about the exact change, and keep the answer in writing.
+- Ask the seller which approval documents exist. Do not accept "road legal" as an answer without a document.
+- Tell your insurer before fitting.
+- Keep the original parts.
+
+## What we tell you on every product
+
+Every product page has a Fitment & Compliance section. If we do not hold an approval document, it says "Road-Use Approval Not Verified". We do not hold one for our exhausts at present.
+
+This page is general information and not legal advice. Rules change, and your RTO has the final word.`,
+    faqs: [
+      ["Do I need RTO approval for a body kit?", "Ask your RTO before you buy. A change that makes the car differ from the details on its registration certificate is not allowed under Section 52, and other changes can still need approval."],
+      ["Is a splitter or spoiler legal in India?", "We have not found a rule that names small styling parts. They must be fixed firmly, have no dangerous edges, and leave lamps, sensors and number plates clear. Your RTO can confirm for your car."],
+      ["Can I change the colour of my car's lights?", "Not freely. A red light may not show to the front, and light to the rear must be red apart from the listed exceptions. Flashing and multi-coloured lights are restricted."],
+      ["Will my insurance still cover the car?", "Tell your insurer about every modification and ask for the answer in writing. An undeclared change can cause trouble with a claim."],
+    ],
+    sources: [{ name: "Motor Vehicles Act, Section 52: Alteration in motor vehicle", url: "https://indiankanoon.org/doc/1830423/" }, { name: "Motor Vehicles Act, Section 182A(4): Fine for alterations", url: "https://indiankanoon.org/doc/96414514/" }, { name: "Motor Vehicles Act, Section 190: Unsafe vehicles, noise and air pollution", url: "https://indiankanoon.org/doc/32624072/" }, { name: "Central Motor Vehicles Rules, Rule 108: Lights", url: "https://indiankanoon.org/doc/112688882/" }, { name: "Central Motor Vehicles Rules, Rule 115: Emissions", url: "https://indiankanoon.org/doc/10585089/" }, { name: "Central Motor Vehicles Rules, Rule 120: Silencers", url: "https://indiankanoon.org/doc/155614329/" }, { name: "Supreme Court of India, judgment of 9 January 2019", url: "https://api.sci.gov.in/supremecourt/2013/6343/6343_2013_Judgement_09-Jan-2019.pdf" }],
+  },
+  {
+    slug: "how-to-choose-a-car-exhaust", category: "exhaust-and-performance", published: "2026-12-29", updated: "2026-12-29",
+    title: "Car Exhaust Buying Guide: How to Choose", seoTitle: "Car Exhaust Buying Guide for India",
+    description: "Choose a car exhaust in six steps: your goal, the rules, pipe size, layout, finish and fitting. Includes a list of questions to ask any seller.",
+    answer: "Start with what you want to change. For looks only, choose an exhaust tip. For control over the sound, choose a valvetronic exhaust. Then check the rules for your car, measure the pipe, and speak to an exhaust workshop before you order.",
+    body: `## Step 1: decide what you want
+
+- **A better look:** an [exhaust tip](/guides/how-to-choose-an-exhaust-tip) goes over the present pipe, and the silencer stays.
+- **Sound you can control:** a [valvetronic exhaust](/guides/what-is-a-valvetronic-exhaust) has a valve that you open and close with a remote.
+- **A valve on your present system:** a valve kit adds the valve to the exhaust you already have.
+
+Not sure which one? [Compare all three](/guides/valvetronic-exhaust-vs-valve-kit-vs-tip).
+
+## Step 2: check the rules first
+
+A louder exhaust can lead to a fine, and a closed valve does not make an exhaust road legal. Read [the rules on modified exhausts](/guides/are-modified-exhausts-legal-in-india) and ask your RTO.
+
+## Step 3: measure
+
+- The outside width of the pipe where the new part will join
+- The space above the rear bumper and beside the spare wheel
+- The opening in the bumper
+
+Take photos from below and from behind. Our team uses them to check the fit.
+
+## Step 4: choose the layout
+
+- **Single exit:** for a car with one pipe.
+- **Dual exit on one side:** fills a wider opening.
+- **T shape:** pipes to both sides. It needs space under the car and a bumper with two openings.
+
+## Step 5: choose the finish
+
+Burnt blue and gold stand out. Black chrome goes with black trim. Carbon fibre goes with carbon mirrors or a carbon diffuser.
+
+## Step 6: plan the fitting
+
+An exhaust needs a professional who can cut, weld and clamp. Ask for the price before work starts, because our price does not include fitting. Keep your original exhaust.
+
+## Ask every seller
+
+- What exactly is in the box?
+- Does it fit my model, variant and fuel type?
+- Is there a written warranty?
+- Do you have a noise or emission test report?
+- What happens if the product arrives damaged?
+
+Our answer to the fourth question is no. We do not hold a test report for our exhausts, and every product page says so.`,
+    faqs: [
+      ["Which exhaust is best for daily driving?", "One that keeps the car quiet in normal use and within the rules. If you only want a new look, an exhaust tip changes the least."],
+      ["Will a new exhaust add power?", "We do not promise any gain in power. We have no test results for it, so choose our exhausts for their sound and look."],
+      ["Can I fit an exhaust myself?", "We advise against it. An exhaust needs lifting equipment and often welding. Use an exhaust workshop."],
+    ],
+  },
+  {
+    slug: "valvetronic-exhaust-vs-valve-kit-vs-tip", category: "exhaust-and-performance", published: "2026-12-29", updated: "2026-12-29",
+    title: "Valvetronic Exhaust vs Valve Kit vs Exhaust Tip", seoTitle: "Valvetronic Exhaust vs Valve Kit vs Exhaust Tip",
+    description: "Three ways to change your car's exhaust, compared: what each one changes, how much work it needs, and which one suits you.",
+    answer: "A valvetronic exhaust replaces the muffler and gives you two sound levels. A valve kit adds a valve to the exhaust you have. An exhaust tip only changes the look. The tip needs the least work, and the full valvetronic exhaust changes the most.",
+    body: `## Exhaust tip
+
+- **Changes:** the look of the rear. The sound hardly changes.
+- **Work:** low. It clamps, bolts or screws to the present pipe.
+- **Silencer:** stays in place.
+- **Good for:** a new look with the smallest change to the car.
+
+See [dual tips](/category/dual-tip-exhausts) and [single tips](/category/single-tip-exhausts).
+
+## Valve kit
+
+- **Changes:** adds a remote-controlled valve to the pipe.
+- **Work:** high. A workshop cuts the pipe and fits the valve, the control box and the wiring or hose.
+- **Silencer:** depends on where the valve goes. Ask the workshop to keep the silencer in place.
+- **Good for:** a car with an exhaust you want to keep.
+
+See [valve kits](/category/valvetronic-exhaust-valve-kits).
+
+## Valvetronic exhaust
+
+- **Changes:** the muffler, the tips and the sound. Two sound levels, chosen with a remote.
+- **Work:** high. The old muffler comes out and the new one is fitted.
+- **Silencer:** the new muffler has a silenced path and a more direct path.
+- **Good for:** a complete change of look and sound. We give a 1 year warranty.
+
+See [valvetronic exhausts](/category/valvetronic-exhaust-systems).
+
+## The part that is the same for all
+
+None of them has a road-use approval from us. A valve kit and a valvetronic exhaust change the noise of the car, so check with your RTO first. Read [the rules](/guides/are-modified-exhausts-legal-in-india).`,
+    faqs: [
+      ["Which one is the cheapest?", "A tip is normally the smallest purchase and needs the least fitting work. See each product page for its price, or ask our team."],
+      ["Can I start with a tip and add a valvetronic exhaust later?", "Yes, but most valvetronic exhausts come with their own tips, so you would not need the first one any more."],
+      ["Is a valve kit quieter than a valvetronic exhaust?", "It depends on your present exhaust. A valve kit works with the muffler you already have, so ask our team about your car."],
+    ],
+  },
+  {
+    slug: "how-to-plan-a-car-build", category: "exterior-styling", published: "2026-12-29", updated: "2026-12-29",
+    title: "How to Plan Your First Car Build", seoTitle: "How to Plan Your First Car Modification",
+    description: "Plan a car build without wasting money: the right order, the costs people forget, and how to get one quotation for all the parts you want.",
+    answer: "Choose one theme, start with small parts that bolt or stick on, and leave painting and large body parts for last. Set aside money for fitting, paint and shipping as well as the parts. Ask for one quotation for the full list before you buy the first part.",
+    body: `## Pick one theme
+
+A car looks finished when the parts belong together. Choose one finish, such as gloss black, carbon or a colour accent, and keep to it. Choose the area people should notice first: the front, the rear, the cabin or the sound.
+
+## A good order
+
+- **First:** mirror caps, badges, a lip spoiler, an exhaust tip or a gear knob. Small parts show you whether you like the direction.
+- **Next:** a splitter, side skirts and a diffuser. Buy them together, so the height and finish match.
+- **Then:** the cabin. A steering wheel needs a professional who is trained to work with airbags.
+- **Last:** bumpers, body kits and bonnets. They need painting, and an experienced body shop.
+
+## Costs people forget
+
+- Fitting and labour
+- Paint and colour matching
+- Clips, brackets and adhesive
+- Shipping for large boxes
+- Refitting the original parts if you sell the car
+
+## Get one quotation
+
+Press the heart on each product you like. Your [wishlist](/wishlist) adds up the prices we show, and sends the full list to our team in one WhatsApp message. We check the fit for your car and reply with a quotation.
+
+## Look at your own car first
+
+See the parts made for your model on our [Shop by Car](/cars) pages. If your car is not there, universal parts may suit it. Learn [how to check the fit](/guides/how-to-check-car-parts-fit), and read [the modification rules](/guides/car-modification-laws-in-india) before you order.`,
+    faqs: [
+      ["What should I modify first?", "Start with a small part that can be removed, such as mirror caps, a badge set or an exhaust tip."],
+      ["How much does it cost to modify a car in India?", "It depends on the parts, the paint and the workshop. Save the parts you like to your wishlist and ask our team for one quotation, then ask your workshop for the fitting cost."],
+      ["Should I buy all the parts together?", "Parts that sit next to each other, such as a splitter and side skirts, are best chosen together. The rest can wait."],
+    ],
+  },
 ];
 export const guideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug);

@@ -39,10 +39,16 @@ export const kindOf = (category: string, name: string): Kind => {
 };
 export const hasValve = (category: string) => /valvetronic|exhaust-valve/.test(category);
 
+/** The road-use status of a product. "Approved" counts only with written proof. */
+export function roadUse(p: Pick<ComplianceInput, "name" | "road_use_status" | "road_use_evidence">, category: string): RoadUse | null {
+  const saved = p.road_use_status in ROAD_USE ? (p.road_use_status as RoadUse) : null;
+  return saved === "approved" && !p.road_use_evidence.trim() ? "not_verified" : saved ?? (kindOf(category, p.name).sensitive ? "not_verified" : null);
+}
+
 export type ComplianceRow = { label: string; text: string };
 export function compliance(p: ComplianceInput, category: string, cars: string) {
-  const kind = kindOf(category, p.name), saved = p.road_use_status in ROAD_USE ? (p.road_use_status as RoadUse) : null;
-  const status: RoadUse | null = saved === "approved" && !p.road_use_evidence.trim() ? "not_verified" : saved ?? (kind.sensitive ? "not_verified" : null);
+  const kind = kindOf(category, p.name);
+  const status = roadUse(p, category);
   const road = status === "approved" ? p.road_use_evidence
     : status === "track_only" ? "Sold for motorsport, track and private-ground use. Do not use it on public roads."
     : kind.road ?? "We do not hold a road-use approval document for this product. Whether you may use it on public roads depends on your car and on the noise, emission and vehicle rules. Ask your RTO before fitting.";

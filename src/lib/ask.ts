@@ -4,7 +4,7 @@ import { formatPrice, plainText } from "./format";
 import { STOCK_LABEL } from "./types";
 
 /** The parts of a product the assistant may talk about. */
-export type AskProduct = Pick<ProductDetail, "name" | "slug" | "stock_status" | "is_universal" | "display_price" | "display_sale_price" | "short_description" | "description" | "package_contents" | "installation_info" | "warranty_info" | "material" | "dimensions"> & { category: string; cars: string; /** Road-use status in words. */ road: string };
+export type AskProduct = Pick<ProductDetail, "name" | "slug" | "stock_status" | "is_universal" | "display_price" | "display_sale_price" | "price_is_from" | "installation_cost" | "short_description" | "description" | "package_contents" | "installation_info" | "warranty_info" | "material" | "dimensions"> & { category: string; cars: string; /** Road-use status in words. */ road: string };
 export type Turn = { role: "user" | "assistant"; text: string };
 
 const words = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/[a-z0-9]{2,}/g) ?? [];
@@ -25,14 +25,14 @@ export function rank(products: AskProduct[], question: string, here?: string): {
 
 const priceOf = (p: AskProduct) => {
   if (p.display_price === null) return "price on request";
-  const actual = formatPrice(Number(p.display_price));
-  return p.display_sale_price === null ? actual : `${formatPrice(Number(p.display_sale_price))} (actual price ${actual})`;
+  const actual = formatPrice(Number(p.display_price)), from = p.price_is_from ? "starting from " : "";
+  return from + (p.display_sale_price === null ? actual : `${formatPrice(Number(p.display_sale_price))} (actual price ${actual})`);
 };
 const fits = (p: AskProduct) => [p.is_universal ? "universal" : "", p.cars].filter(Boolean).join("; ") || "ask our team";
 const line = (p: AskProduct) => `${p.slug} | ${p.name} | ${p.category} | ${priceOf(p)} | fits: ${fits(p)} | ${STOCK_LABEL[p.stock_status]}`;
 const detail = (p: AskProduct) => [
   `### ${p.name} (${p.slug})`, `Price: ${priceOf(p)}. Fits: ${fits(p)}. ${STOCK_LABEL[p.stock_status]}.`, plainText(p.description || p.short_description),
-  ...([["Material", p.material], ["Size", p.dimensions], ["In the box", p.package_contents], ["Installation", p.installation_info], ["Warranty", p.warranty_info], ["Road use", p.road]] as const).filter(([, v]) => v).map(([k, v]) => `${k}: ${plainText(v)}`),
+  ...([["Material", p.material], ["Size", p.dimensions], ["In the box", p.package_contents], ["Installation", p.installation_info], ["Fitting cost", p.installation_cost], ["Warranty", p.warranty_info], ["Road use", p.road]] as const).filter(([, v]) => v).map(([k, v]) => `${k}: ${plainText(v)}`),
 ].join("\n");
 
 const HINGLISH = new Set("ka ke ki ko hai hain hoga hogi kya kaise kaun kaunsa kaunsi konsa kitna kitne kitni mein mera mere meri mujhe aap aapke apke aapki chahiye karo karna karte lagega lagegi milega milegi batao bataiye nahi nahin kahan kab wala wali gaadi gadi liye acha accha sakta sakte sakti dikhao bhai rupaye".split(" "));

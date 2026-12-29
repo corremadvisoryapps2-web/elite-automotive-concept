@@ -30,3 +30,9 @@ export const ComplianceTable = ({ facts, importer }: { facts: Facts; importer?: 
     <p className="mt-4 text-sm leading-relaxed">More: <Link href="/installation-and-usage-policy" className="text-electric underline underline-offset-4">Installation and Usage</Link>, <Link href="/warranty-policy" className="text-electric underline underline-offset-4">Warranty</Link> and <Link href="/modification-disclaimer" className="text-electric underline underline-offset-4">Modification Disclaimer</Link>.</p>
   </>
 );
+
+/** Beside every exhaust promotion that is not a product page. */
+export const RoadUseNote = () => (
+  <div className="border-l-2 border-electric pl-4"><p className="flex items-center gap-2 font-semibold text-white"><CircleHelp className="size-4.5 shrink-0" aria-hidden="true" />{ROAD_USE.not_verified.label}</p>
+    <p className="mt-1 max-w-md text-sm leading-relaxed">Closing the valve does not make an exhaust road legal. Ask your RTO before fitting. <Link href="/guides/are-modified-exhausts-legal-in-india" className="text-electric underline underline-offset-4">Read the rules</Link></p></div>
+);

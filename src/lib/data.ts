@@ -1,5 +1,5 @@
 import "server-only";
-import { compliance, ROAD_USE } from "./compliance";
+import { compliance, ROAD_USE, roadUse } from "./compliance";
 import { cache } from "react";
 import { thumbUrl } from "./media";
 import { carsOf } from "./structured";
@@ -36,9 +36,10 @@ export const getCategories = cache(async () => {
 });
 
 // ───────── Products ─────────
-const CARD = "id, name, slug, short_description, stock_status, is_universal, is_featured, is_new_arrival, display_price, display_sale_price, rating_avg, rating_count, category_id, product_media(is_cover, sort_order, role, media(*))" as const;
+const CARD = "id, name, slug, short_description, stock_status, is_universal, is_featured, is_new_arrival, display_price, display_sale_price, price_is_from, material, road_use_status, road_use_evidence, rating_avg, rating_count, category_id, product_media(is_cover, sort_order, role, media(*))" as const;
 
-type CardRow = Omit<ProductCard, "categoryName" | "cover" | "second"> & {
+type CardRow = Omit<ProductCard, "categoryName" | "cover" | "second" | "unverified"> & {
+  road_use_status: string; road_use_evidence: string;
   category_id: string | null;
   product_media: { is_cover: boolean; sort_order: number; role: string; media: Media | null }[];
 };
@@ -48,9 +49,10 @@ export const pickCover = (list: CardRow["product_media"]): Media | null => {
 };
 async function toCards(rows: CardRow[]): Promise<ProductCard[]> {
   const { byId } = await getCategories();
-  return rows.map(({ product_media, category_id, ...p }) => {
+  return rows.map(({ product_media, category_id, road_use_status, road_use_evidence, ...p }) => {
+    const category = byId.get(category_id ?? "");
     const cover = pickCover(product_media), second = pickCover(product_media.filter((m) => m.role === "photo" && m.media?.kind === "image" && m.media.id !== cover?.id));
-    return { ...p, categoryName: byId.get(category_id ?? "")?.name ?? "", cover, second };
+    return { ...p, categoryName: category?.name ?? "", cover, second, unverified: roadUse({ name: p.name, road_use_status, road_use_evidence }, category?.slug ?? "") === "not_verified" };
   });
 }
 
@@ -76,6 +78,11 @@ export async function getCatalogue(query: CatalogueQuery): Promise<{ products: P
   return { products: ids.map((id) => cards.find((c) => c.id === id)).filter((c): c is ProductCard => !!c), total: Number(hits[0].total) };
 }
 
+/** Published products by id. Products that were removed or hidden are left out. */
+export async function getCardsById(ids: string[]): Promise<ProductCard[]> {
+  return ids.length ? toCards(must(await publicDb.from("products").select(CARD).in("id", ids)) as CardRow[]) : [];
+}
+
 export async function getFeatured(limit = 8): Promise<ProductCard[]> {
   return toCards(must(await publicDb.from("products").select(CARD).eq("is_featured", true).order("featured_order").order("published_at", { ascending: false }).limit(limit)) as CardRow[]);
 }
@@ -83,7 +90,7 @@ export async function getFeatured(limit = 8): Promise<ProductCard[]> {
 const DETAIL = `id, name, sku, slug, category_id, short_description, description, material, colour, finish, dimensions, package_contents,
   installation_info, road_use_note, warranty_info, shipping_info, stock_status, status, is_universal, cod_available, is_featured, is_new_arrival,
   road_use_status, road_use_evidence, intended_use, noise_emission_info, certifications, authenticity_info, country_of_origin,
-  display_price, display_sale_price, seo_title, seo_description, rating_avg, rating_count, updated_at,
+  display_price, display_sale_price, price_is_from, installation_cost, seo_title, seo_description, rating_avg, rating_count, updated_at,
   product_specifications(id, label, value, sort_order),
   product_compatibility(id, year_from, year_to, notes, car_brands(name, slug), car_models(name, slug, year_from, year_to)),
   product_media(role, sort_order, is_cover, media(*))` as const;
@@ -106,7 +113,7 @@ export type ProductDetail = {
   material: string; colour: string; finish: string; dimensions: string; package_contents: string; installation_info: string;
   road_use_status: string; road_use_evidence: string; intended_use: string; noise_emission_info: string; certifications: string; authenticity_info: string; country_of_origin: string;
   road_use_note: string; warranty_info: string; shipping_info: string; stock_status: ProductCard["stock_status"]; status: string;
-  is_universal: boolean; cod_available: boolean; is_featured: boolean; is_new_arrival: boolean; display_price: number | null; display_sale_price: number | null;
+  is_universal: boolean; cod_available: boolean; is_featured: boolean; is_new_arrival: boolean; display_price: number | null; display_sale_price: number | null; price_is_from: boolean; installation_cost: string;
   seo_title: string; seo_description: string; rating_avg: number; rating_count: number; updated_at: string;
   product_specifications: { id: string; label: string; value: string }[];
   product_compatibility: { id: string; year_from: number | null; year_to: number | null; notes: string; car_brands: { name: string; slug: string }; car_models: { name: string; slug: string; year_from: number | null; year_to: number | null } | null }[];
@@ -192,8 +199,7 @@ export const getCarPages = cache(async () => {
   return [...cars.values()].filter((c) => c.ids.size >= 3).map((c) => ({ ...c, ids: [...c.ids] })).sort((a, b) => b.ids.length - a.ids.length);
 });
 export async function getCarProducts(ids: string[]): Promise<ProductCard[]> {
-  const cards = await toCards(must(await publicDb.from("products").select(CARD).in("id", ids).order("name")) as CardRow[]);
-  return cards.sort((a, b) => a.categoryName.localeCompare(b.categoryName));
+  return (await getCardsById(ids)).sort((a, b) => a.categoryName.localeCompare(b.categoryName) || a.name.localeCompare(b.name));
 }
 /** Every published product with what "Ask McQueen" may say about it, and the small card shown under an answer. */
 export const getAskProducts = cache(async () => {
@@ -255,3 +261,11 @@ export async function getExhaustClips(): Promise<Clip[]> {
       .map((c) => ({ id: c.media!.id, title: c.media!.title || c.products!.name, media: c.media!, sound: c.role === "exhaust_sound", product: { id: c.products!.id, name: c.products!.name, slug: c.products!.slug } })),
   ].filter((c, i, list) => list.findIndex((x) => x.media.id === c.media.id) === i).sort((a, b) => Number(b.sound) - Number(a.sound)).slice(0, 7);
 }
+
+// ───────── The Elite Garage ─────────
+export type Build = Omit<import("./types").Row<"builds">, "has_consent" | "is_published" | "before_media_id" | "after_media_id" | "video_id"> & { before: Media | null; after: Media; video: Media | null };
+/** Real customer cars that the owner published, newest first. */
+export const getBuilds = cache(async (): Promise<Build[]> => {
+  const rows = must(await publicDb.from("builds").select("*, before:media!builds_before_media_id_fkey(*), after:media!builds_after_media_id_fkey(*), video:media!builds_video_id_fkey(*)").eq("is_published", true).order("created_at", { ascending: false }).limit(200)) as unknown as Build[];
+  return rows.filter((b) => b.after);
+});

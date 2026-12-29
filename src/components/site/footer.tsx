@@ -20,7 +20,7 @@ function Column({ title, links }: { title: string; links: readonly (readonly [st
   );
 }
 
-export function Footer({ settings: s, categories, logo }: { settings: Settings; categories: CategoryNode[]; logo: { src: string; width: number; height: number } }) {
+export function Footer({ settings: s, categories, logo, garage }: { settings: Settings; categories: CategoryNode[]; logo: { src: string; width: number; height: number }; garage?: boolean }) {
   const social = s.social_links as { label: string; url: string }[];
   const row = "flex min-h-11 lg:min-h-9 items-center text-sm hover:text-electric";
   return (
@@ -43,7 +43,7 @@ export function Footer({ settings: s, categories, logo }: { settings: Settings; 
       </div>
       <div className="wrap"><div className="grid grid-cols-2 gap-x-6 gap-y-8 border-t border-carbon py-9 lg:gap-10 lg:py-12 lg:grid-cols-4">
         <p className="col-span-2 max-w-sm text-sm leading-relaxed lg:col-span-1">{s.footer_description}</p>
-        <Column title="Explore" links={[["/", "Home"], ["/products", "All Products"], ["/new-arrivals", "New Arrivals"], ["/cars", "Shop by Car"], ["/guides", "Buying Guides"], ["/wholesale", "Wholesale"], ["/about", "About Us"], ["/contact", "Contact Us"], ["/faq", "FAQs"]]} />
+        <Column title="Explore" links={[["/", "Home"], ["/products", "All Products"], ["/new-arrivals", "New Arrivals"], ["/cars", "Shop by Car"], ...(garage ? [["/garage", "The Elite Garage"] as const] : []), ["/guides", "Buying Guides"], ["/wholesale", "Wholesale"], ["/about", "About Us"], ["/contact", "Contact Us"], ["/faq", "FAQs"]]} />
         <Column title="Categories" links={categories.flatMap((c) => [[`/category/${c.slug}`, c.name] as const])} />
         <Column title="Policies" links={POLICIES} />
       </div></div>

@@ -44,7 +44,7 @@ export function carsOf(p: ProductDetail) {
 export const productTitle = (p: ProductDetail) => (p.display_price !== null && p.name.length < 50 ? `${p.name} Price in India` : p.name.length > 46 || p.name.includes(",") ? p.name : `${p.name} in India`);
 export const productDescription = (p: ProductDetail) => {
   const price = p.display_sale_price ?? p.display_price;
-  return truncate(p.short_description || plainText(p.description), 130) + `${price !== null ? ` ${formatPrice(Number(price))}.` : ""} Ships across India.`;
+  return truncate(p.short_description || plainText(p.description), 130) + `${price !== null ? ` ${p.price_is_from ? "From " : ""}${formatPrice(Number(price))}.` : ""} Ships across India.`;
 };
 
 /** Real questions customers ask, answered only from what is saved for this product. */
@@ -56,7 +56,7 @@ export function productQuestions(p: ProductDetail, category = ""): Question[] {
       ? `It is a universal part${cars ? `, and it is also listed for the ${cars}` : ""}. Universal parts can need trimming or an adapter, so share your car's brand, model, variant and year with our team before you order.`
       : cars ? `It is listed for the ${cars}. Variants can differ, so confirm your model year with our team before you order.` : "Share your car's brand, model, variant and year with our team, and we will confirm the fit before you order."],
     price !== null
-      ? [`What is the price of the ${p.name} in India?`, `The current price is ${formatPrice(Number(price))}. Shipping depends on the size of the product and your location. Our team tells you the charge before you confirm the order.`]
+      ? [`What is the price of the ${p.name} in India?`, `${p.price_is_from ? `The price starts from ${formatPrice(Number(price))}. The final price depends on your car.` : `The current price is ${formatPrice(Number(price))}.`} ${p.installation_cost ? `Fitting: ${p.installation_cost}.` : "Fitting is not included."} Shipping depends on the size of the product and your location. Our team tells you the charge before you confirm the order.`]
       : [`How do I get the price of the ${p.name}?`, "Press Contact Us on this page and send us a WhatsApp message with your car's details. We reply with the current price and the shipping charge."],
     ...(box.length > 1 ? [["What comes in the box?", `${box.join(", ")}.`] as Question] : []),
     ...(p.warranty_info ? [["Is there a warranty?", p.warranty_info] as Question] : []),

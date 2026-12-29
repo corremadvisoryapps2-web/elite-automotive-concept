@@ -6,11 +6,11 @@ import type { Media, Section, SectionItem } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Homepage" };
 const FIELDS: Record<string, React.ComponentProps<typeof SectionForm>["fields"]> = {
-  announcement: { heading: false }, hero: { cta: true, cta2: true, media: true }, hero_gift: { cta: true, cta2: true }, hero_warranty: { cta: true, cta2: true, media: true }, trust: { heading: false, body: false, items: "short" }, featured: { cta: true }, finder: { cta: true }, machine: {}, transform: { compare: true }, why: { items: "long" }, reviews: { cta: true, items: "long", media: true }, sound: {}, valvetronic: { cta: true }, arrivals: { cta: true }, spotlight: { heading: false, body: false, spotlight: true },
+  announcement: { heading: false }, hero: { cta: true, cta2: true, media: true }, hero_gift: {}, story: { cta: true, items: "long" }, garage: { cta: true }, trust: { heading: false, body: false, items: "short" }, featured: { cta: true }, finder: { cta: true }, machine: {}, transform: { compare: true }, why: { items: "long" }, reviews: { cta: true, items: "long", media: true }, sound: {}, valvetronic: { cta: true }, arrivals: { cta: true }, spotlight: { heading: false, body: false, spotlight: true },
 };
 export default async function HomepageAdmin() {
   const { admin, db } = await requireAdmin("content");
-  const [sections, featured, published] = await Promise.all([db.from("page_sections").select("*, media(*)").eq("page", "home").not("key", "in", "(why,gallery)").order("sort_order"), db.from("products").select("id, name, status").eq("is_featured", true).order("featured_order").order("name"), db.from("products").select("name, slug, product_media(is_cover, sort_order, role, media(*))").eq("status", "published").order("name")]);
+  const [sections, featured, published] = await Promise.all([db.from("page_sections").select("*, media(*)").eq("page", "home").not("key", "in", "(why,gallery,hero_warranty)").order("sort_order"), db.from("products").select("id, name, status").eq("is_featured", true).order("featured_order").order("name"), db.from("products").select("name, slug, product_media(is_cover, sort_order, role, media(*))").eq("status", "published").order("name")]);
   if (sections.error) throw new Error(sections.error.message);
   const beforeId = (sections.data.find((x) => x.key === "transform")?.items as SectionItem[] | undefined)?.[0]?.media_id;
   const before = beforeId ? (await db.from("media").select("*").eq("id", beforeId).limit(1)).data?.[0] ?? null : null;

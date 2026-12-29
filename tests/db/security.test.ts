@@ -105,6 +105,17 @@ describe("staff with only the stock permission", () => {
     blocked(await limited.from("review_private").select("*"));
   });
 });
+describe("customer cars", () => {
+  it("stay private until published, need the owner's permission, and only content staff can change them", async () => {
+    const media = (await service.from("media").select("id").eq("kind", "image").limit(1).single()).data!, row = { slug: `b-${tag}`, title: "Hidden car", car: "Test", after_media_id: media.id };
+    const { data: b } = await service.from("builds").insert(row).select("id").single();
+    try {
+      blocked(await anon.from("builds").select("id").eq("id", b!.id)); blocked(await anon.from("builds").insert({ ...row, slug: `c-${tag}` }).select("id")); blocked(await manager.from("builds").update({ title: "Changed" }).eq("id", b!.id).select("id"));
+      expect((await service.from("builds").update({ is_published: true }).eq("id", b!.id)).error).not.toBeNull();
+      await service.from("builds").update({ is_published: true, has_consent: true }).eq("id", b!.id).throwOnError(); expect((await anon.from("builds").select("id").eq("id", b!.id)).data).toHaveLength(1);
+    } finally { await service.from("builds").delete().eq("id", b!.id); }
+  });
+});
 describe("data rules", () => {
   it("refuses to publish a policy with open questions", async () => {
     const { data } = await service.from("policy_pages").select("slug, body").ilike("body", "%[OWNER TO CONFIRM%").limit(1).single();

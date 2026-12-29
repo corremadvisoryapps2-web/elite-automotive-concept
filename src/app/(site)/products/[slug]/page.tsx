@@ -55,7 +55,7 @@ export default async function ProductPage({ params }: Props) {
           "@context": "https://schema.org", "@type": "Product", "@id": `${SITE_URL}/products/${p.slug}#product`, name: p.name, sku: p.sku, description: truncate(plainText(`${p.short_description} ${p.description}`), 1000), image: photosOf(p).slice(0, 5).map((m) => absolute(imageUrl(m, 1600))), url: `${SITE_URL}/products/${p.slug}`,
           ...(category ? { category: category.name } : {}), ...(p.material ? { material: p.material } : {}), ...(p.colour ? { color: p.colour } : {}),
           ...(p.rating_count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: Number(p.rating_avg), reviewCount: p.rating_count } } : {}),
-          ...(hasPrice ? { offers: { "@type": "Offer", price: Number(p.display_sale_price ?? p.display_price), priceCurrency: "INR", itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${SITE_URL}/#business` }, hasMerchantReturnPolicy: returnPolicy, url: `${SITE_URL}/products/${p.slug}`, availability: `https://schema.org/${{ in_stock: "InStock", limited_stock: "LimitedAvailability", out_of_stock: "OutOfStock" }[p.stock_status]}` } } : {}),
+          ...(hasPrice ? { offers: { ...(p.price_is_from ? { "@type": "AggregateOffer", lowPrice: Number(p.display_sale_price ?? p.display_price) } : { "@type": "Offer", price: Number(p.display_sale_price ?? p.display_price) }), priceCurrency: "INR", itemCondition: "https://schema.org/NewCondition", seller: { "@id": `${SITE_URL}/#business` }, hasMerchantReturnPolicy: returnPolicy, url: `${SITE_URL}/products/${p.slug}`, availability: `https://schema.org/${{ in_stock: "InStock", limited_stock: "LimitedAvailability", out_of_stock: "OutOfStock" }[p.stock_status]}` } } : {}),
         }} />
       )}
     </>
