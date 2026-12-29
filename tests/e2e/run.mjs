@@ -469,6 +469,19 @@ const askFlow = async () => {
   await check("On phones the Ask McQueen button does not cover the first buttons of the homepage", async () => {
     const q = await page({ viewport: { width: 390, height: 664 } }), b = q.getByRole("button", { name: "Ask McQueen" }); await q.goto(BASE); await q.locator("h1").waitFor(); eq(await b.isVisible(), false); await q.evaluate(() => scrollTo(0, 600)); await b.waitFor(); await q.context().close();
   });
+  await check("The chat's close button stays in view however long the conversation gets", async () => {
+    for (const viewport of [{ width: 1366, height: 768 }, { width: 1130, height: 665 }, { width: 360, height: 640 }]) {
+      answer = () => ({ answer: "Haan, hamare paas valvetronic exhausts hain. Aap apni car ka brand, model, year aur fuel type bata dein? ".repeat(3), products: [], contact: true });
+      const q = await page({ viewport }); await q.goto(`${BASE}/products`); await q.getByRole("button", { name: "Ask McQueen" }).click();
+      const box = q.getByRole("dialog", { name: "Ask McQueen" }), x = box.getByRole("button", { name: "Close chat" });
+      for (let i = 1; i <= 3; i++) {
+        await q.getByLabel("Your question").fill("mereko exhaust chahiye"); await q.keyboard.press("Enter"); await box.getByText("Haan, hamare").nth(i - 1).waitFor(); await q.waitForTimeout(200);
+        const r = await box.evaluate((e) => { e.scrollTop = 9999; const b = e.querySelector('[aria-label="Close chat"]').getBoundingClientRect(); return { scrolled: e.scrollTop, hit: !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('[aria-label="Close chat"]') }; });
+        eq(r.scrolled, 0); ok(r.hit, `the close button is hidden after question ${i} at ${viewport.width}px`);
+      }
+      await x.click(); await box.waitFor({ state: "detached" }); await q.context().close();
+    }
+  });
   await check("McQueen says hello once per visit, without blocking the page", async () => {
     for (const viewport of [{ width: 1280, height: 720 }, { width: 360, height: 640 }]) {
       const q = await page({ viewport, welcome: true }), card = q.getByRole("complementary", { name: "Welcome from McQueen" }); await q.goto(BASE); await card.waitFor(); await q.waitForTimeout(600);

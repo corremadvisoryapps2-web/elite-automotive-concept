@@ -22,7 +22,7 @@ export function AskMcQueen() {
   const [open, setOpen] = useState(false), [list, setList] = useState<Message[]>([]), [text, setText] = useState(""), [busy, setBusy] = useState(false);
   const launcher = useRef<HTMLButtonElement>(null), input = useRef<HTMLTextAreaElement>(null), last = useRef<HTMLLIElement>(null);
   useEffect(() => { if (open) input.current?.focus({ preventScroll: true }); }, [open]);
-  useEffect(() => { last.current?.scrollIntoView({ block: "start" }); }, [list.length]);
+  useEffect(() => { const m = last.current; if (m?.parentElement) m.parentElement.scrollTop = m.offsetTop - 16; /* only the messages move, never the window or the page */ }, [list.length]);
   // On phones the homepage starts with two large buttons where this one sits, so it waits for the first scroll.
   const [top, setTop] = useState(true);
   useEffect(() => { const f = () => setTop(scrollY < innerHeight * 0.4); f(); addEventListener("scroll", f, { passive: true }); return () => removeEventListener("scroll", f); }, [path]);
@@ -79,14 +79,14 @@ export function AskMcQueen() {
   }
   return (
     <section role="dialog" aria-label="Ask McQueen" onKeyDown={(e) => { if (e.key === "Escape") close(); }}
-      className="mcq mcq-pop fixed inset-0 z-40 flex h-dvh flex-col overflow-hidden bg-[#070c11] sm:inset-auto sm:right-4 sm:bottom-4 sm:h-[min(42rem,calc(100dvh-6.5rem))] sm:w-104 sm:rounded-3xl sm:border sm:border-[#1f6f92] sm:shadow-[0_1.5rem_4rem_rgb(5_5_5/0.7)] lg:right-6 lg:bottom-6">
-      <div className="mcq-road flex items-center justify-between gap-3 py-2 pr-2 pl-4">
+      className="mcq mcq-pop fixed inset-0 z-40 flex h-dvh flex-col overflow-clip bg-[#070c11] sm:inset-auto sm:right-4 sm:bottom-4 sm:h-[min(42rem,calc(100dvh-6.5rem))] sm:w-104 sm:rounded-3xl sm:border sm:border-[#1f6f92] sm:shadow-[0_1.5rem_4rem_rgb(5_5_5/0.7)] lg:right-6 lg:bottom-6">
+      <div className="mcq-road flex shrink-0 items-center justify-between gap-3 py-2 pr-2 pl-4">
         <div className="flex items-center gap-3.5"><McQueenCar className="mcq-arrive w-22" />
           <div><h2 className="font-heading text-3xl leading-none font-bold">Ask McQueen</h2><p className="mt-1 text-sm leading-tight text-white">AI car accessories helper</p></div></div>
-        <button type="button" onClick={close} aria-label="Close chat" className="grid size-11 shrink-0 place-items-center rounded-full text-white hover:bg-white/15"><X className="size-5" /></button>
+        <button type="button" onClick={close} aria-label="Close chat" className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15 text-white hover:bg-white/30"><X className="size-5" /></button>
       </div>
 
-      <ol aria-live="polite" aria-label="Conversation" tabIndex={0} className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 text-[0.9375rem]">
+      <ol aria-live="polite" aria-label="Conversation" tabIndex={0} className="relative min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4 text-[0.9375rem]">
         <li className="max-w-[88%] rounded-2xl rounded-tl-sm bg-[#14222d] p-3.5 text-white">{HELLO}</li>
         {!list.length && <li className="flex flex-wrap gap-2 pt-1">{(here ? ON_PRODUCT : IDEAS).map((i) => <button key={i} type="button" onClick={() => ask(i)} className="mcq-chip">{i}</button>)}</li>}
         {list.map((m, i) => (
