@@ -30,7 +30,7 @@ export function AskMcQueen() {
   const [hello, setHello] = useState(false), [lastPath, setLastPath] = useState(path);
   if (path !== lastPath) { setLastPath(path); setHello(false); }
   useEffect(() => {
-    if (path === "/build-your-car") return;   // the visitor is busy there, and the card would cover the parts
+    if (path.startsWith("/build-your-car")) return;   // the visitor is busy there, and the card would cover the parts
     const t = setTimeout(() => {
       try { if (sessionStorage.getItem(GREETED) || document.querySelector("dialog[open]")) return; sessionStorage.setItem(GREETED, "1"); } catch { return; }
       setHello(true);
@@ -71,10 +71,12 @@ export function AskMcQueen() {
       </aside>
     );
   }
+  const small = path.startsWith("/build-your-car");   // only the small car there, so it covers less
   if (!open) {
     return (
-      <button ref={launcher} type="button" onClick={start} className={`mcq fixed right-4 border-2 border-(--mcq) bg-[#0a141c] text-white transition-colors hover:bg-[#103247] bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-13 items-center gap-2 rounded-full py-1 pr-5 pl-2 font-semibold shadow-[0_0.5rem_1.5rem_rgb(5_5_5/0.45)] lg:right-6 lg:bottom-6 ${path === "/" && top ? "max-sm:hidden" : ""}`}>
-        <McQueenCar className="w-14" />Ask McQueen
+      <button ref={launcher} type="button" onClick={start} className={`mcq fixed right-4 border-2 border-(--mcq) bg-[#0a141c] text-white transition-colors hover:bg-[#103247] bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 flex min-h-13 items-center gap-2 rounded-full py-1 pl-2 font-semibold shadow-[0_0.5rem_1.5rem_rgb(5_5_5/0.45)] lg:bottom-6 ${small ? "pr-2 lg:right-auto lg:left-6" : "pr-5 lg:right-6"} ${path === "/" && top ? "max-sm:hidden" : ""}`}>
+        {/* Only the car on this page, so it covers less of the form. */}
+        <McQueenCar className="w-14" /><span className={small ? "sr-only" : ""}>Ask McQueen</span>
       </button>
     );
   }

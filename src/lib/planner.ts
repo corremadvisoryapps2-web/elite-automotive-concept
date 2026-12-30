@@ -1,4 +1,4 @@
-import { carName, type Car, type Fit } from "./fit";
+import { carName, FUELS, type Car, type Fit } from "./fit";
 import { formatPrice } from "./format";
 import { COLOURS } from "./car-studio";
 
@@ -16,6 +16,7 @@ export function planQuery({ car, colour, parts }: Plan): string {
   const q = new URLSearchParams({ brand: car.brand, model: car.model, colour });
   if (car.year) q.set("year", String(car.year));
   if (car.variant) q.set("variant", car.variant);
+  if (car.fuel) q.set("fuel", car.fuel);
   if (parts.length) q.set("parts", parts.map((p) => p.slice(0, 8)).join("."));
   return q.toString();
 }
@@ -23,7 +24,7 @@ type Vehicle = { name: string; slug: string; models: { name: string; slug: strin
 export function readPlan(search: string, vehicles: Vehicle[], ids: string[]): { car: Car | null; colour: string; parts: string[] } {
   const q = new URLSearchParams(search), brand = vehicles.find((v) => v.slug === q.get("brand")), model = brand?.models.find((m) => m.slug === q.get("model")), year = Number(q.get("year"));
   return {
-    car: brand && model ? { brand: brand.slug, brandName: brand.name, model: model.slug, modelName: model.name, year: year >= 1950 && year <= 2100 ? Math.trunc(year) : null, variant: (q.get("variant") ?? "").slice(0, 40) } : null,
+    car: brand && model ? { brand: brand.slug, brandName: brand.name, model: model.slug, modelName: model.name, year: year >= 1950 && year <= 2100 ? Math.trunc(year) : null, variant: (q.get("variant") ?? "").slice(0, 40), fuel: FUELS.find((f) => f === q.get("fuel")) ?? "" } : null,
     colour: COLOURS.find((c) => c.key === q.get("colour"))?.key ?? "white",
     parts: [...new Set((q.get("parts") ?? "").split(".").flatMap((x) => (x.length === 8 ? ids.find((id) => id.startsWith(x)) ?? [] : [])))].slice(0, MAX_PARTS),
   };
@@ -41,7 +42,7 @@ export function planMessage(plan: Plan, items: (PlanItem & { fit: Fit })[], site
   const cost = planCost(items), colour = COLOURS.find((c) => c.key === plan.colour)?.name;
   return [
     "Hello Elite Automotive Concepts, please send me a quotation for my build.", "",
-    `My car: ${carName(plan.car)}${colour ? `, ${colour.toLowerCase()}` : ""}`, "",
+    `My car: ${carName(plan.car)}${plan.car.fuel ? `, ${plan.car.fuel}` : ""}${colour ? `, ${colour.toLowerCase()}` : ""}`, "",
     ...items.map((i, n) => `${n + 1}. ${i.name} (${priceText(i)})`), "",
     cost.total > 0 ? `Estimate on the website: ${cost.from ? "from " : ""}${formatPrice(cost.total)}${cost.toQuote ? `, plus ${cost.toQuote} to be quoted` : ""}` : "All parts need a quotation.",
     ...(items.some((i) => i.unverified) ? ["I understand that road-use approval is not verified for some of these parts."] : []),

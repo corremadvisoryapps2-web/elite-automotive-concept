@@ -8,7 +8,7 @@ import { CarSearch } from "@/components/site/car-search";
 import { ContactButton } from "@/components/site/contact";
 import { COLOURS } from "@/lib/car-studio";
 import type { VehicleOption } from "@/lib/data";
-import { YEARS } from "@/lib/fit";
+import { FUELS, YEARS } from "@/lib/fit";
 import { emit } from "@/lib/track";
 
 function Pick({ label, empty, value, onChange, disabled, children }: { label: string; empty?: string; value: string; onChange: (v: string) => void; disabled?: boolean; children: React.ReactNode }) {
@@ -27,11 +27,11 @@ function Pick({ label, empty, value, onChange, disabled, children }: { label: st
 export function CarStart({ heading, vehicles, label }: { heading: string; vehicles: VehicleOption[]; label: string }) {
   const router = useRouter();
   const show = useRef<HTMLButtonElement>(null);
-  const [brand, setBrand] = useState(""), [model, setModel] = useState(""), [year, setYear] = useState(""), [colour, setColour] = useState<string>("white");
+  const [brand, setBrand] = useState(""), [model, setModel] = useState(""), [year, setYear] = useState(""), [colour, setColour] = useState<string>("white"), [fuel, setFuel] = useState("");
   const car = vehicles.find((v) => v.slug === brand);
   const go = () => {
     const q = new URLSearchParams();
-    for (const [k, v] of Object.entries({ brand, model, year, colour })) if (v) q.set(k, v);
+    for (const [k, v] of Object.entries({ brand, model, year, colour, fuel })) if (v) q.set(k, v);
     emit("find_your_fit", { brand, model });
     router.push(`/build-your-car${brand ? `?${q}` : ""}`);
   };
@@ -48,6 +48,7 @@ export function CarStart({ heading, vehicles, label }: { heading: string; vehicl
           <span>from </span><Pick label="Year" empty="Any year" value={year} onChange={setYear}>{YEARS().map((y) => <option key={y}>{y}</option>)}</Pick>{" "}</>}
         <span>in </span>
         <Pick label="Car colour" value={colour} onChange={setColour}>{COLOURS.map((c) => <option key={c.key} value={c.key}>{c.name}</option>)}</Pick>
+        {car && <>{" "}<span>running on </span><Pick label="Fuel" empty="Any fuel" value={fuel} onChange={setFuel}>{FUELS.map((x) => <option key={x}>{x}</option>)}</Pick></>}
       </div>
       <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-2 sm:flex sm:flex-row sm:gap-x-6 sm:flex-wrap sm:items-center lg:mt-10">
         <button ref={show} className="btn btn-primary min-h-14 !px-2 text-sm whitespace-nowrap min-[23rem]:text-base sm:!px-8">{label}<ArrowRight className="size-5" aria-hidden="true" /></button>

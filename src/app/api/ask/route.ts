@@ -37,7 +37,7 @@ export async function POST(request: Request) {
       products: products.map((x) => x.about), question: asked.slice(-3).join(" "), here, faqs, policies: [shipping, returns].filter((p) => !!p),
       company: [
         `${s.company_name}: ${s.footer_description}`, "Orders are placed by WhatsApp, phone or Instagram. There is no online payment on the website.", "Mainly business customers (B2B), and also retail. Partial COD for retail customers.",
-        "Delivers across India, usually in 7 to 15 days after the order is confirmed. The shipping charge depends on the order.", "1 year warranty on every valvetronic exhaust.", "Free gift worth ₹500 on orders above ₹10,000.", "The page “Build Your Car” on this website lets a customer choose a car and several parts, see an estimate and ask for one quotation. The page “Collections” groups products by style.",
+        "Delivers across India, usually in 7 to 15 days after the order is confirmed. The shipping charge depends on the order.", "1 year warranty on every valvetronic exhaust.", "Free gift worth ₹500 on orders above ₹10,000.", "The page “Build Your Car” on this website lets a customer choose a car and several parts, see an estimate and ask for one quotation. There a customer can also pay our team to see a product on a picture of their own car: they press “See It on My Car”, contact our team, pay, and get an access code for their email address. The page shows the price. The page “Collections” groups products by style.",
         ...(s.address ? [`Address: ${s.address.replace(/\s*\n\s*/g, " ")}`] : []), ...(s.business_hours ? [`Hours: ${s.business_hours}`] : []), ...(s.phone_number ? [`Phone: ${formatPhone(s.phone_number)}`] : []), ...(s.email ? [`Email: ${s.email}`] : []),
       ],
     });

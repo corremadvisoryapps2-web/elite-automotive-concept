@@ -4,7 +4,7 @@ import { ActionError, authorise } from "../auth";
 import { COLOURS } from "../car-studio";
 import { getPlannerParts } from "../data";
 import { SITE_URL } from "../env";
-import { carName, fitOf } from "../fit";
+import { carName, fitOf, FUELS } from "../fit";
 import { MAX_PARTS, planCost, planQuery } from "../planner";
 import { clientIp, hash, rateLimit } from "../request";
 import { serviceDb } from "../supabase/service";
@@ -19,7 +19,7 @@ const schema = z.object({
   email: z.union([z.literal(""), z.email("Please enter a valid email address, or leave it empty.").max(254)]).default(""),
   city: text(80, "City"), budget: text(60, "Budget"), message: text(1500, "Message"), contact_by: z.enum(["whatsapp", "call"]).default("whatsapp"),
   plan: z.string().max(4000).transform((v, c) => { try { return JSON.parse(v); } catch { c.addIssue("Please reload the page and try again."); return z.NEVER; } }).pipe(z.object({
-    car: z.object({ brand: word, brandName: word, model: word, modelName: word, variant: word, year: z.number().int().min(1950).max(2100).nullable() }),
+    car: z.object({ brand: word, brandName: word, model: word, modelName: word, variant: word, fuel: z.union([z.literal(""), z.enum(FUELS)]).default(""), year: z.number().int().min(1950).max(2100).nullable() }),
     colour: z.string().max(20), parts: z.array(uuid).min(1, "Choose at least one part first.").max(MAX_PARTS),
   })),
 });
@@ -38,7 +38,7 @@ export async function sendEnquiry(_: ActionState, form: FormData) {
     const cost = planCost(items), colour = COLOURS.find((c) => c.key === v.plan.colour);
     check(await serviceDb().from("enquiries").insert({
       name: v.name, phone: v.phone, email: v.email.toLowerCase(), city: v.city, budget: v.budget, message: v.message, contact_by: v.contact_by,
-      car: carName(car), colour: colour?.name ?? "", parts_total: cost.parts, fitting_total: cost.fitting, to_quote: cost.toQuote,
+      car: [carName(car), car.fuel].filter(Boolean).join(", "), colour: colour?.name ?? "", parts_total: cost.parts, fitting_total: cost.fitting, to_quote: cost.toQuote,
       items: items.map((i) => ({ name: i.name, slug: i.slug, price: i.price, from: i.from, fitting: i.fitting, unverified: i.unverified, fit: fitOf(i, car).fit })) as unknown as Json,
       link: `${SITE_URL}/build-your-car?${planQuery({ car, colour: colour?.key ?? "white", parts: items.map((i) => i.id) })}`.slice(0, 600),
     }));

@@ -14,7 +14,7 @@ describe("does it fit", () => {
   });
 });
 const ids = ["aaaaaaaa-0000-4000-8000-000000000001", "bbbbbbbb-0000-4000-8000-000000000002"], vehicles = [{ name: "Honda", slug: "honda", models: [{ name: "Civic", slug: "civic" }] }];
-const car = { brand: "honda", brandName: "Honda", model: "civic", modelName: "Civic", year: 2010, variant: "V MT" }, plan = { car, colour: "red", parts: ids };
+const car = { brand: "honda", brandName: "Honda", model: "civic", modelName: "Civic", year: 2010, variant: "V MT", fuel: "Diesel" }, plan = { car, colour: "red", parts: ids };
 const item = (x = {}) => ({ id: ids[0], name: "Spoiler", slug: "s", price: 8000, from: false, fitting: 1500, unverified: false, fit: "listed" as const, ...x });
 describe("a build", () => {
   it("survives a link, and ignores what is not real", () => {
@@ -27,7 +27,7 @@ describe("a build", () => {
   });
   it("writes a message with the car, parts, estimate and link", () => {
     const m = planMessage(plan, [item({ unverified: true }), item({ name: "Tip", price: null })], "https://x.test", "Alloy wheels too");
-    for (const x of ["Honda Civic V MT 2010, red", "1. Spoiler (₹8,000)", "2. Tip (Price on request)", "plus 1 to be quoted", "road-use approval is not verified", "Alloy wheels too", "https://x.test/build-your-car?brand=honda"]) expect(m).toContain(x);
+    for (const x of ["Honda Civic V MT 2010, Diesel, red", "1. Spoiler (₹8,000)", "2. Tip (Price on request)", "plus 1 to be quoted", "road-use approval is not verified", "Alloy wheels too", "https://x.test/build-your-car?brand=honda"]) expect(m).toContain(x);
   });
   it("has one steering wheel but may have several lights", () => { expect(replaces("steering-wheels", "bmw-steering-wheels")).toBe(true); expect(replaces("headlights", "headlights")).toBe(false); });
 });

@@ -21,6 +21,12 @@ export async function visitorHash(): Promise<string> {
   return hash(`${day}|${await clientIp()}|${(await headers()).get("user-agent") ?? ""}`);
 }
 
+/** Refuses requests that another website sends in the visitor's name. */
+export function fromOurSite(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  return !!origin && URL.canParse(origin) && new URL(origin).host === request.headers.get("host");
+}
+
 /** Returns false once the limit is passed. If the check itself fails, the request is refused. */
 export async function rateLimit(key: string, limit: number, windowSeconds: number): Promise<boolean> {
   const { data, error } = await serviceDb().rpc("hit_rate_limit", { p_key: key, p_limit: limit, p_window_seconds: windowSeconds });

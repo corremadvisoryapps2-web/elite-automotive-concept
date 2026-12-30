@@ -2,21 +2,19 @@ import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { z } from "zod";
 import { makePicture, studioMode } from "@/lib/ai-image";
-import { carPrompt, COLOURS, fitPrompt, fitsCar, MAX_FITTED, partOf, placeFor, seenFrom, type Angle } from "@/lib/car-studio";
-import { carNames, getCategories, getVehicleOptions, loadProduct } from "@/lib/data";
+import { anglesFor, carPrompt, COLOURS, fitPrompt, placeFor, viewsFor, type Angle } from "@/lib/car-studio";
+import { getCategories, getVehicleOptions, loadProduct } from "@/lib/data";
 import { SITE_URL } from "@/lib/env";
 import { fileUrl, imageUrl } from "@/lib/media";
-import { rateLimit, visitorHash } from "@/lib/request";
+import { fromOurSite, rateLimit } from "@/lib/request";
+import { previewCustomer } from "@/lib/preview";
 import { publicDb } from "@/lib/supabase/public";
 import { DAY, EVERYONE, studioLimits } from "@/lib/studio-limit";
 import { serviceDb } from "@/lib/supabase/service";
 
 export const maxDuration = 200;
 
-const input = z.object({
-  brand: z.string().max(80), model: z.string().max(80), year: z.number().int().min(1950).max(new Date().getFullYear() + 1).optional(),
-  colour: z.enum(COLOURS.map((c) => c.key)), angle: z.enum(["front", "side", "rear", "inside"]), parts: z.array(z.uuid()).max(MAX_FITTED).default([]),
-});
+const input = z.object({ unlock: z.uuid(), angle: z.enum(["front", "side", "rear", "inside"]), before: z.boolean().default(false) });
 const fail = (status: number, message: string) => Response.json({ message }, { status });
 class Limit extends Error {}
 
@@ -28,17 +26,23 @@ const site = async (url: string) => {
   return jpeg(Buffer.from(await res.arrayBuffer()));
 };
 
-/** One picture of a car, with or without parts. The visitor only sends choices from our own lists. Every picture is made once and then kept for everybody. */
+/** One picture of a car, with or without the product. Only for a customer who unlocked this product on this car. Every picture is made once and then kept. */
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (!origin || !URL.canParse(origin) || new URL(origin).host !== request.headers.get("host")) return fail(403, "This request did not come from our website.");
+  if (!fromOurSite(request)) return fail(403, "This request did not come from our website.");
   if (!studioMode()) return fail(503, "Car pictures are not available right now.");
   const read = input.safeParse(await request.json().catch(() => null));
-  if (!read.success) return fail(400, "Choose your car and colour first.");
-  const { angle, year } = read.data, colour = COLOURS.find((c) => c.key === read.data.colour)!;
+  if (!read.success) return fail(400, "Choose your car and product first.");
+  const customer = await previewCustomer();
+  if (!customer) return fail(401, "Please sign in with your access code first.");
+  const { angle, before } = read.data;
   try {
-    const brand = (await getVehicleOptions()).find((v) => v.slug === read.data.brand), model = brand?.models.find((m) => m.slug === read.data.model);
-    if (!brand || !model) return fail(400, "Choose your car first.");
+    const { data: u } = await serviceDb().from("preview_unlocks").select("*").eq("id", read.data.unlock).eq("customer_id", customer.id).maybeSingle();
+    if (!u) return fail(403, "Please unlock this product first.");
+    const brand = (await getVehicleOptions()).find((v) => v.slug === u.brand), model = brand?.models.find((m) => m.slug === u.model), colour = COLOURS.find((c) => c.key === u.colour), year = u.year || undefined;
+    if (!brand || !model || !colour) return fail(400, "This car is no longer in our list. Please talk to our team.");
+    const [{ byId }, product] = await Promise.all([getCategories(), u.product_id ? loadProduct(publicDb, "id", u.product_id) : null]), kind = byId.get(product?.category_id ?? "");
+    if (!product || !kind) return fail(400, "This product is no longer on our website. Please talk to our team.");
+    if (!viewsFor(kind.slug, product.name).includes(angle)) return fail(400, "This product cannot be shown in this view.");
     const car = { name: `${brand.name} ${model.name}`, model: model.name, year }, store = serviceDb().storage.from("media");
     const hash = (...of: string[]) => createHash("sha256").update(of.join("|")).digest("hex").slice(0, 24);
     // One folder for each car, so that a new colour can start from a picture of the same car that exists already.
@@ -51,9 +55,8 @@ export async function POST(request: Request) {
       if (old) return { path, picture: old };
       // Pictures that exist already are free and do not count.
       const limit = await studioLimits();
-      if (!limit.daily) throw new Limit("New pictures are switched off right now. Please talk to our team.");
-      if (!(await rateLimit(`car-studio:${await visitorHash()}`, limit.visitor, DAY))) throw new Limit("You have made all your new pictures for today. Please come back tomorrow, or talk to our team.");
-      if (!(await rateLimit(EVERYONE, limit.daily, DAY))) throw new Limit("All new pictures for today are used. Please come back tomorrow, or talk to our team.");
+      if (!limit.daily) throw new Limit("New pictures are switched off right now. Your product stays unlocked. Please talk to our team.");
+      if (!(await rateLimit(EVERYONE, limit.daily, DAY))) throw new Limit("All new pictures for today are used. Your product stays unlocked. Please come back tomorrow, or talk to our team.");
       const picture = await sharp(await make()).resize({ width: 1536, withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
       const { error } = await store.upload(path, picture, { contentType: "image/webp", cacheControl: "31536000", upsert: true });
       if (error) throw new Error(`The picture was not kept: ${error.message}`);
@@ -72,20 +75,14 @@ export async function POST(request: Request) {
       });
     };
 
-    if (!read.data.parts.length) return Response.json({ url: fileUrl((await plain(angle)).path) });
+    const seen = anglesFor(kind.slug, product.name).includes(angle);
+    if (before || !seen) return Response.json({ url: fileUrl((await plain(angle)).path), fitted: false });
 
-    const { byId } = await getCategories(), products = await Promise.all([...new Set(read.data.parts)].map((id) => loadProduct(publicDb, "id", id)));
-    const chosen = products.flatMap((p) => { const c = byId.get(p?.category_id ?? ""), part = c && partOf(c.slug); return p && c && part ? [{ id: p.id, name: p.name, category: c.slug, kind: c.name, place: placeFor(c.slug, p.name), product: p }] : []; });
-    const parts = seenFrom(chosen, angle);
-    if (parts.length !== products.length) return fail(400, "One of these parts cannot be shown in this view.");
-    if (parts.some(({ product: p }) => !fitsCar(p.is_universal ? [] : carNames(p.product_compatibility), brand.name, model.name))) return fail(400, "One of these parts is made for another car.");
-    const photos = parts.map(({ product }) => product.product_media.find((m) => m.role === "photo" && m.media.kind === "image")?.media);
-    if (photos.some((m) => !m)) return fail(400, "One of these parts has no photo yet.");
-    const fitted = await keep(`${angle}${angle === "inside" ? "" : `-${colour.key}`}-${hash(...parts.map((p, i) => `${p.id}:${photos[i]!.path}`))}`, async () => {
-      const goods = await Promise.all(photos.map((m) => site(imageUrl(m!, 960))));
-      return makePicture(fitPrompt(car.name, angle, parts.map((p) => ({ name: p.name, category: p.kind, place: p.place }))), [await jpeg((await plain(angle)).picture), ...goods]);
-    });
-    return Response.json({ url: fileUrl(fitted.path) });
+    const photo = product.product_media.find((m) => m.role === "photo" && m.media.kind === "image")?.media;
+    if (!photo) return fail(400, "This product has no photo right now. Please talk to our team.");
+    const fitted = await keep(`${angle}${angle === "inside" ? "" : `-${colour.key}`}-${hash(`${product.id}:${photo.path}`)}`, async () =>
+      makePicture(fitPrompt(car.name, angle, { name: product.name, category: kind.name, place: placeFor(kind.slug, product.name) }), [await jpeg((await plain(angle)).picture), await site(imageUrl(photo, 960))]));
+    return Response.json({ url: fileUrl(fitted.path), fitted: true });
   } catch (e) {
     if (e instanceof Limit) return fail(429, e.message);
     console.error("car studio failed", e instanceof Error ? e.message : e);

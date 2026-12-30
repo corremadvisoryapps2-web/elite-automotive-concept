@@ -47,10 +47,12 @@ export const placeFor = (category: string, name: string) => { const part = partO
 /** Universal products suit every car. Others only the cars they are made for: a whole brand, or one model of it. */
 export const fitsCar = (cars: string[], brand: string, model: string) => !cars.length || cars.includes(brand) || cars.includes(`${brand} ${model}`);
 
-/** The chosen parts that can be seen from this side, always in the same order, so the same build gives the same picture. */
-export const seenFrom = <T extends { id: string; category: string; name: string }>(parts: T[], angle: Angle) => parts.filter((p) => anglesFor(p.category, p.name).includes(angle)).sort((a, b) => a.id.localeCompare(b.id)).slice(0, MAX_FITTED);
-/** More parts than this in one picture makes the result poor. */
-export const MAX_FITTED = 5;
+/** The pictures a customer gets for one product, best first. A product inside the car is shown inside. Empty: it cannot be seen in a picture. */
+export function viewsFor(category: string, name: string): Angle[] {
+  const seen = anglesFor(category, name);
+  if (!seen.length || seen.includes("inside")) return seen;
+  return [...seen, ...(["front", "side", "rear"] as const).filter((a) => !seen.includes(a))];
+}
 
 const STUDIO = "Photorealistic studio photo on a pure black background, lit evenly. Every edge of the picture is pure black: no visible lamp, no light spot, no wall and no lit floor. The whole car can be seen, in the middle, and fills most of the width. No people, no watermark.";
 export const carPrompt = (car: { name: string; model: string; year?: number }, colour: string, angle: Angle, from: "camera" | "colour" | "front") => {
@@ -61,8 +63,7 @@ export const carPrompt = (car: { name: string; model: string; year?: number }, c
     ? "The first picture shows this same car from the front: keep the same car, paint, wheels and light. The second picture shows a different car: copy only its camera position, direction and size in the picture, and nothing else."
     : "The picture given shows a different car: copy only its camera position, direction and size in the picture, and nothing else."}`;
 };
-export const fitPrompt = (car: string, angle: Angle, parts: { name: string; category: string; place: string }[]) => `The first picture shows ${angle === "inside" ? "the inside of a " : "a "}${car}. Each other picture shows a car accessory, in this order:
-${parts.map((p, i) => `${i + 2}. "${p.name}" (${p.category}). Fit it ${p.place}.`).join("\n")}
-Edit the first picture so that ${parts.length === 1 ? "this accessory is" : "all these accessories are"} fitted on the car.
-Copy the shape, colour, material and finish of each accessory from its own picture. Ignore everything else in those pictures: other cars, hands, packaging, text and watermarks.
-Keep everything else in the first picture exactly as it is: the same car, paint, wheels, background, light, camera angle and framing. Fit each accessory at a realistic size, with the right perspective, shadows and reflections. Do not add text or logos.`;
+export const fitPrompt = (car: string, angle: Angle, p: { name: string; category: string; place: string }) => `The first picture shows ${angle === "inside" ? "the inside of a " : "a "}${car}. The second picture shows a car accessory: "${p.name}" (${p.category}).
+Edit the first picture so that this accessory is fitted on the car, ${p.place}.
+Copy the shape, colour, material and finish of the accessory from its own picture. Ignore everything else in that picture: other cars, hands, packaging, text and watermarks.
+Keep everything else in the first picture exactly as it is: the same car, paint, wheels, background, light, camera angle and framing. Fit the accessory at a realistic size, with the right perspective, shadows and reflections. Do not add text or logos.`;

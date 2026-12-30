@@ -9,7 +9,7 @@ const LINKS = [
   ["/admin", "Dashboard", LayoutDashboard, null], ["/admin/products", "Products", Package, "products|stock"], ["/admin/enquiries", "Quotation requests", Inbox, "enquiries"], ["/admin/reviews", "Reviews", MessageSquareText, "reviews"],
   ["/admin/media", "Media library", Images, "media"], ["/admin/categories", "Categories", Boxes, "categories"], ["/admin/vehicles", "Cars", CarFront, "vehicles"],
   ["/admin/garage", "The Elite Garage", Camera, "content"], ["/admin/collections", "Collections", LayoutGrid, "content"], ["/admin/homepage", "Homepage", House, "content"], ["/admin/pages", "Pages & policies", FileText, "content|settings"],
-  ["/admin/settings", "Settings", Settings, "settings"], ["/admin/car-pictures", "AI car pictures", Sparkles, "super"], ["/admin/users", "Admin users", Users, "super"], ["/admin/activity", "Activity log", History, "super"],
+  ["/admin/settings", "Settings", Settings, "settings"], ["/admin/car-pictures", "Car previews", Sparkles, "super"], ["/admin/users", "Admin users", Users, "super"], ["/admin/activity", "Activity log", History, "super"],
 ] as const;
 
 export function AdminShell({ name, role, isSuper, permissions, pendingReviews, newEnquiries, children }: { name: string; role: string; isSuper: boolean; permissions: string[]; pendingReviews: number; newEnquiries: number; children: React.ReactNode }) {

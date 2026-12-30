@@ -441,16 +441,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"studio_settings": {
+                },"preview_customers": {
                   Row: {
-                    "daily_limit": number,"id": number,"updated_at": string,"visitor_limit": number
+                    "allowed": number,"code": string,"created_at": string,"email": string,"id": string,"is_active": boolean,"last_seen_at": string | null,"name": string,"note": string,"phone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "daily_limit"?: number,"id"?: number,"updated_at"?: string,"visitor_limit"?: number
+                    "allowed"?: number,"code": string,"created_at"?: string,"email": string,"id"?: string,"is_active"?: boolean,"last_seen_at"?: string | null,"name"?: string,"note"?: string,"phone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "daily_limit"?: number,"id"?: number,"updated_at"?: string,"visitor_limit"?: number
+                    "allowed"?: number,"code"?: string,"created_at"?: string,"email"?: string,"id"?: string,"is_active"?: boolean,"last_seen_at"?: string | null,"name"?: string,"note"?: string,"phone"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"preview_unlocks": {
+                  Row: {
+                    "brand": string,"car": string,"colour": string,"created_at": string,"customer_id": string,"fuel": string,"id": string,"model": string,"product_id": string | null,"product_name": string,"year": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brand": string,"car": string,"colour": string,"created_at"?: string,"customer_id": string,"fuel"?: string,"id"?: string,"model": string,"product_id"?: string | null,"product_name": string,"year"?: number
+                  }
+                  Update: {
+                    "brand"?: string,"car"?: string,"colour"?: string,"created_at"?: string,"customer_id"?: string,"fuel"?: string,"id"?: string,"model"?: string,"product_id"?: string | null,"product_name"?: string,"year"?: number
+                  }
+                  Relationships: [
+                    { foreignKeyName: "preview_unlocks_customer_id_fkey", columns: ["customer_id"], isOneToOne: false, referencedRelation: "preview_customers", referencedColumns: ["id"] }, { foreignKeyName: "preview_unlocks_product_id_fkey", columns: ["product_id"], isOneToOne: false, referencedRelation: "products", referencedColumns: ["id"] }
+                  ]
+                },"studio_settings": {
+                  Row: {
+                    "daily_limit": number,"id": number,"preview_price": number,"updated_at": string,"visitor_limit": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "daily_limit"?: number,"id"?: number,"preview_price"?: number,"updated_at"?: string,"visitor_limit"?: number
+                  }
+                  Update: {
+                    "daily_limit"?: number,"id"?: number,"preview_price"?: number,"updated_at"?: string,"visitor_limit"?: number
                   }
                   Relationships: [
                     
@@ -625,6 +653,12 @@ isOneToOne: false
                            },
 "hit_rate_limit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"preview_price":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"use_preview":
+{ Args: { "p_brand": string,"p_car": string,"p_colour": string,"p_customer": string,"p_fuel": string,"p_model": string,"p_name": string,"p_product": string,"p_year": number }; Returns: string
                            },
 "make_super_admin":
 { Args: { "p_email": string }; Returns: string

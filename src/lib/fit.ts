@@ -2,7 +2,8 @@ import { formatYears } from "./format";
 
 /** One line of a product's compatibility list. */
 export type FitRule = { brand: string; /** Empty means every model of the brand. */ model: string; from: number | null; to: number | null; note: string };
-export type Car = { brand: string; brandName: string; model: string; modelName: string; year: number | null; variant: string };
+export type Car = { brand: string; brandName: string; model: string; modelName: string; year: number | null; variant: string; fuel?: string };
+export const FUELS = ["Petrol", "Diesel", "CNG", "Electric", "Hybrid"] as const;
 /** `year`: the model is listed, but not the year (or the visitor did not choose one). */
 export type Fit = "listed" | "year" | "universal" | "no";
 

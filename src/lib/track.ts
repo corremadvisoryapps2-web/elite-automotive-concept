@@ -4,7 +4,7 @@ type Event = { type: "visit" } | { type: "view"; product: string } | { type: "cl
 declare global { interface Window { gtag?: (...args: unknown[]) => void } }
 
 /** Steps on the way to an enquiry. Sent only when the owner has set up Google Analytics and the visitor has agreed. No personal details. */
-export function emit(name: "search" | "find_your_fit" | "machine_part" | "machine_3d" | "car_studio" | "car_studio_fit" | "spotlight" | "clip_sound" | "enquire_open" | "ask_open" | "planner_car" | "planner_add" | "planner_3d" | "planner_save" | "planner_share" | "planner_download" | "planner_enquiry" | "fit_check" | "collection_car" | "ask_question", details: Record<string, string | number | boolean | undefined>) {
+export function emit(name: "search" | "find_your_fit" | "machine_part" | "machine_3d" | "preview_open" | "spotlight" | "clip_sound" | "enquire_open" | "ask_open" | "planner_car" | "planner_add" | "planner_3d" | "planner_save" | "planner_share" | "planner_download" | "planner_enquiry" | "fit_check" | "collection_car" | "ask_question", details: Record<string, string | number | boolean | undefined>) {
   window.gtag?.("event", name, details);
 }
 

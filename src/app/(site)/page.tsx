@@ -183,7 +183,7 @@ export default async function HomePage() {
       {s.finder && vehicles.length > 0 && (
         <section id="find-your-fit" aria-labelledby="finder" className="paper border-t border-carbon -scroll-mt-6 lg:-scroll-mt-4">
           <div className="mx-auto max-w-[100rem] px-5 py-12 sm:px-8 lg:py-24">
-            <CarStart heading={s.finder.heading} vehicles={vehicles.filter((v) => v.models.length)} label={s.finder.cta_label || "Show My Car"} />
+            <CarStart heading={s.finder.heading} vehicles={vehicles.filter((v) => v.models.length)} label={s.finder.cta_label || "Find My Products"} />
             {s.finder.body && <p className="mt-6 max-w-xl leading-relaxed whitespace-pre-line">{s.finder.body}</p>}
           </div>
         </section>
