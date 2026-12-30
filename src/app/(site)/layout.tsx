@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { GoogleAnalytics, VisitTracker } from "@/components/site/analytics";
 import { Announcement } from "@/components/site/announcement";
-import { AskMcQueen } from "@/components/site/ask";
+import { AskMcKing } from "@/components/site/ask";
 import { ContactProvider } from "@/components/site/contact";
 import { Footer } from "@/components/site/footer";
 import { Header } from "@/components/site/header";
@@ -32,7 +32,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Header categories={nav} logo={logo} name={settings.company_name} garage={builds.length > 0} />
       <main id="main" className="min-h-[60vh]">{children}</main>
       <Footer settings={settings} categories={tree} logo={logo} garage={builds.length > 0} />
-      {askReady() && <AskMcQueen />}
+      {askReady() && <AskMcKing />}
       <VisitTracker />
       {settings.ga4_id && <GoogleAnalytics id={settings.ga4_id} />}
       <JsonLd data={businessData(settings)} />

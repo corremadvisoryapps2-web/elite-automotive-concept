@@ -4211,3 +4211,6 @@ update public.policy_pages set body = replace(body, E'\n- **Enquiries:**', E'\n-
   where slug = 'privacy-policy' and body not like '%Car previews:%';
 
 notify pgrst, 'reload schema';
+
+-- The AI assistant is called Mc King now.
+update public.policy_pages set body = replace(body, 'McQueen', 'Mc King') where slug = 'privacy-policy' and body like '%McQueen%';

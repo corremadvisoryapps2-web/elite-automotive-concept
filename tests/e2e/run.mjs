@@ -1,7 +1,7 @@
 // Browser tests for the acceptance criteria. Needs: local Supabase (npm run db:start), a production build
 // started with COUNT_BOTS=1 npm start, and Playwright (npm i -D playwright && npx playwright install chromium).
 // They create and change data, so they refuse to run against anything but a local database.
-// "Ask McQueen" is tested against a stand-in for Google: start the website with GEMINI_API_KEY=test GEMINI_URL=http://127.0.0.1:4600.
+// "Ask Mc King" is tested against a stand-in for Google: start the website with GEMINI_API_KEY=test GEMINI_URL=http://127.0.0.1:4600.
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -31,7 +31,7 @@ const ok = (v, msg) => { if (!v) throw new Error(msg ?? "expected a true value")
 const eq = (a, b) => { if (a !== b) throw new Error(`expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`); };
 async function page({ welcome, ...opts } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...opts });
-  if (!welcome) await ctx.addInitScript(() => { try { sessionStorage.setItem("eac-mcqueen", "1"); } catch { /* other pages */ } });   // the welcome card has its own test
+  if (!welcome) await ctx.addInitScript(() => { try { sessionStorage.setItem("eac-mcking", "1"); } catch { /* other pages */ } });   // the welcome card has its own test
   ctx.setDefaultTimeout(12_000);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => problems.push(`${p.url()}: ${e.message}`));
@@ -533,28 +533,28 @@ const askFlow = async () => {
       setTimeout(() => { res.writeHead(typeof a === "number" ? a : 200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(a) }] } }] })); }, 300);
     });
   }).listen(4600, "127.0.0.1");
-  const send = async (q, text) => { await q.getByLabel("Your question").fill(text); await q.keyboard.press("Enter"); await q.getByText("McQueen is writing").waitFor({ state: "detached" }); return q.getByRole("list", { name: "Conversation" }); };
-  await check("Ask McQueen answers from our own products, on laptop and phone", async () => {
+  const send = async (q, text) => { await q.getByLabel("Your question").fill(text); await q.keyboard.press("Enter"); await q.getByText("Mc King is writing").waitFor({ state: "detached" }); return q.getByRole("list", { name: "Conversation" }); };
+  await check("Ask Mc King answers from our own products, on laptop and phone", async () => {
     for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 780 }]) {
-      const q = await page({ viewport }); await q.goto(`${BASE}/products/${first.slug}`); await q.getByRole("button", { name: "Ask McQueen" }).click();
-      const box = q.getByRole("dialog", { name: "Ask McQueen" }); ok(await q.getByLabel("Your question").evaluate((e) => e === document.activeElement), "the question box is not focused");
+      const q = await page({ viewport }); await q.goto(`${BASE}/products/${first.slug}`); await q.getByRole("button", { name: "Ask Mc King" }).click();
+      const box = q.getByRole("dialog", { name: "Ask Mc King" }); ok(await q.getByLabel("Your question").evaluate((e) => e === document.activeElement), "the question box is not focused");
       answer = () => ({ answer: "**Yes**, this is a universal part. <img src=x onerror=alert(1)> [Offer](https://bad.example)", products: [first.slug, "not-a-real-product"], contact: true });
       const talk = await send(q, "Will this fit my Polo?");
       await talk.getByText("this is a universal part").waitFor(); eq(await talk.locator("a").count(), 1); eq(await talk.locator("img[src=x]").count(), 0); ok(await talk.getByRole("link", { name: new RegExp(first.name.slice(0, 12)) }).isVisible());
       const told = sent.systemInstruction.parts[0].text; ok(told.includes(`looking at this product now: ${first.name}`)); ok(told.includes("7 to 15 days")); ok(!sent.url.includes("key"), "the key is in the address");
       await box.evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished))); const b = await box.boundingBox(); ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= viewport.width && b.y + b.height <= viewport.height, "the window leaves the screen");
       await box.getByRole("button", { name: "Talk to Our Team" }).click(); await q.locator("dialog[open]").waitFor(); await q.keyboard.press("Escape");
-      await q.getByLabel("Your question").focus(); await q.keyboard.press("Escape"); eq(await box.count(), 0); await q.getByRole("button", { name: "Ask McQueen" }).click(); await q.getByText("this is a universal part").waitFor(); await q.context().close();
+      await q.getByLabel("Your question").focus(); await q.keyboard.press("Escape"); eq(await box.count(), 0); await q.getByRole("button", { name: "Ask Mc King" }).click(); await q.getByText("this is a universal part").waitFor(); await q.context().close();
     }
   });
-  await check("On phones the Ask McQueen button does not cover the first buttons of the homepage", async () => {
-    const q = await page({ viewport: { width: 390, height: 664 } }), b = q.getByRole("button", { name: "Ask McQueen" }); await q.goto(BASE); await q.locator("h1").waitFor(); eq(await b.isVisible(), false); await q.evaluate(() => scrollTo(0, 600)); await b.waitFor(); await q.context().close();
+  await check("On phones the Ask Mc King button does not cover the first buttons of the homepage", async () => {
+    const q = await page({ viewport: { width: 390, height: 664 } }), b = q.getByRole("button", { name: "Ask Mc King" }); await q.goto(BASE); await q.locator("h1").waitFor(); eq(await b.isVisible(), false); await q.evaluate(() => scrollTo(0, 600)); await b.waitFor(); await q.context().close();
   });
   await check("The chat's close button stays in view however long the conversation gets", async () => {
     for (const viewport of [{ width: 1366, height: 768 }, { width: 1130, height: 665 }, { width: 360, height: 640 }]) {
       answer = () => ({ answer: "Haan, hamare paas valvetronic exhausts hain. Aap apni car ka brand, model, year aur fuel type bata dein? ".repeat(3), products: [], contact: true });
-      const q = await page({ viewport }); await q.goto(`${BASE}/products`); await q.getByRole("button", { name: "Ask McQueen" }).click();
-      const box = q.getByRole("dialog", { name: "Ask McQueen" }), x = box.getByRole("button", { name: "Close chat" });
+      const q = await page({ viewport }); await q.goto(`${BASE}/products`); await q.getByRole("button", { name: "Ask Mc King" }).click();
+      const box = q.getByRole("dialog", { name: "Ask Mc King" }), x = box.getByRole("button", { name: "Close chat" });
       for (let i = 1; i <= 3; i++) {
         await q.getByLabel("Your question").fill("mereko exhaust chahiye"); await q.keyboard.press("Enter"); await box.getByText("Haan, hamare").nth(i - 1).waitFor(); await q.waitForTimeout(200);
         const r = await box.evaluate((e) => { e.scrollTop = 9999; const b = e.querySelector('[aria-label="Close chat"]').getBoundingClientRect(); return { scrolled: e.scrollTop, hit: !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('[aria-label="Close chat"]') }; });
@@ -563,22 +563,22 @@ const askFlow = async () => {
       await x.click(); await box.waitFor({ state: "detached" }); await q.context().close();
     }
   });
-  await check("McQueen says hello once per visit, without blocking the page", async () => {
+  await check("Mc King says hello once per visit, without blocking the page", async () => {
     for (const viewport of [{ width: 1280, height: 720 }, { width: 360, height: 640 }]) {
-      const q = await page({ viewport, welcome: true }), card = q.getByRole("complementary", { name: "Welcome from McQueen" }); await q.goto(BASE); await card.waitFor(); await q.waitForTimeout(600);
+      const q = await page({ viewport, welcome: true }), card = q.getByRole("complementary", { name: "Welcome from Mc King" }); await q.goto(BASE); await card.waitFor(); await q.waitForTimeout(600);
       const b = await card.boundingBox(); ok(b.x >= 0 && b.height <= viewport.height * (viewport.width < 640 ? 0.45 : 0.7) && b.x + b.width <= viewport.width && b.y + b.height <= viewport.height, `the card is at ${JSON.stringify(b)}`);
       eq(await q.evaluate(() => document.activeElement === document.body), true); await q.mouse.move(200, 100); await q.mouse.wheel(0, 300); await q.waitForFunction(() => scrollY > 100);
       await card.getByRole("button", { name: "Close welcome message" }).click(); await card.waitFor({ state: "detached" }); await q.goto(`${BASE}/products`); await q.waitForTimeout(3200); eq(await card.count(), 0); await q.context().close();
     }
     const q = await page({ welcome: true }); answer = () => ({ answer: "It has a valve.", products: [], contact: false }); await q.goto(BASE); await q.getByRole("button", { name: "What is a valvetronic exhaust?" }).click(); await q.getByText("It has a valve.").waitFor(); await q.context().close();
   });
-  await check("Ask McQueen never shows an invented price, and hands over when the AI is down", async () => {
-    const q = await page(); await q.goto(BASE); await q.getByRole("button", { name: "Ask McQueen" }).click();
+  await check("Ask Mc King never shows an invented price, and hands over when the AI is down", async () => {
+    const q = await page(); await q.goto(BASE); await q.getByRole("button", { name: "Ask Mc King" }).click();
     answer = () => ({ answer: "Special price only ₹1,234 today!", products: [], contact: false }); let talk = await send(q, "best price?"); await talk.getByText("do not want to give you a wrong amount").waitFor(); eq(await talk.getByText("1,234").count(), 0);
     answer = () => 429; talk = await send(q, "hello again"); await talk.getByText("busy at the moment").waitFor(); ok(await talk.getByRole("button", { name: "Talk to Our Team" }).last().isVisible());
     answer = () => ({ answer: "I am back.", products: [], contact: false }); await send(q, "still there?"); await q.getByText("I am back.").waitFor();
   });
-  await check("Ask McQueen refuses other websites, long questions and too many questions", async () => {
+  await check("Ask Mc King refuses other websites, long questions and too many questions", async () => {
     const post = (turns, origin = BASE) => fetch(`${BASE}/api/ask`, { method: "POST", headers: { Origin: origin, "User-Agent": tag }, body: JSON.stringify({ turns }) }).then((r) => r.status), one = (text) => [{ role: "user", text }];
     eq(await post(one("hi"), "https://bad.example"), 403); eq(await post(one("x".repeat(501))), 400); eq(await post([{ role: "assistant", text: "hi" }]), 400);
     answer = () => ({ answer: "Hello.", products: [], contact: false }); const codes = []; for (let i = 0; i < 31; i++) codes.push(await post(one("hi"))); eq(codes.filter((c) => c === 200).length, 30); eq(codes.at(-1), 429);

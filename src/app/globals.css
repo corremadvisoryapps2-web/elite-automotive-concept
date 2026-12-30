@@ -155,7 +155,7 @@ html:has(dialog[open]) { overflow: hidden; }
   }
 }
 
-/* Ask McQueen: the little car, its chat window and its welcome card */
+/* Ask Mc King: the little car, its chat window and its welcome card */
 .mcq { --mcq: #00b4e6; --mcq-hi: #33c8f2; }
 .mcq-btn { background: var(--mcq); color: #050505; transition: background-color .15s; }
 .mcq-btn:hover:not(:disabled) { background: var(--mcq-hi); }

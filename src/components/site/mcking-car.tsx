@@ -1,7 +1,7 @@
 import { useId } from "react";
 
-/** McQueen's own little car in the logo's blue and red: an original drawing, seen from the front, with headlights for eyes. */
-export function McQueenCar({ className = "" }: { className?: string }) {
+/** Mc King's own little car in the logo's blue and red: an original drawing, seen from the front, with headlights for eyes. */
+export function McKingCar({ className = "" }: { className?: string }) {
   const id = useId();
   return (
     <svg viewBox="0 0 240 170" className={className} aria-hidden="true" focusable="false">

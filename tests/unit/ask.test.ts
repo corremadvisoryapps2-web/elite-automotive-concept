@@ -7,7 +7,7 @@ const item = (name: string, more: Partial<AskProduct> = {}): AskProduct => ({ na
 const shop = [item("Katana Gear Knob", { is_universal: true }), item("Polo Front Splitter", { cars: "Volkswagen Polo" }), item("Borla Exhaust", { display_price: 18000, display_sale_price: 13999 })];
 const facts = (question: string, here?: string) => knowledge({ products: shop, question, here, company: ["Delivers in 7 to 15 days"], faqs: [], policies: [] });
 
-describe("what McQueen may know", () => {
+describe("what Mc King may know", () => {
   it("puts the closest products first and keeps the rest", () => {
     expect(rank(shop, "do you have splitters for my polo").list[0].name).toBe("Polo Front Splitter");
     expect(rank(shop, "मेरी कार के लिए").list).toHaveLength(3);

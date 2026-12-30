@@ -202,7 +202,7 @@ export const getCarPages = cache(async () => {
 export async function getCarProducts(ids: string[]): Promise<ProductCard[]> {
   return (await getCardsById(ids)).sort((a, b) => a.categoryName.localeCompare(b.categoryName) || a.name.localeCompare(b.name));
 }
-/** Every published product with what "Ask McQueen" may say about it, and the small card shown under an answer. */
+/** Every published product with what "Ask Mc King" may say about it, and the small card shown under an answer. */
 export const getAskProducts = cache(async () => {
   const [{ byId }, result] = await Promise.all([getCategories(), publicDb.from("products").select(DETAIL).order("name").limit(500)]);
   return (must(result) as unknown as ProductDetail[]).map((p) => {

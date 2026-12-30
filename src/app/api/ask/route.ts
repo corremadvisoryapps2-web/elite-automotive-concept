@@ -18,18 +18,18 @@ const body = z.object({
 }).refine((b) => b.turns.at(-1)!.role === "user" && b.turns.every((t) => t.role === "assistant" || t.text.length <= 500));
 const fail = (status: number, message: string) => Response.json({ message }, { status });
 
-/** One answer from "Ask McQueen". Conversations are not stored. */
+/** One answer from "Ask Mc King". Conversations are not stored. */
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin || new URL(origin).host !== request.headers.get("host")) return fail(403, "This request did not come from our website.");
-  if (!askReady()) return fail(503, "McQueen is not available right now. Our team is happy to help you.");
+  if (!askReady()) return fail(503, "Mc King is not available right now. Our team is happy to help you.");
   try {
     const raw = await request.text();
     const input = raw.length > 40_000 ? null : body.safeParse(JSON.parse(raw));
     if (!input?.success) return fail(400, "Please write a shorter question.");
     const { turns, here } = input.data;
     if (!(await rateLimit(`ask:${await visitorHash()}`, PER_VISITOR, DAY))) return fail(429, "You have asked a lot of good questions today. Our team can take it from here.");
-    if (!(await rateLimit("ask:everyone", PER_DAY, DAY))) return fail(429, "McQueen has answered all the questions for today. Our team is happy to help you.");
+    if (!(await rateLimit("ask:everyone", PER_DAY, DAY))) return fail(429, "Mc King has answered all the questions for today. Our team is happy to help you.");
 
     const [s, faqs, products, shipping, returns] = await Promise.all([getSettings(), getFaqs(), getAskProducts(), getPolicy("shipping-policy"), getPolicy("return-and-refund-policy")]);
     const asked = turns.filter((t) => t.role === "user").map((t) => t.text);
@@ -49,6 +49,6 @@ export async function POST(request: Request) {
   } catch (e) {
     if (e instanceof SyntaxError || e instanceof z.ZodError) console.error("ask: unreadable question or answer");
     else console.error("ask failed", e instanceof Error ? e.message : e);
-    return e instanceof Busy ? fail(503, "McQueen is busy at the moment. Please try again in a minute, or talk to our team.") : fail(503, "McQueen could not answer this time. Please try again, or talk to our team.");
+    return e instanceof Busy ? fail(503, "Mc King is busy at the moment. Please try again in a minute, or talk to our team.") : fail(503, "Mc King could not answer this time. Please try again, or talk to our team.");
   }
 }
