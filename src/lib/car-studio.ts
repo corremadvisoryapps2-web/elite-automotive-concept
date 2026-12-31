@@ -54,16 +54,17 @@ export function viewsFor(category: string, name: string): Angle[] {
   return [...seen, ...(["front", "side", "rear"] as const).filter((a) => !seen.includes(a))];
 }
 
-const STUDIO = "Photorealistic studio photo on a pure black background, lit evenly. Every edge of the picture is pure black: no visible lamp, no light spot, no wall and no lit floor. The whole car can be seen, in the middle, and fills most of the width. No people, no watermark.";
+/** Light grey: black parts and white cars can both be seen on it. */
+const STUDIO = "Photorealistic studio photo on a plain, seamless light grey background (#C3C7CC), lit evenly, with a soft shadow under the car. The background is the same light grey up to every edge of the picture: no visible lamp, no wall line and no other object. The lower edge of the bumpers and the ground under them can be seen clearly. The whole car can be seen, in the middle, and fills most of the width. No people, no watermark.";
 export const carPrompt = (car: { name: string; model: string; year?: number }, colour: string, angle: Angle, from: "camera" | "colour" | "front") => {
   const what = `standard ${car.year ? `${car.year} ` : ""}${car.name}${car.year ? ", exactly as it was sold in India in that year" : ", latest version sold in India"}`, plate = `The number plate is plain black and only says "${car.model.toUpperCase()}${car.year ? ` ${car.year}` : ""}".`;
   if (angle === "inside") return `Make a photorealistic picture of the inside of a ${what}, right-hand drive. Show ${ANGLES.inside.view}. No people, no text, no watermark.`;
   if (from === "colour") return `The picture shows a ${car.name}. Paint the body of this car ${colour}. Keep everything else exactly as it is: the same car, wheels, lights, trims, number plate, background, camera angle and framing.`;
   return `Make a picture of a ${what}, in ${colour}. Show ${ANGLES[angle].view}. Factory condition, no modifications. The shape, grille, lights and wheels must be right for this model and year. ${STUDIO} ${plate} ${from === "front"
-    ? "The first picture shows this same car from the front: keep the same car, paint, wheels and light. The second picture shows a different car: copy only its camera position, direction and size in the picture, and nothing else."
-    : "The picture given shows a different car: copy only its camera position, direction and size in the picture, and nothing else."}`;
+    ? "The first picture shows this same car from the front: keep the same car, paint, wheels and light. The second picture shows a different car: copy only its camera position, direction and size in the picture, and nothing else, not its dark background."
+    : "The picture given shows a different car: copy only its camera position, direction and size in the picture, and nothing else, not its dark background."}`;
 };
 export const fitPrompt = (car: string, angle: Angle, p: { name: string; category: string; place: string }) => `The first picture shows ${angle === "inside" ? "the inside of a " : "a "}${car}. The second picture shows a car accessory: "${p.name}" (${p.category}).
 Edit the first picture so that this accessory is fitted on the car, ${p.place}.
 Copy the shape, colour, material and finish of the accessory from its own picture. Ignore everything else in that picture: other cars, hands, packaging, text and watermarks.
-Keep everything else in the first picture exactly as it is: the same car, paint, wheels, background, light, camera angle and framing. Fit the accessory at a realistic size, with the right perspective, shadows and reflections. Do not add text or logos.`;
+Keep everything else in the first picture exactly as it is: the same car, paint, wheels, background, light, camera angle and framing. Fit the accessory at a realistic size, with the right perspective, shadows and reflections, so that its whole outline can be seen clearly. Do not add text or logos.`;

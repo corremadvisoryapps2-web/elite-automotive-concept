@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     const car = { name: `${brand.name} ${model.name}`, model: model.name, year }, store = serviceDb().storage.from("media");
     const hash = (...of: string[]) => createHash("sha256").update(of.join("|")).digest("hex").slice(0, 24);
     // One folder for each car, so that a new colour can start from a picture of the same car that exists already.
-    const folder = `cars/${hash("2", brand.slug, model.slug, String(year ?? ""))}`;
+    const folder = `cars/${hash("3", brand.slug, model.slug, String(year ?? ""))}`;
 
     const kept = async (name: string) => { const { data } = await store.download(`${folder}/${name}.webp`); return data && Buffer.from(await data.arrayBuffer()); };
     /** The kept picture, or a new one. */

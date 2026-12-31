@@ -6,8 +6,6 @@ import { ANGLES, anglesFor, COLOURS, viewsFor, type Angle } from "@/lib/car-stud
 import type { PlannerPart } from "@/lib/data";
 import type { Unlock } from "@/lib/preview-types";
 
-/** The edges fade out, so a grey floor or a lamp in the picture does not end in a hard line. */
-const FADE = { maskImage: "linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to bottom, transparent, #000 16%, #000 88%, transparent)", maskComposite: "intersect" };
 const ROUND: Angle[] = ["front", "side", "rear"];
 
 /** The customer's own car with the product they unlocked: every side, before and after, and turning by hand. Mount it with the unlock's id as key. */
@@ -55,8 +53,8 @@ export function PreviewStage({ unlock: u, part, onClose, onPicture }: { unlock: 
           onPointerDown={(e) => { if (outside) { drag.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); } }}
           onPointerMove={(e) => { if (drag.current !== null && Math.abs(e.clientX - drag.current) > 70) { step(e.clientX < drag.current ? 1 : -1); drag.current = e.clientX; } }}
           onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-          {/* All finished sides lie on top of each other, so turning the car is smooth. The black background disappears into the page. */}
-          {views.map((v) => { const src = (before && pictures[`${v}-before`]) || pictures[v]; return src && <img key={v} src={src} width={1536} height={1024} draggable={false} aria-hidden={v !== angle} alt={v === angle ? `${u.car} in ${paint}, ${ANGLES[v].label.toLowerCase()} view${!before && seen.includes(v) ? `, with ${u.product_name}` : ""}` : ""} style={v === "inside" ? undefined : FADE} className={`absolute inset-0 size-full object-contain transition-opacity duration-500 ${v === angle ? "opacity-100" : "opacity-0"} ${v === "inside" ? "" : "mix-blend-lighten"}`} />; })}
+          {/* All finished sides lie on top of each other, so turning the car is smooth. The light studio shows black parts clearly. */}
+          {views.map((v) => { const src = (before && pictures[`${v}-before`]) || pictures[v]; return src && <img key={v} src={src} width={1536} height={1024} draggable={false} aria-hidden={v !== angle} alt={v === angle ? `${u.car} in ${paint}, ${ANGLES[v].label.toLowerCase()} view${!before && seen.includes(v) ? `, with ${u.product_name}` : ""}` : ""} className={`absolute inset-0 size-full object-cover transition-opacity duration-500 ${v === angle ? "opacity-100" : "opacity-0"}`} />; })}
           {!url && <img src={`/machine/paint/${u.colour}-${angle === "inside" ? "side" : angle}-wide.webp`} alt="" draggable={false} className="absolute inset-0 size-full object-contain opacity-25" />}
           {!url && !error && <div className="absolute inset-0 grid place-items-center overflow-hidden"><span aria-hidden="true" className="absolute inset-x-0 h-1/3 animate-[scan_2.2s_ease-in-out_infinite_alternate] bg-linear-to-b from-transparent to-electric/30 motion-reduce:hidden" /><p className="relative bg-midnight/90 px-5 py-3 text-center font-semibold text-white">{`Making the ${ANGLES[angle].label.toLowerCase()} view of your ${u.car}`}<span className="block text-sm font-normal text-silver">This can take up to a minute</span></p></div>}
         </div>

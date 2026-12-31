@@ -26,7 +26,7 @@ export async function buildImage(plan: Plan, items: Item[], siteUrl: string, pic
   g.fillStyle = "#d32f35"; g.fillRect(M, 170, 90, 6);
   let y = write("MY BUILD", M, 262, `700 92px ${H}`, "#ffffff", W - 2 * M, 60, 1);
   y = write(carName(plan.car), M, y + 4, `600 44px ${H}`, "#c0c7ce", W - 2 * M, 48, 2);
-  if (car) { const w = own ? 760 : 900; g.globalCompositeOperation = "lighten"; g.drawImage(car, (W - w) / 2, y - 20, w, (w * car.height) / car.width); g.globalCompositeOperation = "source-over"; }
+  if (car) { const w = own ? 760 : 900; if (!own) g.globalCompositeOperation = "lighten"; g.drawImage(car, (W - w) / 2, y - 20, w, (w * car.height) / car.width); g.globalCompositeOperation = "source-over"; }
   y = write(own ? "Picture made by AI, to give an idea. The real car and fit can differ." : `Concept car in ${plan.colour}, for illustration. It is not the real model.`, M, y + 500, `400 22px ${T}`, "#9aa4ae", W - 2 * M, 30) + 16;
   items.forEach((i, n) => {
     g.fillStyle = "#252b32"; g.fillRect(M, y, W - 2 * M, 1);
