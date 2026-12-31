@@ -4,6 +4,7 @@ import { getPlannerParts, getSections, getVehicleOptions } from "@/lib/data";
 import { SITE_URL } from "@/lib/env";
 import { formatPrice } from "@/lib/format";
 import { publicDb } from "@/lib/supabase/public";
+import { Examples } from "./examples";
 import { Planner } from "./planner";
 
 const FAQS: [string, string][] = [
@@ -21,10 +22,11 @@ export async function PlannerPage({ ai }: { ai: boolean }) {
   return (
     <>
       <link rel="preload" as="image" href="/machine/paint/white-front-tall.webp" media="(max-width: 639px)" fetchPriority="high" /><link rel="preload" as="image" href="/machine/paint/white-front-wide.webp" media="(min-width: 640px)" fetchPriority="high" />
-      <header className="mx-auto max-w-[100rem] px-5 pt-8 pb-4 sm:px-8 lg:pt-10 lg:pb-0"><h1 className="h-display">Build Your Car.</h1><p className="mt-4 max-w-xl text-lg leading-relaxed">Choose your car, find the products for it and see what they could cost.{ai && " Then see your favourite on your own car."}</p></header>
+      <header id="plan-start" className="scroll-mt-20 mx-auto max-w-[100rem] px-5 pt-8 pb-4 sm:px-8 lg:pt-10 lg:pb-0"><h1 className="h-display">Build Your Car.</h1><p className="mt-4 max-w-xl text-lg leading-relaxed">Choose your car, find the products for it and see what they could cost.{ai && <> Then see your favourite on your own car. <a href="#examples" className="font-semibold text-electric underline underline-offset-4">See examples</a></>}</p></header>
       <Suspense fallback={<div role="status" className="mx-auto min-h-[70svh] max-w-[100rem] px-5 py-10 sm:px-8">Loading…</div>}>
         <Planner ai={ai} price={price || null} vehicles={vehicles} parts={parts.filter((p) => p.photo)} siteUrl={SITE_URL} gift={offer ? `${`${offer.heading} ${offer.body}`.replace(/\s+/g, " ").trim().replace(/\.$/, "")}.` : ""} />
       </Suspense>
+      {ai && <Examples price={price ? formatPrice(price) : ""} parts={parts.map(({ slug, name, photo }) => ({ slug, name, photo }))} />}
       <HelpSection id="build-help" title="Good to Know" faqs={[...FAQS, ...(ai ? paid(price ?? 0) : [CONCEPT])]} />
     </>
   );

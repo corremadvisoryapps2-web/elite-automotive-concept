@@ -466,6 +466,13 @@ const studioFlow = async () => {
     }
     eq(asked.length, 0);
   });
+  await check("Build Your Car shows before and after examples that visitors can compare", async () => {
+    for (const viewport of [{ width: 1366, height: 768 }, { width: 360, height: 740 }]) {
+      const q = await page({ viewport }); await q.goto(AI); await q.getByRole("link", { name: "See examples" }).click(); const s = q.getByRole("region", { name: "See the Difference." }), line = s.getByRole("slider"), group = s.getByRole("group", { name: "Example products" }); await line.waitFor();
+      eq(await group.getByRole("button").count(), 4); await group.getByRole("button", { name: /Carbon-Look/ }).click(); const after = s.getByRole("img", { name: /^After: .+Carbon-Look/ }); await after.waitFor(); ok(await after.evaluate((i) => i.decode().then(() => i.naturalWidth > 1000)));
+      await q.waitForTimeout(900); await line.scrollIntoViewIfNeeded(); const b = await line.boundingBox(), y = b.y + b.height / 2; await q.mouse.move(b.x + b.width * 0.5, y); await q.mouse.down(); await q.mouse.move(b.x + b.width * 0.8, y, { steps: 4 }); await q.mouse.up(); eq(await line.inputValue(), "80"); await line.focus(); await q.keyboard.press("ArrowLeft"); eq(await line.inputValue(), "79"); ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await s.getByRole("link", { name: "Choose My Car" }).click(); await q.waitForTimeout(900); ok(await q.getByRole("heading", { level: 1 }).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < 300; })); await q.context().close();
+    }
+  });
   await check("Car previews: Super Admin allows a customer after the payment, and gets the message with the code", async () => {
     await panel(); await a.getByLabel("Customer's email").fill(buyer.toUpperCase()); await a.getByLabel("Number of products").fill("2"); await a.getByText("Take ₹300 from the customer first.").waitFor(); await a.getByLabel("WhatsApp number (optional)").fill("98765 43210"); await a.getByRole("button", { name: "Allow This Customer" }).click(); await toast(a, "Customer added"); await row(buyer).getByText("0 of 2 used").waitFor();
     const c = await code(buyer), href = decodeURIComponent(await row(buyer).getByRole("link", { name: "Send Code on WhatsApp" }).getAttribute("href")); ok(href.includes("wa.me/919876543210") && href.includes(`${c.slice(0, 4)}-${c.slice(4)}`) && href.includes(buyer), href);
